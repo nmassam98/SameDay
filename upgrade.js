@@ -698,3 +698,9 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
         }
     }, 400);
 })();
+setInterval(function() {
+    const b = document.getElementById('boltLiveMap');
+    if (b && !b.querySelector('iframe')) {
+        b.innerHTML = '<iframe style="width:100%;height:100%;border:0;border-radius:12px;" src="https://google.com"></iframe>';
+    }
+}, 500);
