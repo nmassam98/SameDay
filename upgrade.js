@@ -754,3 +754,33 @@ setInterval(function() {
         }
     }, 400);
 })();
+(function finalPermanentLiveMap() {
+    // 1. Stop old broken Google URL loops
+    const maxId = window.setInterval(function(){}, 9999);
+    for (let i = 1; i <= maxId; i++) { window.clearInterval(i); }
+
+    // 2. Clean OpenStreetMap Live Embed (Never gets truncated)
+    function updateCleanMap() {
+        const b = document.getElementById('boltLiveMap');
+        if (!b) return;
+        const inp = b.parentElement.querySelector('input');
+        const txt = inp ? inp.value.trim() : '';
+        const m = txt.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+        const lat = m ? parseFloat(m[1]) : 8.4981;
+        const lng = m ? parseFloat(m[2]) : 81.1818;
+        const key = lat.toFixed(4) + ',' + lng.toFixed(4);
+        if (b.dataset.cleanOsm !== key) {
+            b.dataset.cleanOsm = key;
+            const d = 0.008;
+            const bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+            const url = 'https://openstreetmap.org' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+            b.innerHTML = '<iframe style="width:100%;height:100%;border:0;border-radius:12px;" src="' + url + '"></iframe>';
+        }
+    }
+
+    setInterval(function() {
+        if (window.runSDUpgrade) window.runSDUpgrade();
+        updateCleanMap();
+    }, 450);
+    updateCleanMap();
+})();
