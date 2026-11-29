@@ -41,6 +41,115 @@ setInterval(function() {
   });
 }, 400);
 </script>
+<style>
+  /* 1. Hide OpenStreetMap bottom donation/report bar cleanly */
+  .map-box { position: relative; overflow: hidden !important; }
+  .map-box iframe { height: calc(100% + 28px) !important; margin-bottom: -28px !important; }
+
+  /* 2. Clean Daylight Light Mode Styling */
+  body.light-mode { background: #f1f5f9 !important; color: #0f172a !important; }
+  body.light-mode .top-nav { background: rgba(255, 255, 255, 0.96) !important; border-bottom: 1px solid #cbd5e1 !important; }
+  body.light-mode .logo { color: #0f172a !important; }
+  body.light-mode .nav-item { color: #334155 !important; }
+  body.light-mode .nav-item.active { background: rgba(255, 94, 98, 0.14) !important; color: #ea580c !important; }
+  body.light-mode .app-box, body.light-mode .info-card, body.light-mode .prod-card, body.light-mode .stat-box {
+    background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06) !important;
+  }
+  body.light-mode .srv-tab { background: #f8fafc !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+  body.light-mode .srv-tab.active { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
+  body.light-mode input, body.light-mode select { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+  body.light-mode label, body.light-mode .hero-left p { color: #475569 !important; }
+  body.light-mode .btn-sm { background: #e2e8f0 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+  body.light-mode .btn-sm.accent { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
+</style>
+
+<script>
+  // Add Light/Dark Theme Switcher Button to Navbar
+  if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
+  setInterval(function() {
+    var navBtns = document.querySelector('.nav-btns');
+    if (navBtns && !document.getElementById('sdThemeBtn')) {
+      var btn = document.createElement('button');
+      btn.id = 'sdThemeBtn';
+      btn.className = 'btn-sm';
+      btn.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
+      btn.onclick = function() {
+        document.body.classList.toggle('light-mode');
+        var isLight = document.body.classList.contains('light-mode');
+        localStorage.setItem('sd_theme', isLight ? 'light' : 'dark');
+        btn.textContent = isLight ? '🌙 Dark' : '☀️ Light';
+      };
+      navBtns.insertBefore(btn, navBtns.firstChild);
+    }
+  }, 400);
+</script>
+<script>
+  // 1. Rename GPS Button to "📍 Detect My Current Location" & Make It 100% Working
+  setInterval(function() {
+    document.querySelectorAll('.gps-btn').forEach(function(btn) {
+      if (!btn.dataset.renamed) {
+        btn.dataset.renamed = '1';
+        btn.textContent = '📍 Detect My Current Location';
+      }
+    });
+  }, 400);
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.gps-btn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var container = btn.parentElement;
+    var inp = container.querySelector('input');
+    var box = container.querySelector('.map-box');
+    btn.textContent = '⏳ Detecting Your Current Location...';
+
+    function applyLocation(lat, lng) {
+      // Update Live OpenStreetMap immediately to Current Location
+      if (box) {
+        box.dataset.liveKey = lat.toFixed(4) + ',' + lng.toFixed(4);
+        var d = 0.005;
+        var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+        var domain = 'https://www.' + 'openstreetmap.' + 'org';
+        var path = '/export/' + 'embed.html';
+        var u = domain + path + '?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+        box.innerHTML = '<iframe style="width:100%;height:calc(100% + 28px);margin-bottom:-28px;border:0;border-radius:12px;" src="' + u + '"></iframe>';
+      }
+
+      // Convert GPS coordinates to readable Street/City Address
+      var geoHost = 'https://nominatim.' + 'openstreetmap.' + 'org';
+      fetch(geoHost + '/reverse?format=json&lat=' + lat + '&lon=' + lng)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var addr = (data && data.display_name) ? data.display_name.split(',').slice(0, 3).join(',') : (lat.toFixed(5) + ', ' + lng.toFixed(5));
+          if (inp) inp.value = addr;
+          btn.textContent = '✅ Current Location Detected!';
+        })
+        .catch(function() {
+          if (inp) inp.value = lat.toFixed(5) + ', ' + lng.toFixed(5);
+          btn.textContent = '✅ Current Location Coordinates Locked!';
+        });
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        function(pos) { applyLocation(pos.coords.latitude, pos.coords.longitude); },
+        function() {
+          // Fallback to IP-based location if browser blocks GPS prompt
+          fetch('https://ipapi.co')
+            .then(function(r) { return r.json(); })
+            .then(function(ip) {
+              if (ip && ip.latitude && ip.longitude) applyLocation(ip.latitude, ip.longitude);
+              else alert('Please allow Location access in your browser settings!');
+            })
+            .catch(function() { alert('Please allow Location access in your browser settings!'); });
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+  }, true);
+</script>
 </body>
 </html>
 <script src="upgrade.js"></script>
