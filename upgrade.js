@@ -500,3 +500,30 @@ setInterval(function() {
         }
     });
 }, 15);
+(function zeroBlinkPermanentFix() {
+    setInterval(function() {
+        // 1. Hide old blinking <p> and show static clean <p>
+        var oldP = document.querySelector('.hero-left p:not(#sdCleanP)');
+        if (oldP) {
+            oldP.style.display = 'none';
+            if (!document.getElementById('sdCleanP')) {
+                var newP = document.createElement('p');
+                newP.id = 'sdCleanP';
+                newP.style.cssText = oldP.style.cssText;
+                newP.textContent = 'Sri Lanka’s Fastest Everyday Super App • Ride, send island-wide COD parcels, hire mini lorries, order hot food, rent self-drive cars, or shop online — all in one fast app!';
+                oldP.parentElement.insertBefore(newP, oldP);
+            }
+        }
+        // 2. Hide old blinking .gps-btn and show static clean button
+        document.querySelectorAll('.gps-btn:not(.sd-clean-gps)').forEach(function(oldBtn) {
+            oldBtn.style.display = 'none';
+            if (!oldBtn.parentElement.querySelector('.sd-clean-gps')) {
+                var newBtn = document.createElement('button');
+                newBtn.className = 'gps-btn sd-clean-gps';
+                newBtn.textContent = '📍 Detect My Current Live Location';
+                newBtn.onclick = function(e) { e.preventDefault(); oldBtn.click(); };
+                oldBtn.parentElement.insertBefore(newBtn, oldBtn);
+            }
+        });
+    }, 200);
+})();
