@@ -536,3 +536,13 @@ setInterval(function() {
     var cp = document.getElementById('sdCleanP');
     if (cp) cp.style.display = 'block';
 }, 50);
+setInterval(function() {
+    var h1 = document.querySelector('.hero-left h1');
+    if (h1 && !document.getElementById('sdCleanP')) {
+        var np = document.createElement('p');
+        np.id = 'sdCleanP';
+        np.style.cssText = 'color:#475569;font-size:0.95rem;margin-bottom:18px;display:block;';
+        np.textContent = 'Sri Lanka’s Fastest Everyday Super App • Ride, send island-wide COD parcels, hire mini lorries, order hot food, rent self-drive cars, or shop online — all in one fast app!';
+        h1.insertAdjacentElement('afterend', np);
+    }
+}, 200);
