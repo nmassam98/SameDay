@@ -531,3 +531,8 @@ setInterval(function() {
     var cp = document.getElementById('sdCleanP');
     if (cp) cp.style.display = 'block';
 }, 200);
+setInterval(function() {
+    document.querySelectorAll('.hero-left p:not(#sdCleanP)').forEach(function(el) { el.remove(); });
+    var cp = document.getElementById('sdCleanP');
+    if (cp) cp.style.display = 'block';
+}, 50);
