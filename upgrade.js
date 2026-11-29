@@ -561,3 +561,9 @@ setInterval(function() {
         }
     }, 100);
 })();
+setInterval(function() {
+    var hero = document.querySelector('.hero-left');
+    if (hero && hero.lastElementChild && hero.lastElementChild.id !== 'sdHeroClean') {
+        hero.lastElementChild.style.display = 'block';
+    }
+}, 100);
