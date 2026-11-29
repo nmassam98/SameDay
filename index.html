@@ -101,5 +101,21 @@
       }, function() { alert('Please allow Location permission in your browser!'); btn.textContent = '📍 Detect My Current Live Location'; });
     }, true);
   </script>
+<style>
+  /* Center the Live Map Pin perfectly while hiding bottom links */
+  .map-box { height: 195px !important; overflow: hidden !important; position: relative !important; }
+  .map-box iframe { width: 100% !important; height: 235px !important; margin-top: -15px !important; margin-bottom: -25px !important; border: 0 !important; }
+</style>
+
+<script>
+  // Stop Headline Auto-Translate Blinking Forever
+  setInterval(function() {
+    var h1 = document.querySelector('.hero-left h1');
+    if (h1 && !h1.dataset.locked) {
+      h1.dataset.locked = '1';
+      h1.innerHTML = 'Sri Lanka’s <span style="color:#ea580c;">All-in-One Super App.</span>';
+    }
+  }, 150);
+</script>
 </body>
 </html>
