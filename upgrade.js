@@ -443,3 +443,201 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
         }
     }, true);
 })();
+(function boltPickMeRideUpgrade() {
+    const cdn = 'https://jsdelivr.net';
+    const rideCss = `
+        .bolt-vehicles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+        .bolt-veh-card {
+            background: rgba(15, 23, 42, 0.7); border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 14px; padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s;
+        }
+        body.light-mode .bolt-veh-card { background: #f8fafc; border-color: #cbd5e1; }
+        .bolt-veh-card.selected { border-color: #22c55e !important; background: rgba(34, 197, 94, 0.14) !important; }
+        .bolt-veh-card img { width: 42px; height: 42px; object-fit: contain; }
+        .bolt-veh-info strong { display: block; font-size: 0.85rem; }
+        .bolt-veh-info span { font-size: 0.74rem; color: #22c55e; font-weight: 700; }
+        .bolt-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+        .bolt-chip {
+            background: rgba(255, 145, 77, 0.15); border: 1px solid rgba(255, 145, 77, 0.4);
+            color: #ff914d; padding: 4px 10px; border-radius: 16px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+        }
+        .bolt-fare-bar {
+            background: linear-gradient(135deg, rgba(34,197,94,0.18), rgba(16,185,129,0.08));
+            border: 1px solid #22c55e; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;
+            display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;
+        }
+    `;
+    const st = document.createElement('style');
+    st.textContent = rideCss;
+    document.head.appendChild(st);
+
+    const vehicles = [
+        { id: 'Tuk-Tuk', name: 'Tuk-Tuk (3 Seats)', eta: '2 min', base: 150, perKm: 90, img: cdn + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png' },
+        { id: 'Bike', name: 'Moto Bike (1 Seat)', eta: '1 min', base: 100, perKm: 60, img: cdn + 'Motor%20scooter/3D/motor_scooter_3d.png' },
+        { id: 'Mini Car AC', name: 'Mini Car (AC)', eta: '4 min', base: 300, perKm: 140, img: cdn + 'Automobile/3D/automobile_3d.png' },
+        { id: 'Family Van AC', name: 'Van (8 Seats AC)', eta: '6 min', base: 650, perKm: 200, img: cdn + 'Minibus/3D/minibus_3d.png' }
+    ];
+
+    const quickDrops = [
+        { name: 'Kinniya Base Hospital', km: 2.5 },
+        { name: 'Kinniya Bridge', km: 3.8 },
+        { name: 'Kachchakoditheevu', km: 4.2 },
+        { name: 'Trincomalee Town', km: 18.5 }
+    ];
+
+    function renderBoltRideUI() {
+        const area = document.getElementById('homeFormArea');
+        const rideTab = document.getElementById('htab-ride');
+        if (!area || !rideTab || !rideTab.classList.contains('active') || area.dataset.boltReady) return;
+        area.dataset.boltReady = '1';
+
+        let selectedVeh = vehicles[0];
+        let estKm = 3.0;
+
+        area.innerHTML = '';
+
+        // 1. Live Interactive Satellite Map
+        const mapDiv = document.createElement('div');
+        mapDiv.id = 'boltLiveMap';
+        mapDiv.className = 'map-box';
+        area.appendChild(mapDiv);
+
+        // 2. One-Tap Live GPS Button
+        const gpsBtn = document.createElement('button');
+        gpsBtn.className = 'gps-btn';
+        gpsBtn.textContent = '📍 Use My Live GPS Location (Auto-Detect)';
+        area.appendChild(gpsBtn);
+
+        // 3. Pickup & Drop Inputs + Quick Kinniya Destination Chips
+        const fromIn = document.createElement('input');
+        fromIn.placeholder = 'Pickup Location (Tap GPS above or type)';
+        fromIn.style.marginBottom = '8px';
+
+        const toIn = document.createElement('input');
+        toIn.placeholder = 'Where to? (Drop-off destination)';
+        toIn.style.marginBottom = '8px';
+
+        const chipRow = document.createElement('div');
+        chipRow.className = 'bolt-chips';
+        quickDrops.forEach(function(d) {
+            const c = document.createElement('span');
+            c.className = 'bolt-chip';
+            c.textContent = '📍 ' + d.name + ' (' + d.km + ' km)';
+            c.onclick = function() {
+                toIn.value = d.name;
+                estKm = d.km;
+                updateFare();
+            };
+            chipRow.appendChild(c);
+        });
+
+        toIn.oninput = function() {
+            estKm = Math.max(2.0, Math.min(25.0, (toIn.value.length * 0.6)));
+            updateFare();
+        };
+
+        area.appendChild(fromIn);
+        area.appendChild(toIn);
+        area.appendChild(chipRow);
+
+        // 4. Bolt Visual Vehicle Selector Grid
+        const vehGrid = document.createElement('div');
+        vehGrid.className = 'bolt-vehicles';
+        vehicles.forEach(function(v, idx) {
+            const card = document.createElement('div');
+            card.className = 'bolt-veh-card' + (idx === 0 ? ' selected' : '');
+            card.innerHTML = '<img src="' + v.img + '"><div class="bolt-veh-info"><strong>' + v.name + '</strong><span>' + v.eta + ' • Base LKR ' + v.base + '</span></div>';
+            card.onclick = function() {
+                vehGrid.querySelectorAll('.bolt-veh-card').forEach(function(x) { x.classList.remove('selected'); });
+                card.classList.add('selected');
+                selectedVeh = v;
+                updateFare();
+            };
+            vehGrid.appendChild(card);
+        });
+        area.appendChild(vehGrid);
+
+        // 5. Live Fare & ETA Bar
+        const fareBar = document.createElement('div');
+        fareBar.className = 'bolt-fare-bar';
+        area.appendChild(fareBar);
+
+        function updateFare() {
+            const totalLKR = Math.round(selectedVeh.base + (estKm * selectedVeh.perKm));
+            const mins = Math.max(4, Math.round(estKm * 2.2));
+            fareBar.innerHTML = '<div><strong>Est. Distance:</strong> ' + estKm.toFixed(1) + ' km (~' + mins + ' mins)</div><div style="font-size:1.05rem;font-weight:800;color:#22c55e;">LKR ' + totalLKR + '</div>';
+            return totalLKR;
+        }
+        updateFare();
+
+        // 6. Confirm Bolt-Style Ride Button
+        const bookBtn = document.createElement('button');
+        bookBtn.className = 'cta-btn';
+        bookBtn.textContent = 'Confirm ' + selectedVeh.id + ' Ride Now';
+        bookBtn.onclick = function() {
+            if (!fromIn.value || !toIn.value) return alert('Please enter or detect Pickup & Drop locations!');
+            const fare = updateFare();
+            const summary = selectedVeh.name + ' | ' + fromIn.value + ' ➔ ' + toIn.value + ' (' + estKm.toFixed(1) + ' km • Est. LKR ' + fare + ')';
+            if (typeof saveAndSendWA === 'function') {
+                saveAndSendWA('Bolt/PickMe Ride', summary, 'Vehicle: ' + selectedVeh.name + '\nPickup: ' + fromIn.value + '\nDrop: ' + toIn.value + '\nDistance: ' + estKm.toFixed(1) + ' km\nEst. Fare: LKR ' + fare);
+            }
+        };
+        area.appendChild(bookBtn);
+
+        // 7. Guaranteed Live Map & GPS Loader
+        function initBoltMap(lat, lng, label) {
+            if (typeof L === 'undefined') {
+                setTimeout(function() { initBoltMap(lat, lng, label); }, 400);
+                return;
+            }
+            if (mapDiv._bMap) mapDiv._bMap.remove();
+            mapDiv.innerHTML = '';
+            const m = L.map(mapDiv).setView([lat, lng], 15);
+            mapDiv._bMap = m;
+            L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png').addTo(m);
+            const mk = L.marker([lat, lng], { draggable: true }).addTo(m).bindPopup(label).openPopup();
+            mk.on('dragend', function() {
+                const pos = mk.getLatLng();
+                reverseLookup(pos.lat, pos.lng);
+            });
+        }
+
+        function reverseLookup(lat, lng) {
+            fetch('https://openstreetmap.org' + lat + '&lon=' + lng)
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    const addr = (d && d.display_name) ? d.display_name.split(',').slice(0, 3).join(',') : (lat.toFixed(5) + ', ' + lng.toFixed(5));
+                    fromIn.value = addr;
+                    gpsBtn.textContent = '✅ Live GPS Locked (Drag pin to fine-tune)';
+                    initBoltMap(lat, lng, '📍 Pickup: ' + addr);
+                })
+                .catch(function() {
+                    fromIn.value = lat.toFixed(5) + ', ' + lng.toFixed(5);
+                    gpsBtn.textContent = '✅ GPS Locked!';
+                });
+        }
+
+        initBoltMap(8.4981, 81.1818, '📍 Kinniya Town Hub (Tap GPS button above)');
+
+        gpsBtn.onclick = function() {
+            gpsBtn.textContent = '⏳ Connecting to GPS Satellite...';
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(pos) { reverseLookup(pos.coords.latitude, pos.coords.longitude); },
+                    function() {
+                        fetch('https://ipapi.co')
+                            .then(function(r) { return r.json(); })
+                            .then(function(ip) {
+                                if (ip && ip.latitude) reverseLookup(ip.latitude, ip.longitude);
+                                else reverseLookup(8.4981, 81.1818);
+                            })
+                            .catch(function() { reverseLookup(8.4981, 81.1818); });
+                    },
+                    { enableHighAccuracy: false, timeout: 7000 }
+                );
+            }
+        };
+    }
+
+    setInterval(renderBoltRideUI, 300);
+})();
