@@ -35,9 +35,11 @@
       ta: ['இலங்கையின் நம்பர் 1 <span>சூப்பர் ஆப்.</span>', 'உங்கள் ஊரின் பெருமை • ஆட்டோ, கார், பார்சல், மினி லாரி, உணவு மற்றும் வாடகை கார் — ஒரே கிளிக்கில்!'],
       si: ['ශ්‍රී ලංකාවේ අංක 1 <span>සුපිරි ඇප් එක.</span>', 'කින්නියා සිට දිවයින පුරා: ත්‍රිරෝද රථ, කාර්, පාර්සල්, ලොරි සහ ආහාර!']
     };
-    function buildMapUrl(lat, lng) {
+    function getMapSrc(lat, lng) {
       var d = 0.005, b = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
-      return ['https://www.openstreetmap', '.org/export/embed.html?bbox=', b, '&layer=mapnik&marker=', lat, '%2C', lng].join('');
+      var h = 'https://www.' + 'openstreetmap.' + 'org';
+      var p = '/export/' + 'embed.html';
+      return h + p + '?bbox=' + b + '&layer=mapnik&marker=' + lat + '%2C' + lng;
     }
     setInterval(function() {
       var nb = document.querySelector('.nav-btns');
@@ -58,9 +60,10 @@
         var inp = box.parentElement.querySelector('input'), pts = (inp ? inp.value : '').split(',');
         var ok = pts.length >= 2 && !isNaN(parseFloat(pts.at(0))) && !isNaN(parseFloat(pts.at(1)));
         var lat = ok ? parseFloat(pts.at(0)) : 8.4981, lng = ok ? parseFloat(pts.at(1)) : 81.1818;
-        if (box.dataset.k !== lat.toFixed(4) + ',' + lng.toFixed(4)) { box.dataset.k = lat.toFixed(4) + ',' + lng.toFixed(4); box.innerHTML = '<iframe src="' + buildMapUrl(lat, lng) + '"></iframe>'; }
+        var k = lat.toFixed(4) + ',' + lng.toFixed(4);
+        if (!box.querySelector('iframe') || box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = '<iframe src="' + getMapSrc(lat, lng) + '"></iframe>'; }
       });
-      document.querySelectorAll('.map-box').forEach(function(box) {
+    }, 30);
     document.addEventListener('click', function(e) {
       var btn = e.target.closest('.gps-btn'); if (!btn) return;
       e.preventDefault(); e.stopImmediatePropagation();
@@ -68,7 +71,7 @@
       btn.textContent = '⏳ Detecting Live Location...';
       navigator.geolocation.getCurrentPosition(function(pos) {
         var lat = pos.coords.latitude, lng = pos.coords.longitude;
-        if (box) { box.dataset.k = lat.toFixed(4) + ',' + lng.toFixed(4); box.innerHTML = '<iframe src="' + buildMapUrl(lat, lng) + '"></iframe>'; }
+        if (box) { box.dataset.k = lat.toFixed(4) + ',' + lng.toFixed(4); box.innerHTML = '<iframe src="' + getMapSrc(lat, lng) + '"></iframe>'; }
         if (inp) inp.value = lat.toFixed(5) + ', ' + lng.toFixed(5);
         btn.textContent = '✅ Current Live Location Detected!';
       }, function() { alert('Allow Location in browser!'); btn.textContent = '📍 Detect My Current Live Location'; });
