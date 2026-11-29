@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "io.github.nmassam98.twa",
-        "sha256_cert_fingerprints": ["0D:0A:8F:DD:42:B2:EF:07:FF:83:24:CE:90:63:8F:BC:7E:E9:5A:20:EF:47:62:CB:55:15:09:70:08:64:11:7D"]
+        "package_name": "lk.com.sameday.twa",
+        "sha256_cert_fingerprints": ["D6:58:D8:78:5D:D6:E2:65:74:29:A5:78:6B:15:52:F5:62:77:A7:9E:14:FD:19:F7:AC:63:BE:B5:8D:50:D8:BE"]
       }
     }]
