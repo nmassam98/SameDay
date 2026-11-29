@@ -490,3 +490,13 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
         });
     }, 20);
 })();
+if (typeof copyText !== 'undefined' && copyText.en) {
+    copyText.en.p = 'Sri Lanka’s Fastest Everyday Super App • Ride, send island-wide COD parcels, hire mini lorries, order hot food, rent self-drive cars, or shop online — all in one fast app!';
+}
+setInterval(function() {
+    document.querySelectorAll('.gps-btn').forEach(function(btn) {
+        if (btn.textContent.indexOf('Detect') !== -1 && btn.textContent !== '📍 Detect My Current Live Location') {
+            btn.textContent = '📍 Detect My Current Live Location';
+        }
+    });
+}, 15);
