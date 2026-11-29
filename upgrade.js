@@ -339,3 +339,23 @@
     }, 300);
 })();
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+(function exactWorkingLiveMap() {
+    setInterval(function() {
+        document.querySelectorAll('.map-box').forEach(function(box) {
+            const inp = box.parentElement.querySelector('input');
+            const txt = inp ? inp.value.trim() : '';
+            const parts = txt.split(',');
+            const ok = parts.length >= 2 && !isNaN(parseFloat(parts.at(0))) && !isNaN(parseFloat(parts.at(1)));
+            const lat = ok ? parseFloat(parts.at(0)) : 8.4981;
+            const lng = ok ? parseFloat(parts.at(1)) : 81.1818;
+            const key = lat.toFixed(4) + ',' + lng.toFixed(4);
+            if (box.dataset.osmKey !== key) {
+                box.dataset.osmKey = key;
+                const d = 0.007;
+                const b = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+                const u = ['https://www.openstreetmap', '.org/export/embed.html?bbox=', b, '&layer=mapnik&marker=', lat, '%2C', lng].join('');
+                box.innerHTML = '<iframe style="width:100%;height:100%;border:0;border-radius:12px;" src="' + u + '"></iframe>';
+            }
+        });
+    }, 400);
+})();
