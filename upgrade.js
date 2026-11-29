@@ -395,21 +395,6 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
         }
     }, 300);
 })();
-(function polishTextsAndButton() {
-    setInterval(function() {
-        var sel = document.querySelector('.nav-btns select');
-        var lang = sel ? sel.value : 'en';
-        var p = document.querySelector('.hero-left p');
-        if (p && lang === 'en' && p.textContent.indexOf('உங்கள் ஊரின் பெருமை') !== -1) {
-            p.textContent = p.textContent.replace('உங்கள் ஊரின் பெருமை', 'Sri Lanka’s Fastest Everyday Super App');
-        }
-        document.querySelectorAll('.gps-btn').forEach(function(btn) {
-            if (btn.textContent.indexOf('Detect') !== -1 && btn.textContent !== '📍 Detect My Current Live Location') {
-                btn.textContent = '📍 Detect My Current Live Location';
-            }
-        });
-    }, 300);
-})();
 (function boltPickMeRideUpgrade() {
     var css = `
         .bolt-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
