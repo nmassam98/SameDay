@@ -60,7 +60,7 @@
         var lat = ok ? parseFloat(pts.at(0)) : 8.4981, lng = ok ? parseFloat(pts.at(1)) : 81.1818;
         if (box.dataset.k !== lat.toFixed(4) + ',' + lng.toFixed(4)) { box.dataset.k = lat.toFixed(4) + ',' + lng.toFixed(4); box.innerHTML = '<iframe src="' + buildMapUrl(lat, lng) + '"></iframe>'; }
       });
-    }, 50);
+      document.querySelectorAll('.map-box').forEach(function(box) {
     document.addEventListener('click', function(e) {
       var btn = e.target.closest('.gps-btn'); if (!btn) return;
       e.preventDefault(); e.stopImmediatePropagation();
