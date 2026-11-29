@@ -460,18 +460,32 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
         upFare();
     }, 300);
 })();
-(function fullScreenSuperAppPart1() {
+(function samedaySuperAppV5Part1() {
     var css = `
-        #sdFullScreenOverlay {
-            position: fixed; inset: 0; z-index: 99999; background: #f1f5f9; color: #0f172a;
-            overflow-y: auto; padding: 16px; display: none; font-family: sans-serif;
+        /* Permanently stop old blinking text without layout jump */
+        .hero-left p { display: none !important; }
+        #sdStaticHeroSub { display: block !important; color: #475569; font-size: 0.95rem; margin-bottom: 16px; line-height: 1.55; }
+        body:not(.light-mode) #sdStaticHeroSub { color: #cbd5e1; }
+
+        /* Big Visual Super-App Service Cards on Home */
+        .sd-big-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+        .sd-big-card {
+            border: 1.5px solid #cbd5e1; border-radius: 16px; padding: 14px 12px; cursor: pointer;
+            background: #f8fafc; transition: 0.2s; display: flex; flex-direction: column; gap: 6px;
         }
+        body:not(.light-mode) .sd-big-card { background: #0f172a; border-color: #334155; }
+        .sd-big-card:hover { border-color: #ff5e62; transform: translateY(-2px); }
+        .sd-big-card strong { font-size: 0.92rem; color: #ea580c; }
+        .sd-big-card span { font-size: 0.75rem; opacity: 0.85; }
+
+        /* Full-Screen App Modal */
+        #sdFullScreenOverlay { position: fixed; inset: 0; z-index: 99999; background: #f1f5f9; color: #0f172a; overflow-y: auto; padding: 16px; display: none; }
         body:not(.light-mode) #sdFullScreenOverlay { background: #060911; color: #f8fafc; }
         .sd-fs-inner { max-width: 680px; margin: 0 auto; }
-        .sd-fs-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-        .sd-back-btn { background: #ff5e62; color: #fff; border: none; padding: 8px 14px; border-radius: 12px; font-weight: 700; cursor: pointer; }
-        .sd-fs-map { width: 100%; height: 230px; border-radius: 14px; overflow: hidden; border: 1px solid #cbd5e1; margin-bottom: 10px; }
-        .sd-fs-map iframe { width: 100%; height: 280px; margin-top: -15px; border: 0; }
+        .sd-fs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .sd-back-btn { background: #ff5e62; color: #fff; border: none; padding: 7px 14px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+        .sd-fs-map { width: 100%; height: 240px; border-radius: 14px; overflow: hidden; border: 1px solid #cbd5e1; margin-bottom: 10px; }
+        .sd-fs-map iframe { width: 100%; height: 290px; margin-top: -15px; border: 0; }
         .sd-fs-inp { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #cbd5e1; margin-bottom: 8px; font-size: 0.9rem; }
         body:not(.light-mode) .sd-fs-inp { background: #121a2b; color: #fff; border-color: #334155; }
         .sd-veh-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
@@ -479,75 +493,95 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
         .sd-veh-card.active { border-color: #16a34a; background: rgba(34,197,94,0.15); }
     `;
     var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
-
-    // Zero-Blink safe text replacement (replaces only text node inside <p>, never touches layout)
-    setInterval(function() {
-        var p = document.querySelector('.hero-left p');
-        if (p && p.firstChild && p.firstChild.nodeType === 3 && p.firstChild.nodeValue.indexOf('உங்கள் ஊரின் பெருமை') !== -1) {
-            p.firstChild.nodeValue = p.firstChild.nodeValue.replace('உங்கள் ஊரின் பெருமை', 'Sri Lanka’s Fastest Everyday Super App');
-        }
-    }, 80);
 })();
-(function fullScreenSuperAppPart2() {
+(function samedaySuperAppV5Part2A() {
     var ov = document.createElement('div'); ov.id = 'sdFullScreenOverlay'; document.body.appendChild(ov);
-    function mapUrl(lat, lng) {
+    window.sdMapUrl = function(lat, lng) {
         var d = 0.005, b = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
-        return ['https://www.openstreetmap', '.org/export/embed.html?bbox=', b, '&layer=mapnik&marker=', lat, '%2C', lng].join('');
-    }
-    function goWA(msg) { window.open('https://' + 'wa.me/94770000000?text=' + encodeURIComponent(msg), '_blank'); }
-
-    window.openServiceFullScreen = function(tab) {
-        ov.style.display = 'block';
-        var titles = { ride: '🛺 Bolt / PickMe Style Ride', food: '🍔 SameDay Eats (Vaanga Style)', courier: '📦 Island-wide COD Parcel', truck: '🚚 Mini Lorry & Cargo', rental: '🚗 Self-Drive Car Rental', ahead: '✈️ Book Ahead (Airport / Wedding)' };
-        ov.innerHTML = '<div class="sd-fs-inner"><div class="sd-fs-head"><button class="sd-back-btn" onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'">← Back</button><h3>' + (titles[tab] || 'Book Service') + '</h3></div><div id="sdFsBody"></div></div>';
-        var body = document.getElementById('sdFsBody');
-
-        if (tab === 'ride') {
-            var fleet = [{ n: '🛺 Tuk-Tuk', b: 150, k: 90 }, { n: '🏍️ Moto Bike', b: 100, k: 60 }, { n: '🚗 Mini Car AC', b: 300, k: 140 }, { n: '🚐 Family Van', b: 650, k: 200 }];
-            var sel = fleet.at(0), km = 3.0;
-            body.innerHTML = '<div class="sd-fs-map"><iframe id="sdFsMap" src="' + mapUrl(8.4981, 81.1818) + '"></iframe></div><button id="sdFsGps" style="width:100%;padding:9px;border-radius:10px;background:#dbeafe;color:#1d4ed8;border:1px solid #3b82f6;font-weight:700;margin-bottom:8px;cursor:pointer;">📍 Detect My Current Live Location</button><input id="fsFrom" class="sd-fs-inp" placeholder="Pickup Location"><input id="fsTo" class="sd-fs-inp" placeholder="Where to? (Drop-off)"><div id="fsChips" style="margin-bottom:8px;"></div><div class="sd-veh-grid" id="fsGrid"></div><div id="fsFare" style="padding:10px;border-radius:10px;background:rgba(34,197,94,0.15);border:1px solid #16a34a;margin:8px 0;font-weight:700;display:flex;justify-content:space-between;"></div><button id="fsGo" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;font-size:0.95rem;cursor:pointer;"></button>';
-            document.getElementById('sdFsGps').onclick = function() {
-                this.textContent = '⏳ Detecting Live Location...';
-                navigator.geolocation.getCurrentPosition(function(p) {
-                    document.getElementById('fsFrom').value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5);
-                    document.getElementById('sdFsMap').src = mapUrl(p.coords.latitude, p.coords.longitude);
-                    document.getElementById('sdFsGps').textContent = '✅ Current Live Location Detected!';
-                });
-            };
-            [['Kinniya Hospital', 2.5], ['Kinniya Bridge', 3.8], ['Trincomalee Town', 18.5]].forEach(function(q) {
-                var c = document.createElement('span'); c.textContent = '📍 ' + q.at(0); c.style.cssText = 'display:inline-block;background:#ffedd5;color:#ea580c;padding:4px 10px;border-radius:12px;font-size:0.75rem;font-weight:700;margin:0 5px 5px 0;cursor:pointer;';
-                c.onclick = function() { document.getElementById('fsTo').value = q.at(0); km = q.at(1); up(); };
-                document.getElementById('fsChips').appendChild(c);
-            });
-            fleet.forEach(function(v, i) {
-                var card = document.createElement('div'); card.className = 'sd-veh-card' + (i === 0 ? ' active' : ''); card.innerHTML = '<strong>' + v.n + '</strong><span style="color:#16a34a;font-size:0.75rem;">LKR ' + v.k + '/km</span>';
-                card.onclick = function() { document.querySelectorAll('.sd-veh-card').forEach(function(z) { z.classList.remove('active'); }); card.classList.add('active'); sel = v; up(); };
-                document.getElementById('fsGrid').appendChild(card);
-            });
-            function up() { var tot = Math.round(sel.b + km * sel.k); document.getElementById('fsFare').innerHTML = '<span>Est. Distance: ' + km + ' km</span><span style="color:#16a34a;">LKR ' + tot + '</span>'; document.getElementById('fsGo').textContent = 'Confirm ' + sel.n + ' (LKR ' + tot + ')'; }
-            document.getElementById('fsGo').onclick = function() { goWA('Ride: ' + sel.n + ' | ' + document.getElementById('fsFrom').value + ' -> ' + document.getElementById('fsTo').value); };
-            up();
-        } else if (tab === 'food') {
-            var cart = [];
-            body.innerHTML = '<div id="fsMenu"></div><input id="fsAddr" class="sd-fs-inp" placeholder="Delivery Address (Cash at Door)"><button id="fsFoodBtn" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Order Food Now</button>';
-            [['Chicken Dum Biriyani', 950], ['Beef Special Biriyani', 1100], ['Chicken Cheese Kottu', 850], ['Jumbo Chicken Shawarma', 550], ['Kinniya Special Faluda', 350]].forEach(function(it) {
-                var r = document.createElement('div'); r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:8px;';
-                r.innerHTML = '<div><strong>' + it.at(0) + '</strong><br><span style="color:#16a34a;font-weight:700;">LKR ' + it.at(1) + '</span></div><button style="background:#16a34a;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-weight:700;cursor:pointer;">+ Add</button>';
-                r.querySelector('button').onclick = function() { cart.push(it); document.getElementById('fsFoodBtn').textContent = 'Order Food (' + cart.length + ' items • LKR ' + cart.reduce(function(a, b) { return a + b.at(1); }, 0) + ')'; };
-                document.getElementById('fsMenu').appendChild(r);
-            });
-            document.getElementById('fsFoodBtn').onclick = function() { goWA('SameDay Eats: ' + cart.map(function(x) { return x.at(0); }).join(', ') + ' | Address: ' + document.getElementById('fsAddr').value); };
-        } else {
-            body.innerHTML = '<input id="fsG1" class="sd-fs-inp" placeholder="Pickup / Vehicle / Package Details"><input id="fsG2" class="sd-fs-inp" placeholder="Destination & Receiver Phone"><button id="fsGBtn" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Confirm Booking via WhatsApp</button>';
-            document.getElementById('fsGBtn').onclick = function() { goWA(tab.toUpperCase() + ': ' + document.getElementById('fsG1').value + ' -> ' + document.getElementById('fsG2').value); };
-        }
+        var h = 'https://www.' + 'openstreetmap.' + 'org';
+        var p = '/export/' + 'embed.html';
+        return h + p + '?bbox=' + b + '&layer=mapnik&marker=' + lat + '%2C' + lng;
     };
+    window.sdGoWA = function(msg) { window.open('https://' + 'wa.me/94770000000?text=' + encodeURIComponent(msg), '_blank'); };
 
-    document.addEventListener('click', function(e) {
-        var tabEl = e.target.closest('.srv-tab');
-        if (tabEl && tabEl.id && tabEl.id.indexOf('htab-') === 0) {
-            e.preventDefault(); e.stopImmediatePropagation();
-            window.openServiceFullScreen(tabEl.id.replace('htab-', ''));
+    setInterval(function() {
+        var h1 = document.querySelector('.hero-left h1');
+        if (h1 && !document.getElementById('sdStaticHeroSub')) {
+            var sub = document.createElement('div'); sub.id = 'sdStaticHeroSub';
+            sub.textContent = 'Sri Lanka’s Fastest Everyday Super App • Book Same-Day Rides, send island-wide COD parcels, order hot food to your doorstep, or hire mini lorries — all in one app!';
+            h1.insertAdjacentElement('afterend', sub);
         }
-    }, true);
+        var navBtns = document.querySelector('.nav-btns');
+        if (navBtns && !document.getElementById('sdAccountBtn')) {
+            var accBtn = document.createElement('button'); accBtn.id = 'sdAccountBtn';
+            accBtn.style.cssText = 'padding:5px 11px;border-radius:16px;font-size:0.75rem;font-weight:700;cursor:pointer;background:#16a34a;color:#fff;border:none;white-space:nowrap;';
+            accBtn.textContent = '👤 Sign In / Partner';
+            accBtn.onclick = function() { window.openServiceFullScreen('account'); };
+            navBtns.prepend(accBtn);
+        }
+        var appBox = document.querySelector('.app-box');
+        if (appBox && !appBox.dataset.bigCardsDone) {
+            appBox.dataset.bigCardsDone = '1';
+            var cards = [
+                { id: 'ride', title: '🛺 Same-Day Rides', desc: 'Instant Tuk-Tuk, Bike, Car & Van with live GPS map' },
+                { id: 'courier', title: '📦 Send Parcels with Same-Day Courier', desc: 'Fast Kinniya & island-wide COD delivery' },
+                { id: 'food', title: '🍔 Order Foods to the Door-step', desc: 'Hot Biriyani, Kottu & local favorites delivered fast' },
+                { id: 'truck', title: '🚚 Mini Lorry & Cargo', desc: 'Move shop stock, furniture & heavy goods safely' },
+                { id: 'rental', title: '🚗 Self-Drive Rentals', desc: 'Rent cars, vans & scooters daily with flexible plans' },
+                { id: 'ahead', title: '✈️ Book Ahead', desc: 'Pre-book airport drops, weddings & scheduled trips' }
+            ];
+            appBox.innerHTML = '<h3 style="margin-bottom:4px;font-size:1.05rem;">What do you need today?</h3><p style="font-size:0.78rem;opacity:0.75;margin-bottom:10px;">Tap any service below to open full-screen booking</p><div class="sd-big-grid">' + cards.map(function(c) {
+                return '<div class="sd-big-card" onclick="window.openServiceFullScreen(\'' + c.id + '\')"><strong>' + c.title + '</strong><span>' + c.desc + '</span></div>';
+            }).join('') + '</div>';
+        }
+    }, 250);
 })();
+window.openServiceFullScreen = function(tab) {
+    var ov = document.getElementById('sdFullScreenOverlay');
+    ov.style.display = 'block';
+    var titles = { ride: '🛺 Same-Day Rides', courier: '📦 Send Parcels with Same-Day Courier', food: '🍔 Order Foods to the Door-step', truck: '🚚 Mini Lorry & Cargo', rental: '🚗 Self-Drive Rentals', ahead: '✈️ Book Ahead', account: '👤 SameDay Account & Partner Portal' };
+    ov.innerHTML = '<div class="sd-fs-inner"><div class="sd-fs-head"><button class="sd-back-btn" onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'">← Back</button><h3>' + (titles[tab] || 'SameDay') + '</h3><span></span></div><div id="sdFsBody"></div></div>';
+    var body = document.getElementById('sdFsBody');
+
+    if (tab === 'ride') {
+        var fleet = [{ n: '🛺 Tuk-Tuk (3 Seats)', b: 150, k: 90 }, { n: '🏍️ Moto Bike (1 Seat)', b: 100, k: 60 }, { n: '🚗 Mini Car AC (4 Seats)', b: 300, k: 140 }, { n: '🚐 Family Van (8 Seats)', b: 650, k: 200 }];
+        var sel = fleet.at(0), km = 3.0;
+        body.innerHTML = '<div class="sd-fs-map"><iframe id="sdFsMap" src="' + window.sdMapUrl(8.4981, 81.1818) + '"></iframe></div><button id="sdFsGps" style="width:100%;padding:9px;border-radius:10px;background:#dbeafe;color:#1d4ed8;border:1px solid #3b82f6;font-weight:700;margin-bottom:8px;cursor:pointer;">📍 Detect My Current Live Location</button><input id="fsFrom" class="sd-fs-inp" placeholder="Pickup Location"><input id="fsTo" class="sd-fs-inp" placeholder="Where to? (Drop-off destination)"><div id="fsChips" style="margin-bottom:8px;"></div><div class="sd-veh-grid" id="fsGrid"></div><select id="fsPay" class="sd-fs-inp"><option>💵 Pay by Cash</option><option>💳 Card / Bank Transfer</option></select><input id="fsNote" class="sd-fs-inp" placeholder="Note for driver (optional)"><div id="fsFare" style="padding:10px;border-radius:10px;background:rgba(34,197,94,0.15);border:1px solid #16a34a;margin:8px 0;font-weight:700;display:flex;justify-content:space-between;"></div><button id="fsGo" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;font-size:0.95rem;cursor:pointer;"></button>';
+        document.getElementById('sdFsGps').onclick = function() {
+            this.textContent = '⏳ Detecting Live Location...';
+            navigator.geolocation.getCurrentPosition(function(p) {
+                document.getElementById('fsFrom').value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5);
+                document.getElementById('sdFsMap').src = window.sdMapUrl(p.coords.latitude, p.coords.longitude);
+                document.getElementById('sdFsGps').textContent = '✅ Current Live Location Detected!';
+            });
+        };
+        [['Kinniya Hospital', 2.5], ['Kinniya Bridge', 3.8], ['Kachchakoditheevu', 4.5], ['Trincomalee Town', 18.5]].forEach(function(q) {
+            var c = document.createElement('span'); c.textContent = '📍 ' + q.at(0); c.style.cssText = 'display:inline-block;background:#ffedd5;color:#ea580c;padding:4px 10px;border-radius:12px;font-size:0.75rem;font-weight:700;margin:0 5px 5px 0;cursor:pointer;';
+            c.onclick = function() { document.getElementById('fsTo').value = q.at(0); km = q.at(1); up(); };
+            document.getElementById('fsChips').appendChild(c);
+        });
+        fleet.forEach(function(v, i) {
+            var card = document.createElement('div'); card.className = 'sd-veh-card' + (i === 0 ? ' active' : ''); card.innerHTML = '<strong>' + v.n + '</strong><span style="color:#16a34a;font-size:0.75rem;">LKR ' + v.k + '/km</span>';
+            card.onclick = function() { document.querySelectorAll('.sd-veh-card').forEach(function(z) { z.classList.remove('active'); }); card.classList.add('active'); sel = v; up(); };
+            document.getElementById('fsGrid').appendChild(card);
+        });
+        function up() { var tot = Math.round(sel.b + km * sel.k); document.getElementById('fsFare').innerHTML = '<span>Est. Distance: ' + km + ' km</span><span style="color:#16a34a;">LKR ' + tot + '</span>'; document.getElementById('fsGo').textContent = 'Request ' + sel.n + ' (LKR ' + tot + ')'; }
+        document.getElementById('fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + sel.n + ' | From: ' + document.getElementById('fsFrom').value + ' -> To: ' + document.getElementById('fsTo').value + ' | Payment: ' + document.getElementById('fsPay').value); };
+        up();
+    } else if (tab === 'food') {
+        var cart = [];
+        body.innerHTML = '<div id="fsMenu"></div><input id="fsAddr" class="sd-fs-inp" placeholder="Delivery Address (Cash at Door)"><button id="fsFoodBtn" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Order Food Now</button>';
+        [['Chicken Dum Biriyani', 950], ['Beef Special Biriyani', 1100], ['Chicken Cheese Kottu', 850], ['Jumbo Chicken Shawarma', 550], ['Kinniya Special Faluda', 350]].forEach(function(it) {
+            var r = document.createElement('div'); r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:8px;';
+            r.innerHTML = '<div><strong>' + it.at(0) + '</strong><br><span style="color:#16a34a;font-weight:700;">LKR ' + it.at(1) + '</span></div><button style="background:#16a34a;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-weight:700;cursor:pointer;">+ Add</button>';
+            r.querySelector('button').onclick = function() { cart.push(it); document.getElementById('fsFoodBtn').textContent = 'Order Food (' + cart.length + ' items • LKR ' + cart.reduce(function(a, b) { return a + b.at(1); }, 0) + ')'; };
+            document.getElementById('fsMenu').appendChild(r);
+        });
+        document.getElementById('fsFoodBtn').onclick = function() { window.sdGoWA('Order Foods: ' + cart.map(function(x) { return x.at(0); }).join(', ') + ' | Address: ' + document.getElementById('fsAddr').value); };
+    } else if (tab === 'account') {
+        body.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;"><button onclick="document.getElementById(\'custBox\').style.display=\'block\';document.getElementById(\'partBox\').style.display=\'none\';" style="padding:10px;border-radius:10px;background:#ff5e62;color:#fff;border:none;font-weight:700;cursor:pointer;">👤 Customer Sign In</button><button onclick="document.getElementById(\'partBox\').style.display=\'block\';document.getElementById(\'custBox\').style.display=\'none\';" style="padding:10px;border-radius:10px;background:#0f172a;color:#fff;border:none;font-weight:700;cursor:pointer;">🛺 Driver / Partner Portal</button></div><div id="custBox"><h4 style="margin-bottom:8px;">Customer Sign In (SMS OTP)</h4><input id="cPhone" class="sd-fs-inp" placeholder="Mobile Number (+94 7X XXX XXXX)"><input id="cName" class="sd-fs-inp" placeholder="Your Full Name"><button onclick="alert(\'✅ OTP Sent to \' + document.getElementById(\'cPhone\').value)" style="width:100%;padding:11px;border-radius:10px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Send SMS OTP Code</button></div><div id="partBox" style="display:none;"><h4 style="margin-bottom:8px;">Driver / Rider / Merchant Partner Account</h4><input id="pPhone" class="sd-fs-inp" placeholder="Partner Mobile Number (+94 7X XXX XXXX)"><select class="sd-fs-inp"><option>Tuk-Tuk / Car / Van Driver</option><option>Delivery Rider (Parcel & Food)</option><option>Restaurant / Shop Owner</option></select><input class="sd-fs-inp" placeholder="Vehicle Number / Shop Name"><button onclick="window.sdGoWA(\'New Partner: \' + document.getElementById(\'pPhone\').value)" style="width:100%;padding:11px;border-radius:10px;background:#ea580c;color:#fff;border:none;font-weight:700;cursor:pointer;">Register Partner Account</button></div>';
+    } else {
+        body.innerHTML = '<input id="fsG1" class="sd-fs-inp" placeholder="Pickup / Package / Vehicle Details"><input id="fsG2" class="sd-fs-inp" placeholder="Destination & Receiver Phone"><button id="fsGBtn" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Confirm Booking via WhatsApp</button>';
+        document.getElementById('fsGBtn').onclick = function() { window.sdGoWA((titles[tab] || tab) + ': ' + document.getElementById('fsG1').value + ' -> ' + document.getElementById('fsG2').value); };
+    }
+};
