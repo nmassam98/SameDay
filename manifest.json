@@ -2,8 +2,8 @@
   "name": "SameDay - Sri Lanka Super App",
   "short_name": "SameDay",
   "description": "Sri Lanka's All-in-One Super App for Instant Rides, Island-wide COD Parcels, Mini Lorry Trucks, Hot Food Delivery, Self-Drive Car Rentals & Online Shopping.",
-  "start_url": "/SameDay/",
-  "scope": "/SameDay/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#060911",
   "theme_color": "#ff914d",
@@ -23,4 +23,3 @@
     }
   ]
 }
-
