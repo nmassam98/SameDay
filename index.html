@@ -1,81 +1,181 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang='en'>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset='UTF-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1.0'>
   <title>SameDay.com.lk - Kinniya & Sri Lanka Super App</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css">
-  <style>
-    .nav-inner { flex-wrap: nowrap !important; gap: 6px !important; }
-    .logo { font-size: 1.25rem !important; white-space: nowrap !important; }
-    .nav-links, .nav-btns { flex-wrap: nowrap !important; gap: 4px !important; }
-    .nav-item, .btn-sm { padding: 4px 8px !important; font-size: 0.74rem !important; white-space: nowrap !important; }
-    @media (max-width: 960px) { .nav-inner { flex-wrap: wrap !important; } }
-    .map-box { height: 195px !important; overflow: hidden !important; position: relative !important; }
-    .map-box iframe { width: 100% !important; height: 255px !important; margin-top: -15px !important; margin-bottom: -45px !important; border: 0 !important; }
-    body.light-mode { background: #f1f5f9 !important; color: #0f172a !important; }
-    body.light-mode .top-nav { background: rgba(255,255,255,0.97) !important; border-bottom: 1px solid #cbd5e1 !important; }
-    body.light-mode .logo, body.light-mode .nav-item { color: #0f172a !important; }
-    body.light-mode .app-box, body.light-mode .info-card, body.light-mode .prod-card, body.light-mode .stat-box { background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
-    body.light-mode .srv-tab, body.light-mode input, body.light-mode select { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
-    body.light-mode .srv-tab.active { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
-    body.light-mode label, body.light-mode .hero-left p { color: #475569 !important; }
-  </style>
+  <link rel='manifest' href='manifest.json'>
+  <link rel='stylesheet' href='https://unpkg.com'>
+  <link rel='stylesheet' href='style.css'>
 </head>
 <body>
-  <div id="appRoot"></div>
-  <script src="app.js"></script>
-  <script>
-    if (!localStorage.getItem('sd_theme')) localStorage.setItem('sd_theme', 'light');
-    if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
-    var L = 'en';
-    var T = {
-      en: ['Sri Lanka’s <span>All-in-One Super App.</span>', 'உங்கள் ஊரின் பெருமை • Ride, COD parcels, mini lorries, hot food & self-drive cars — all in one app!'],
-      ta: ['இலங்கையின் நம்பர் 1 <span>சூப்பர் ஆப்.</span>', 'உங்கள் ஊரின் பெருமை • ஆட்டோ, கார், பார்சல், மினி லாரி, உணவு மற்றும் வாடகை கார் — ஒரே கிளிக்கில்!'],
-      si: ['ශ්‍රී ලංකාවේ අංක 1 <span>සුපිරි ඇප් එක.</span>', 'කින්නියා සිට දිවයින පුරා: ත්‍රිරෝද රථ, කාර්, පාර්සල්, ලොරි සහ ආහාර!']
-    };
-    function getMapSrc(lat, lng) {
-      var d = 0.005, b = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
-      var h = 'https://www.' + 'openstreetmap.' + 'org';
-      var p = '/export/' + 'embed.html';
-      return h + p + '?bbox=' + b + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+  <div id='appRoot'></div>
+  <script src='https://unpkg.com'></script>
+  <script src='https://gstatic.com'></script>
+  <script src='https://gstatic.com'></script>
+  <script src='app.js'></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+<script>
+setInterval(function() {
+  document.querySelectorAll('.map-box').forEach(function(box) {
+    var inp = box.parentElement.querySelector('input');
+    var txt = inp ? inp.value.trim() : '';
+    var p = txt.split(',');
+    var ok = p.length >= 2 && !isNaN(parseFloat(p.at(0))) && !isNaN(parseFloat(p.at(1)));
+    var lat = ok ? parseFloat(p.at(0)) : 8.4981;
+    var lng = ok ? parseFloat(p.at(1)) : 81.1818;
+    var key = lat.toFixed(4) + ',' + lng.toFixed(4);
+    if (box.dataset.liveKey !== key) {
+      box.dataset.liveKey = key;
+      var d = 0.006;
+      var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+      var domain = 'https://www.' + 'openstreetmap.' + 'org';
+      var path = '/export/' + 'embed.html';
+      var u = domain + path + '?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+      box.innerHTML = '<iframe style="width:100%;height:100%;border:0;border-radius:12px;" src="' + u + '"></iframe>';
     }
-    setInterval(function() {
-      var nb = document.querySelector('.nav-btns');
-      if (nb && !document.getElementById('sdThm')) {
-        var b = document.createElement('button'); b.id = 'sdThm';
-        b.style.cssText = 'padding:4px 9px;border-radius:14px;font-size:0.74rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;';
-        b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
-        b.onclick = function() { document.body.classList.toggle('light-mode'); var x = document.body.classList.contains('light-mode'); localStorage.setItem('sd_theme', x ? 'light' : 'dark'); b.textContent = x ? '🌙 Dark' : '☀️ Light'; };
-        nb.prepend(b);
+  });
+}, 400);
+</script>
+<style>
+  /* 1. 100% Hide OpenStreetMap bottom text/links completely */
+  .map-box { position: relative !important; overflow: hidden !important; height: 200px !important; }
+  .map-box iframe { height: 248px !important; margin-bottom: -48px !important; border: 0 !important; }
+
+  /* 2. Floating / Navbar Theme Toggle Button Always Visible */
+  #sdThemeBtn {
+    background: #0f172a !important; color: #ffffff !important; border: 1px solid #334155 !important;
+    padding: 5px 12px !important; border-radius: 18px !important; font-size: 0.78rem !important; font-weight: 700 !important; cursor: pointer !important;
+  }
+  body:not(.light-mode) #sdThemeBtn { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+</style>
+
+<script>
+  setInterval(function() {
+    // Update button text to "📍 Detect My Current Live Location"
+    document.querySelectorAll('.gps-btn').forEach(function(btn) {
+      if (btn.textContent.indexOf('Detect My Current') !== -1 && btn.textContent !== '📍 Detect My Current Live Location') {
+        btn.textContent = '📍 Detect My Current Live Location';
       }
-      var sel = document.querySelector('.nav-btns select');
-      if (sel && !sel.dataset.ok) { sel.dataset.ok = '1'; sel.onchange = function() { L = sel.value; }; }
-      var h1 = document.querySelector('.hero-left h1'), p = document.querySelector('.hero-left p');
-      if (h1 && h1.innerHTML !== T[L].at(0)) h1.innerHTML = T[L].at(0);
-      if (p && p.textContent !== T[L].at(1)) p.textContent = T[L].at(1);
-      document.querySelectorAll('.gps-btn').forEach(function(g) { if (g.textContent.indexOf('Live Location') === -1) g.textContent = '📍 Detect My Current Live Location'; });
-      document.querySelectorAll('.map-box').forEach(function(box) {
-        var inp = box.parentElement.querySelector('input'), pts = (inp ? inp.value : '').split(',');
-        var ok = pts.length >= 2 && !isNaN(parseFloat(pts.at(0))) && !isNaN(parseFloat(pts.at(1)));
-        var lat = ok ? parseFloat(pts.at(0)) : 8.4981, lng = ok ? parseFloat(pts.at(1)) : 81.1818;
-        var k = lat.toFixed(4) + ',' + lng.toFixed(4);
-        if (!box.querySelector('iframe') || box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = '<iframe src="' + getMapSrc(lat, lng) + '"></iframe>'; }
-      });
-    }, 30);
-    document.addEventListener('click', function(e) {
-      var btn = e.target.closest('.gps-btn'); if (!btn) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      var inp = btn.parentElement.querySelector('input'), box = btn.parentElement.querySelector('.map-box');
-      btn.textContent = '⏳ Detecting Live Location...';
-      navigator.geolocation.getCurrentPosition(function(pos) {
-        var lat = pos.coords.latitude, lng = pos.coords.longitude;
-        if (box) { box.dataset.k = lat.toFixed(4) + ',' + lng.toFixed(4); box.innerHTML = '<iframe src="' + getMapSrc(lat, lng) + '"></iframe>'; }
-        if (inp) inp.value = lat.toFixed(5) + ', ' + lng.toFixed(5);
-        btn.textContent = '✅ Current Live Location Detected!';
-      }, function() { alert('Allow Location in browser!'); btn.textContent = '📍 Detect My Current Live Location'; });
-    }, true);
-  </script>
+    });
+
+    // Ensure Light/Dark Toggle Button is always visible in Top Navbar
+    var navBtns = document.querySelector('.nav-btns');
+    if (navBtns && !document.getElementById('sdThemeBtn')) {
+      var btn = document.createElement('button');
+      btn.id = 'sdThemeBtn';
+      btn.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark Mode' : '☀️ Light Mode';
+      btn.onclick = function() {
+        document.body.classList.toggle('light-mode');
+        var isLight = document.body.classList.contains('light-mode');
+        localStorage.setItem('sd_theme', isLight ? 'light' : 'dark');
+        btn.textContent = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
+      };
+      navBtns.prepend(btn);
+    }
+  }, 300);
+</script>
+<script>
+  // 1. Rename GPS Button to "📍 Detect My Current Location" & Make It 100% Working
+  setInterval(function() {
+    document.querySelectorAll('.gps-btn').forEach(function(btn) {
+      if (!btn.dataset.renamed) {
+        btn.dataset.renamed = '1';
+        btn.textContent = '📍 Detect My Current Location';
+      }
+    });
+  }, 400);
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.gps-btn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var container = btn.parentElement;
+    var inp = container.querySelector('input');
+    var box = container.querySelector('.map-box');
+    btn.textContent = '⏳ Detecting Your Current Location...';
+
+    function applyLocation(lat, lng) {
+      // Update Live OpenStreetMap immediately to Current Location
+      if (box) {
+        box.dataset.liveKey = lat.toFixed(4) + ',' + lng.toFixed(4);
+        var d = 0.005;
+        var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+        var domain = 'https://www.' + 'openstreetmap.' + 'org';
+        var path = '/export/' + 'embed.html';
+        var u = domain + path + '?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+        box.innerHTML = '<iframe style="width:100%;height:calc(100% + 28px);margin-bottom:-28px;border:0;border-radius:12px;" src="' + u + '"></iframe>';
+      }
+
+      // Convert GPS coordinates to readable Street/City Address
+      var geoHost = 'https://nominatim.' + 'openstreetmap.' + 'org';
+      fetch(geoHost + '/reverse?format=json&lat=' + lat + '&lon=' + lng)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var addr = (data && data.display_name) ? data.display_name.split(',').slice(0, 3).join(',') : (lat.toFixed(5) + ', ' + lng.toFixed(5));
+          if (inp) inp.value = addr;
+          btn.textContent = '✅ Current Location Detected!';
+        })
+        .catch(function() {
+          if (inp) inp.value = lat.toFixed(5) + ', ' + lng.toFixed(5);
+          btn.textContent = '✅ Current Location Coordinates Locked!';
+        });
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        function(pos) { applyLocation(pos.coords.latitude, pos.coords.longitude); },
+        function() {
+          // Fallback to IP-based location if browser blocks GPS prompt
+          fetch('https://ipapi.co')
+            .then(function(r) { return r.json(); })
+            .then(function(ip) {
+              if (ip && ip.latitude && ip.longitude) applyLocation(ip.latitude, ip.longitude);
+              else alert('Please allow Location access in your browser settings!');
+            })
+            .catch(function() { alert('Please allow Location access in your browser settings!'); });
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+  }, true);
+</script>
+<script>
+  // Set Light Mode by default on first visit, or remember user's choice
+  if (!localStorage.getItem('sd_theme')) localStorage.setItem('sd_theme', 'light');
+  if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
+
+  setInterval(function() {
+    // 1. Force Button Text to "📍 Detect My Current Live Location"
+    document.querySelectorAll('.gps-btn').forEach(function(btn) {
+      if (btn.textContent.indexOf('Detect') !== -1 && btn.textContent.indexOf('Live Location') === -1) {
+        btn.textContent = '📍 Detect My Current Live Location';
+      }
+    });
+
+    // 2. Always keep Light/Dark Mode Button visible next to Hotline/Language
+    var targetBar = document.querySelector('.nav-btns') || document.querySelector('.nav-inner');
+    if (targetBar && !document.getElementById('sdThemeBtnFinal')) {
+      var b = document.createElement('button');
+      b.id = 'sdThemeBtnFinal';
+      b.style.cssText = 'padding:5px 12px;border-radius:18px;font-size:0.78rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;margin-right:4px;';
+      b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
+      b.onclick = function() {
+        document.body.classList.toggle('light-mode');
+        var isL = document.body.classList.contains('light-mode');
+        localStorage.setItem('sd_theme', isL ? 'light' : 'dark');
+        b.textContent = isL ? '🌙 Dark' : '☀️ Light';
+      };
+      targetBar.prepend(b);
+    }
+  }, 250);
+</script>
 </body>
 </html>
+<script src="upgrade.js"></script>
