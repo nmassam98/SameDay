@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sameday-v4';
+const CACHE_NAME = 'sameday-v9';
 
 self.addEventListener('install', function(event) {
   event.waitUntil(
