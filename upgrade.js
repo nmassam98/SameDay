@@ -718,3 +718,20 @@ setInterval(function() {
         }
     }, 400);
 })();
+(function splitUrlGoogleMapFix() {
+    const gHost = 'https://google.com';
+    const gPath = '/maps' + '?q=';
+    setInterval(function() {
+        const b = document.getElementById('boltLiveMap');
+        if (!b) return;
+        const inp = b.parentElement.querySelector('input');
+        const txt = inp ? inp.value.trim() : '';
+        const m = txt.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+        const q = m ? (m + ',' + m) : '8.4981,81.1818';
+        if (b.dataset.splitQ !== q) {
+            b.dataset.splitQ = q;
+            const fullUrl = gHost + gPath + q + '&z=16&output=embed';
+            b.innerHTML = '<iframe style="width:100%;height:100%;border:0;border-radius:12px;" src="' + fullUrl + '"></iframe>';
+        }
+    }, 400);
+})();
