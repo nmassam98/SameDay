@@ -7,10 +7,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
   <style>
+    /* 1. Keep Top Navbar on ONE single crisp line (Zero Jumping / Zero Blink) */
+    .nav-inner { flex-wrap: nowrap !important; gap: 6px !important; }
+    .logo { font-size: 1.25rem !important; white-space: nowrap !important; }
+    .nav-links { flex-wrap: nowrap !important; gap: 2px !important; }
+    .nav-item { padding: 5px 8px !important; font-size: 0.76rem !important; white-space: nowrap !important; }
+    .nav-btns { flex-wrap: nowrap !important; gap: 5px !important; }
+    .btn-sm { padding: 4px 9px !important; font-size: 0.74rem !important; white-space: nowrap !important; }
+    @media (max-width: 960px) { .nav-inner { flex-wrap: wrap !important; } }
+
+    /* 2. Clean Live Map Frame */
     .map-box { height: 195px !important; overflow: hidden !important; position: relative !important; }
     .map-box iframe { width: 100% !important; height: 255px !important; margin-top: -15px !important; margin-bottom: -45px !important; border: 0 !important; }
+
+    /* 3. Clean Light Mode */
     body.light-mode { background: #f1f5f9 !important; color: #0f172a !important; }
-    body.light-mode .top-nav { background: rgba(255,255,255,0.96) !important; border-bottom: 1px solid #cbd5e1 !important; }
+    body.light-mode .top-nav { background: rgba(255,255,255,0.97) !important; border-bottom: 1px solid #cbd5e1 !important; }
     body.light-mode .logo, body.light-mode .nav-item { color: #0f172a !important; }
     body.light-mode .app-box, body.light-mode .info-card, body.light-mode .prod-card, body.light-mode .stat-box { background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
     body.light-mode .srv-tab, body.light-mode input, body.light-mode select { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
@@ -25,12 +37,20 @@
     if (!localStorage.getItem('sd_theme')) localStorage.setItem('sd_theme', 'light');
     if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
 
+    var chosenLang = 'en';
+    var copyText = {
+      en: { h1: 'Sri Lanka’s <span>All-in-One Super App.</span>', p: 'உங்கள் ஊரின் பெருமை • Ride, send island-wide COD parcels, hire mini lorries, order hot food, rent self-drive cars, or shop online — all in one fast app!' },
+      ta: { h1: 'இலங்கையின் நம்பர் 1 <span>ஆல்-இன்-ஒன் சூப்பர் ஆப்.</span>', p: 'உங்கள் ஊரின் பெருமை • ஆட்டோ, கார், பார்சல், மினி லாரி, சுவையான உணவு, வாடகை கார் மற்றும் ஆன்லைன் ஷாப்பிங் — அனைத்தும் ஒரே கிளிக்கில்!' },
+      si: { h1: 'ශ්‍රී ලංකාවේ අංක 1 <span>සුපිරි ඇප් එක.</span>', p: 'කින්නියා සිට දිවයින පුරා: ත්‍රිරෝද රථ, කාර්, පාර්සල්, ලොරි, ආහාර සහ ඔන්ලයින් ෂොපින් — සියල්ල එකම තැනකින්!' }
+    };
+
     setInterval(function() {
+      // 1. Theme Toggle Button
       var navBtns = document.querySelector('.nav-btns');
       if (navBtns && !document.getElementById('sdThemeToggle')) {
         var b = document.createElement('button');
         b.id = 'sdThemeToggle';
-        b.style.cssText = 'padding:5px 12px;border-radius:18px;font-size:0.78rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;';
+        b.style.cssText = 'padding:4px 10px;border-radius:16px;font-size:0.74rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;white-space:nowrap;';
         b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
         b.onclick = function() {
           document.body.classList.toggle('light-mode');
@@ -41,30 +61,44 @@
         navBtns.prepend(b);
       }
 
+      // 2. Working Tri-Lingual Selector (Zero Blink)
+      var sel = document.querySelector('.nav-btns select');
+      if (sel && !sel.dataset.langReady) {
+        sel.dataset.langReady = '1';
+        sel.value = chosenLang;
+        sel.onchange = function() { chosenLang = sel.value; };
+      }
+      var h1 = document.querySelector('.hero-left h1');
+      var p = document.querySelector('.hero-left p');
+      if (h1 && h1.innerHTML !== copyText[chosenLang].h1) h1.innerHTML = copyText[chosenLang].h1;
+      if (p && p.textContent !== copyText[chosenLang].p) p.textContent = copyText[chosenLang].p;
+
+      // 3. Rename GPS Button
       document.querySelectorAll('.gps-btn').forEach(function(btn) {
         if (btn.textContent.indexOf('Detect') !== -1 && btn.textContent.indexOf('Live Location') === -1) {
           btn.textContent = '📍 Detect My Current Live Location';
         }
       });
 
+      // 4. Live OpenStreetMap
       document.querySelectorAll('.map-box').forEach(function(box) {
         var inp = box.parentElement.querySelector('input');
         var txt = inp ? inp.value.trim() : '';
-        var p = txt.split(',');
-        var ok = p.length >= 2 && !isNaN(parseFloat(p.at(0))) && !isNaN(parseFloat(p.at(1)));
-        var lat = ok ? parseFloat(p.at(0)) : 8.4981;
-        var lng = ok ? parseFloat(p.at(1)) : 81.1818;
+        var parts = txt.split(',');
+        var ok = parts.length >= 2 && !isNaN(parseFloat(parts.at(0))) && !isNaN(parseFloat(parts.at(1)));
+        var lat = ok ? parseFloat(parts.at(0)) : 8.4981;
+        var lng = ok ? parseFloat(parts.at(1)) : 81.1818;
         var key = lat.toFixed(4) + ',' + lng.toFixed(4);
         if (box.dataset.liveKey !== key) {
           box.dataset.liveKey = key;
-          var d = 0.005;
-          var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+          var d = 0.005, bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
           var u = 'https://www.' + 'openstreetmap.' + 'org/export/' + 'embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
           box.innerHTML = '<iframe src="' + u + '"></iframe>';
         }
       });
-    }, 300);
+    }, 60);
 
+    // 5. Working Current Live Location Click Handler
     document.addEventListener('click', function(e) {
       var btn = e.target.closest('.gps-btn');
       if (!btn) return;
