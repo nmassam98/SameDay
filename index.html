@@ -146,6 +146,36 @@ setInterval(function() {
     }
   }, true);
 </script>
+<script>
+  // Set Light Mode by default on first visit, or remember user's choice
+  if (!localStorage.getItem('sd_theme')) localStorage.setItem('sd_theme', 'light');
+  if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
+
+  setInterval(function() {
+    // 1. Force Button Text to "📍 Detect My Current Live Location"
+    document.querySelectorAll('.gps-btn').forEach(function(btn) {
+      if (btn.textContent.indexOf('Detect') !== -1 && btn.textContent.indexOf('Live Location') === -1) {
+        btn.textContent = '📍 Detect My Current Live Location';
+      }
+    });
+
+    // 2. Always keep Light/Dark Mode Button visible next to Hotline/Language
+    var targetBar = document.querySelector('.nav-btns') || document.querySelector('.nav-inner');
+    if (targetBar && !document.getElementById('sdThemeBtnFinal')) {
+      var b = document.createElement('button');
+      b.id = 'sdThemeBtnFinal';
+      b.style.cssText = 'padding:5px 12px;border-radius:18px;font-size:0.78rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;margin-right:4px;';
+      b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
+      b.onclick = function() {
+        document.body.classList.toggle('light-mode');
+        var isL = document.body.classList.contains('light-mode');
+        localStorage.setItem('sd_theme', isL ? 'light' : 'dark');
+        b.textContent = isL ? '🌙 Dark' : '☀️ Light';
+      };
+      targetBar.prepend(b);
+    }
+  }, 250);
+</script>
 </body>
 </html>
 <script src="upgrade.js"></script>
