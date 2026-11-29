@@ -395,3 +395,83 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
         }
     }, 300);
 })();
+(function polishTextsAndButton() {
+    setInterval(function() {
+        var sel = document.querySelector('.nav-btns select');
+        var lang = sel ? sel.value : 'en';
+        var p = document.querySelector('.hero-left p');
+        if (p && lang === 'en' && p.textContent.indexOf('உங்கள் ஊரின் பெருமை') !== -1) {
+            p.textContent = p.textContent.replace('உங்கள் ஊரின் பெருமை', 'Sri Lanka’s Fastest Everyday Super App');
+        }
+        document.querySelectorAll('.gps-btn').forEach(function(btn) {
+            if (btn.textContent.indexOf('Detect') !== -1 && btn.textContent !== '📍 Detect My Current Live Location') {
+                btn.textContent = '📍 Detect My Current Live Location';
+            }
+        });
+    }, 300);
+})();
+(function boltPickMeRideUpgrade() {
+    var css = `
+        .bolt-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+        .bolt-chip { background: rgba(255,145,77,0.16); border: 1px solid rgba(255,145,77,0.45); color: #ea580c; padding: 4px 10px; border-radius: 14px; font-size: 0.73rem; font-weight: 700; cursor: pointer; }
+        .bolt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
+        .bolt-card { border: 2px solid rgba(148,163,184,0.35); border-radius: 12px; padding: 8px 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
+        .bolt-card.active { border-color: #16a34a; background: rgba(34,197,94,0.14); }
+        .bolt-fare { background: rgba(34,197,94,0.15); border: 1px solid #16a34a; border-radius: 10px; padding: 9px 12px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+    `;
+    var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+
+    var fleet = [
+        { name: '🛺 Tuk-Tuk', eta: '2 min', base: 150, km: 90 },
+        { name: '🏍️ Moto Bike', eta: '1 min', base: 100, km: 60 },
+        { name: '🚗 Mini Car AC', eta: '4 min', base: 300, km: 140 },
+        { name: '🚐 Family Van', eta: '6 min', base: 650, km: 200 }
+    ];
+
+    setInterval(function() {
+        var area = document.getElementById('homeFormArea');
+        var rideTab = document.getElementById('htab-ride');
+        if (!area || !rideTab || !rideTab.classList.contains('active') || area.dataset.boltDone) return;
+        area.dataset.boltDone = '1';
+
+        var inps = area.querySelectorAll('input');
+        var sel = area.querySelector('select');
+        var cta = area.querySelector('.cta-btn');
+        if (inps.length < 2 || !sel || !cta) return;
+
+        var chosen = fleet.at(0), dist = 3.0;
+        sel.parentElement.style.display = 'none';
+
+        var chips = document.createElement('div'); chips.className = 'bolt-chips';
+        [['Kinniya Hospital', 2.5], ['Kinniya Bridge', 3.8], ['Kachchakoditheevu', 4.5], ['Trincomalee Town', 18.5]].forEach(function(it) {
+            var c = document.createElement('span'); c.className = 'bolt-chip'; c.textContent = '📍 ' + it.at(0);
+            c.onclick = function() { inps.at(1).value = it.at(0); dist = it.at(1); upFare(); };
+            chips.appendChild(c);
+        });
+        inps.at(1).parentElement.appendChild(chips);
+
+        var grid = document.createElement('div'); grid.className = 'bolt-grid';
+        fleet.forEach(function(v, i) {
+            var card = document.createElement('div'); card.className = 'bolt-card' + (i === 0 ? ' active' : '');
+            card.innerHTML = '<strong>' + v.name + '</strong><span style="color:#16a34a;font-size:0.72rem;font-weight:700;">' + v.eta + '</span>';
+            card.onclick = function() {
+                grid.querySelectorAll('.bolt-card').forEach(function(z) { z.classList.remove('active'); });
+                card.classList.add('active'); chosen = v; upFare();
+            };
+            grid.appendChild(card);
+        });
+        area.insertBefore(grid, cta);
+
+        var fBar = document.createElement('div'); fBar.className = 'bolt-fare';
+        area.insertBefore(fBar, cta);
+
+        function upFare() {
+            var tot = Math.round(chosen.base + dist * chosen.km);
+            fBar.innerHTML = '<span><strong>Est. Trip:</strong> ' + dist.toFixed(1) + ' km</span><strong style="color:#16a34a;font-size:1rem;">LKR ' + tot + '</strong>';
+            cta.textContent = 'Confirm ' + chosen.name + ' (LKR ' + tot + ')';
+            sel.innerHTML = '<option>' + chosen.name + ' (Est. LKR ' + tot + ')</option>';
+        }
+        inps.at(1).oninput = function() { dist = Math.max(2.0, Math.min(25.0, inps.at(1).value.length * 0.6)); upFare(); };
+        upFare();
+    }, 300);
+})();
