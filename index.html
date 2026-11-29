@@ -117,5 +117,26 @@
     }
   }, 150);
 </script>
+<style>
+  .map-box { height: 195px !important; overflow: hidden !important; position: relative !important; }
+  .map-box iframe { width: 100% !important; height: 255px !important; margin-top: -15px !important; margin-bottom: -45px !important; border: 0 !important; }
+</style>
+
+<script>
+  setInterval(function() {
+    var h1 = document.querySelector('.hero-left h1');
+    var langSel = document.querySelector('.nav-btns select');
+    var lang = langSel ? langSel.value : 'en';
+    var titles = {
+      en: 'Sri Lanka’s <span style="color:#ea580c;">All-in-One Super App.</span>',
+      ta: 'இலங்கையின் நம்பர் 1 <span style="color:#ea580c;">சூப்பர் ஆப்.</span>',
+      si: 'ශ්‍රී ලංකාවේ අංක 1 <span style="color:#ea580c;">සුපිරි ඇප් එක.</span>'
+    };
+    var target = titles[lang] || titles.en;
+    if (h1 && h1.innerHTML !== target) {
+      h1.innerHTML = target;
+    }
+  }, 80);
+</script>
 </body>
 </html>
