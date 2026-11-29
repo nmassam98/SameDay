@@ -359,3 +359,39 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
         });
     }, 400);
 })();
+(function addThemeButtonAndStyle() {
+    var css = `
+        body.light-mode { background: #f1f5f9 !important; color: #0f172a !important; }
+        body.light-mode .top-nav { background: rgba(255,255,255,0.97) !important; border-bottom: 1px solid #cbd5e1 !important; }
+        body.light-mode .logo, body.light-mode .nav-item { color: #0f172a !important; }
+        body.light-mode .nav-item.active { background: rgba(255,94,98,0.14) !important; color: #ea580c !important; }
+        body.light-mode .app-box, body.light-mode .info-card, body.light-mode .prod-card, body.light-mode .stat-box, body.light-mode details {
+            background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; box-shadow: 0 6px 18px rgba(15,23,42,0.06) !important;
+        }
+        body.light-mode .srv-tab, body.light-mode input, body.light-mode select { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+        body.light-mode .srv-tab.active { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
+        body.light-mode label, body.light-mode .hero-left p, body.light-mode details p { color: #475569 !important; }
+        body.light-mode .btn-sm { background: #e2e8f0 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+        body.light-mode .btn-sm.accent { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
+    `;
+    var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+
+    if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
+
+    setInterval(function() {
+        var navBtns = document.querySelector('.nav-btns');
+        if (navBtns && !document.getElementById('sdThemeBtnFinal')) {
+            var b = document.createElement('button');
+            b.id = 'sdThemeBtnFinal';
+            b.style.cssText = 'padding:5px 11px;border-radius:16px;font-size:0.75rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;white-space:nowrap;';
+            b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
+            b.onclick = function() {
+                document.body.classList.toggle('light-mode');
+                var isL = document.body.classList.contains('light-mode');
+                localStorage.setItem('sd_theme', isL ? 'light' : 'dark');
+                b.textContent = isL ? '🌙 Dark' : '☀️ Light';
+            };
+            navBtns.prepend(b);
+        }
+    }, 300);
+})();
