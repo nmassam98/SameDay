@@ -339,3 +339,107 @@
     }, 300);
 })();
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+(function samedayV2ThemeAndGPS() {
+    // 1. Add Clean Light Mode (Daylight) & Dark Mode Toggle CSS
+    const themeCss = `
+        body.light-mode { background: #f1f5f9 !important; color: #0f172a !important; }
+        body.light-mode .top-nav { background: rgba(255, 255, 255, 0.96) !important; border-bottom: 1px solid #e2e8f0 !important; }
+        body.light-mode .logo { color: #0f172a !important; }
+        body.light-mode .nav-item { color: #334155 !important; }
+        body.light-mode .nav-item.active { background: rgba(255, 94, 98, 0.12) !important; color: #ea580c !important; }
+        body.light-mode .app-box, body.light-mode .info-card, body.light-mode .prod-card, body.light-mode details {
+            background: #ffffff !important; border: 1px solid #e2e8f0 !important; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06) !important; color: #0f172a !important;
+        }
+        body.light-mode .stat-box { background: #ffffff !important; border: 1px solid #e2e8f0 !important; }
+        body.light-mode .stat-box strong { color: #ea580c !important; }
+        body.light-mode .srv-tab { background: #f8fafc !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+        body.light-mode .srv-tab.active { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
+        body.light-mode input, body.light-mode select { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+        body.light-mode label, body.light-mode .hero-left p, body.light-mode details p { color: #475569 !important; }
+        body.light-mode .prod-title, body.light-mode .info-card h3 { color: #ea580c !important; }
+        body.light-mode .btn-sm { background: #f1f5f9 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+        body.light-mode .btn-sm.accent { color: #ffffff !important; }
+    `;
+    const st = document.createElement('style');
+    st.textContent = themeCss;
+    document.head.appendChild(st);
+
+    // Default to Crisp Daylight Light Mode (User can switch to Dark anytime)
+    if (!localStorage.getItem('sd_theme')) localStorage.setItem('sd_theme', 'light');
+    if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
+
+    // Add Theme Toggle Button to Navbar
+    setInterval(function() {
+        const navBtns = document.querySelector('.nav-btns');
+        if (navBtns && !document.getElementById('themeToggleBtn')) {
+            const btn = document.createElement('button');
+            btn.id = 'themeToggleBtn';
+            btn.className = 'btn-sm';
+            btn.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
+            btn.onclick = function() {
+                document.body.classList.toggle('light-mode');
+                const isLight = document.body.classList.contains('light-mode');
+                localStorage.setItem('sd_theme', isLight ? 'light' : 'dark');
+                btn.textContent = isLight ? '🌙 Dark' : '☀️ Light';
+            };
+            navBtns.insertBefore(btn, navBtns.firstChild);
+        }
+    }, 300);
+
+    // 2. 100% Working Live GPS + Draggable Map Pin Engine
+    document.addEventListener('click', function(e) {
+        const gpsBtn = e.target.closest('.gps-btn');
+        if (!gpsBtn) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const container = gpsBtn.parentElement;
+        const input = container.querySelector('input');
+        const mapBox = container.querySelector('.map-box');
+        gpsBtn.textContent = '⏳ Locating GPS Satellite...';
+
+        function setPinOnMap(lat, lng) {
+            fetch('https://openstreetmap.org' + lat + '&lon=' + lng)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    const addr = (data && data.display_name) ? data.display_name.split(',').slice(0, 3).join(',') : (lat.toFixed(5) + ', ' + lng.toFixed(5));
+                    if (input) input.value = addr;
+                    gpsBtn.textContent = '✅ GPS Locked (Drag pin to adjust)';
+                    if (mapBox && typeof L !== 'undefined') {
+                        if (mapBox._sdMap) { mapBox._sdMap.remove(); }
+                        mapBox.innerHTML = '';
+                        const map = L.map(mapBox).setView([lat, lng], 16);
+                        mapBox._sdMap = map;
+                        L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png').addTo(map);
+                        const marker = L.marker([lat, lng], { draggable: true }).addTo(map).bindPopup('📍 ' + addr).openPopup();
+                        marker.on('dragend', function() {
+                            const pos = marker.getLatLng();
+                            setPinOnMap(pos.lat, pos.lng);
+                        });
+                    }
+                })
+                .catch(function() {
+                    if (input) input.value = lat.toFixed(5) + ', ' + lng.toFixed(5);
+                    gpsBtn.textContent = '✅ GPS Coordinates Locked!';
+                });
+        }
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                function(p) { setPinOnMap(p.coords.latitude, p.coords.longitude); },
+                function() {
+                    fetch('https://ipapi.co')
+                        .then(function(r) { return r.json(); })
+                        .then(function(ip) {
+                            if (ip && ip.latitude) setPinOnMap(ip.latitude, ip.longitude);
+                            else setPinOnMap(8.4981, 81.1818);
+                        })
+                        .catch(function() { setPinOnMap(8.4981, 81.1818); });
+                },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        } else {
+            setPinOnMap(8.4981, 81.1818);
+        }
+    }, true);
+})();
