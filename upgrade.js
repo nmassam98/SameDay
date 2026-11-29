@@ -527,3 +527,7 @@ setInterval(function() {
         });
     }, 200);
 })();
+setInterval(function() {
+    var cp = document.getElementById('sdCleanP');
+    if (cp) cp.style.display = 'block';
+}, 200);
