@@ -42,46 +42,42 @@ setInterval(function() {
 }, 400);
 </script>
 <style>
-  /* 1. Hide OpenStreetMap bottom donation/report bar cleanly */
-  .map-box { position: relative; overflow: hidden !important; }
-  .map-box iframe { height: calc(100% + 28px) !important; margin-bottom: -28px !important; }
+  /* 1. 100% Hide OpenStreetMap bottom text/links completely */
+  .map-box { position: relative !important; overflow: hidden !important; height: 200px !important; }
+  .map-box iframe { height: 248px !important; margin-bottom: -48px !important; border: 0 !important; }
 
-  /* 2. Clean Daylight Light Mode Styling */
-  body.light-mode { background: #f1f5f9 !important; color: #0f172a !important; }
-  body.light-mode .top-nav { background: rgba(255, 255, 255, 0.96) !important; border-bottom: 1px solid #cbd5e1 !important; }
-  body.light-mode .logo { color: #0f172a !important; }
-  body.light-mode .nav-item { color: #334155 !important; }
-  body.light-mode .nav-item.active { background: rgba(255, 94, 98, 0.14) !important; color: #ea580c !important; }
-  body.light-mode .app-box, body.light-mode .info-card, body.light-mode .prod-card, body.light-mode .stat-box {
-    background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06) !important;
+  /* 2. Floating / Navbar Theme Toggle Button Always Visible */
+  #sdThemeBtn {
+    background: #0f172a !important; color: #ffffff !important; border: 1px solid #334155 !important;
+    padding: 5px 12px !important; border-radius: 18px !important; font-size: 0.78rem !important; font-weight: 700 !important; cursor: pointer !important;
   }
-  body.light-mode .srv-tab { background: #f8fafc !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
-  body.light-mode .srv-tab.active { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
-  body.light-mode input, body.light-mode select { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
-  body.light-mode label, body.light-mode .hero-left p { color: #475569 !important; }
-  body.light-mode .btn-sm { background: #e2e8f0 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
-  body.light-mode .btn-sm.accent { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
+  body:not(.light-mode) #sdThemeBtn { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
 </style>
 
 <script>
-  // Add Light/Dark Theme Switcher Button to Navbar
-  if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
   setInterval(function() {
+    // Update button text to "📍 Detect My Current Live Location"
+    document.querySelectorAll('.gps-btn').forEach(function(btn) {
+      if (btn.textContent.indexOf('Detect My Current') !== -1 && btn.textContent !== '📍 Detect My Current Live Location') {
+        btn.textContent = '📍 Detect My Current Live Location';
+      }
+    });
+
+    // Ensure Light/Dark Toggle Button is always visible in Top Navbar
     var navBtns = document.querySelector('.nav-btns');
     if (navBtns && !document.getElementById('sdThemeBtn')) {
       var btn = document.createElement('button');
       btn.id = 'sdThemeBtn';
-      btn.className = 'btn-sm';
-      btn.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
+      btn.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark Mode' : '☀️ Light Mode';
       btn.onclick = function() {
         document.body.classList.toggle('light-mode');
         var isLight = document.body.classList.contains('light-mode');
         localStorage.setItem('sd_theme', isLight ? 'light' : 'dark');
-        btn.textContent = isLight ? '🌙 Dark' : '☀️ Light';
+        btn.textContent = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
       };
-      navBtns.insertBefore(btn, navBtns.firstChild);
+      navBtns.prepend(btn);
     }
-  }, 400);
+  }, 300);
 </script>
 <script>
   // 1. Rename GPS Button to "📍 Detect My Current Location" & Make It 100% Working
