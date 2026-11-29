@@ -585,8 +585,7 @@ window.openServiceFullScreen = function(tab) {
         document.getElementById('fsGBtn').onclick = function() { window.sdGoWA((titles[tab] || tab) + ': ' + document.getElementById('fsG1').value + ' -> ' + document.getElementById('fsG2').value); };
     }
 };
-(function samedaySuperAppV6Part1() {
-    // Prevent Mobile Browser Auto-Zoom on Input Focus
+(function samedayAuroraV7Part1() {
     var vp = document.querySelector('meta[name="viewport"]');
     if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
 
@@ -595,45 +594,42 @@ window.openServiceFullScreen = function(tab) {
         #sdStaticHeroSub { display: block !important; color: #475569; font-size: 0.95rem; margin-bottom: 16px; line-height: 1.55; }
         body:not(.light-mode) #sdStaticHeroSub { color: #cbd5e1; }
 
-        /* 120fps Hardware-Accelerated Neon Service Cards */
-        @keyframes sdNeonPulse { 0%, 100% { box-shadow: 0 0 12px rgba(255,94,98,0.28); } 50% { box-shadow: 0 0 22px rgba(34,197,94,0.45); } }
-        .sd-big-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; margin-top: 8px; }
-        .sd-big-card {
-            position: relative; border-radius: 18px; padding: 14px 12px; cursor: pointer;
-            background: linear-gradient(145deg, #ffffff, #f8fafc); border: 1.5px solid rgba(255,94,98,0.45);
-            transform: translateZ(0); will-change: transform; transition: transform 0.16s cubic-bezier(0.22,1,0.36,1), border-color 0.16s;
-            animation: sdNeonPulse 3s infinite ease-in-out; display: flex; flex-direction: column; gap: 5px;
+        /* 120fps Unique SameDay Aurora Shimmer & 3D Pop Animation */
+        @keyframes sdAuroraGlow {
+            0%, 100% { box-shadow: 0 6px 20px rgba(255,94,98,0.16); border-color: rgba(255,94,98,0.4); }
+            50% { box-shadow: 0 10px 28px rgba(34,197,94,0.28); border-color: rgba(34,197,94,0.65); }
         }
-        body:not(.light-mode) .sd-big-card { background: linear-gradient(145deg, #121a2b, #0b1120); border-color: rgba(255,145,77,0.5); }
-        .sd-big-card:hover, .sd-big-card:active { transform: scale(0.97) translateZ(0); border-color: #22c55e; }
-        .sd-big-card strong { font-size: 0.94rem; background: linear-gradient(90deg, #ff5e62, #ff914d); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .sd-big-card span { font-size: 0.74rem; opacity: 0.85; line-height: 1.35; }
-
-        /* Ultra-Fast 0.35s Neon Transition Flash */
-        #sdNeonFlash {
-            position: fixed; inset: 0; z-index: 100000; pointer-events: none; opacity: 0;
-            background: radial-gradient(circle, rgba(34,197,94,0.22) 0%, rgba(6,9,17,0.92) 100%);
-            display: flex; align-items: center; justify-content: center; transition: opacity 0.18s ease-out;
+        .sd-top-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .sd-bot-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .sd-adv-card {
+            background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 18px; padding: 12px 10px;
+            text-align: center; cursor: pointer; transform: translateZ(0); will-change: transform;
+            transition: transform 0.14s cubic-bezier(0.22,1,0.36,1), box-shadow 0.14s;
+            animation: sdAuroraGlow 3.2s infinite ease-in-out;
         }
-        #sdNeonFlash.show { opacity: 1; }
-        .sd-neon-ring { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; border-top-color: #22c55e; border-right-color: #ff5e62; animation: sdSpin 0.4s linear infinite; }
-        @keyframes sdSpin { to { transform: rotate(360deg); } }
+        body:not(.light-mode) .sd-adv-card { background: #121a2b; border-color: #26334d; }
+        .sd-adv-card:hover, .sd-adv-card:active { transform: scale(0.95) translateZ(0); border-color: #22c55e; }
+        .sd-adv-card img { width: 52px; height: 52px; object-fit: contain; margin: 0 auto 6px; display: block; transition: transform 0.18s; }
+        .sd-adv-card:hover img { transform: translateY(-3px) scale(1.06); }
+        .sd-adv-card strong { display: block; font-size: 0.86rem; color: #0f172a; }
+        body:not(.light-mode) .sd-adv-card strong { color: #f8fafc; }
+        .sd-adv-card span { display: block; font-size: 0.7rem; color: #16a34a; font-weight: 700; margin-top: 2px; }
 
-        /* Full-Screen Overlay & Full-Background Map Layout */
+        /* Full-Screen Overlay & Bottom Sheet */
         #sdFullScreenOverlay { position: fixed; inset: 0; z-index: 99999; background: #f1f5f9; color: #0f172a; overflow-y: auto; display: none; }
         body:not(.light-mode) #sdFullScreenOverlay { background: #060911; color: #f8fafc; }
-        .sd-fs-inp { width: 100%; padding: 11px 12px; border-radius: 11px; border: 1px solid #cbd5e1; margin-bottom: 8px; font-size: 16px !important; }
+        .sd-fs-inp { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid #cbd5e1; margin-bottom: 8px; font-size: 16px !important; }
         body:not(.light-mode) .sd-fs-inp { background: #121a2b; color: #fff; border-color: #334155; }
         .sd-veh-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
-        .sd-veh-card { border: 2px solid #cbd5e1; border-radius: 12px; padding: 9px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; }
+        .sd-veh-card { border: 2px solid #cbd5e1; border-radius: 14px; padding: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 0.8rem; }
         .sd-veh-card.active { border-color: #16a34a; background: rgba(34,197,94,0.16); }
+        .sd-bot-nav { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #cbd5e1; padding-top: 8px; margin-top: 8px; text-align: center; font-size: 0.74rem; font-weight: 700; }
     `;
     var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();
-(function samedaySuperAppV6Part2A() {
+(function samedayAuroraV7Part2A() {
     var ov = document.createElement('div'); ov.id = 'sdFullScreenOverlay'; document.body.appendChild(ov);
-    var fl = document.createElement('div'); fl.id = 'sdNeonFlash'; fl.innerHTML = '<div class="sd-neon-ring"></div>'; document.body.appendChild(fl);
-
+    window.sdCDN = 'https://jsdelivr.net';
     window.sdMapUrl = function(lat, lng) {
         var d = 0.005, b = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
         var h = 'https://www.' + 'openstreetmap.' + 'org';
@@ -658,60 +654,71 @@ window.openServiceFullScreen = function(tab) {
             navBtns.prepend(accBtn);
         }
         var appBox = document.querySelector('.app-box');
-        if (appBox && !appBox.dataset.bigCardsDone) {
-            appBox.dataset.bigCardsDone = '1';
-            var cards = [
-                { id: 'ride', title: '🛺 Same-Day Rides', desc: 'Full-screen live GPS map • Tuk-Tuk, Bike, Car & Van' },
-                { id: 'courier', title: '📦 Send Parcels with Same-Day Courier', desc: 'Fast Kinniya & island-wide COD delivery' },
-                { id: 'food', title: '🍔 Order Foods to the Door-step', desc: 'Hot Biriyani, Kottu & local favorites delivered fast' },
-                { id: 'truck', title: '🚚 Mini Lorry & Cargo', desc: 'Move shop stock, furniture & heavy goods safely' },
-                { id: 'rental', title: '🚗 Self-Drive Rentals', desc: 'Rent cars, vans & scooters daily with flexible plans' },
-                { id: 'ahead', title: '✈️ Book Ahead', desc: 'Pre-book airport drops, weddings & scheduled trips' }
+        if (appBox && !appBox.dataset.v7Cards) {
+            appBox.dataset.v7Cards = '1';
+            var c = window.sdCDN;
+            var top2 = [
+                { id: 'ride', title: 'Same-Day Rides', sub: '2 min away • Live GPS', img: c + 'Automobile/3D/automobile_3d.png' },
+                { id: 'rental', title: 'Self-Drive Rentals', sub: 'Cars, Vans & Scooters', img: c + 'Motor%20scooter/3D/motor_scooter_3d.png' }
             ];
-            appBox.innerHTML = '<h3 style="margin-bottom:4px;font-size:1.05rem;">What do you need today?</h3><p style="font-size:0.78rem;opacity:0.75;margin-bottom:10px;">Tap any card for instant 120fps full-screen booking</p><div class="sd-big-grid">' + cards.map(function(c) {
-                return '<div class="sd-big-card" onclick="window.openServiceFullScreen(\'' + c.id + '\')"><strong>' + c.title + '</strong><span>' + c.desc + '</span></div>';
-            }).join('') + '</div>';
+            var bot3 = [
+                { id: 'ahead', title: 'Book Ahead', sub: 'Schedule trip', img: c + 'Calendar/3D/calendar_3d.png' },
+                { id: 'food', title: 'Order Foods', sub: 'To your doorstep', img: c + 'Hamburger/3D/hamburger_3d.png' },
+                { id: 'courier', title: 'Send Parcels', sub: 'Same-Day Courier', img: c + 'Package/3D/package_3d.png' }
+            ];
+            appBox.innerHTML = '<div style="background:rgba(37,99,235,0.12);border:1px solid rgba(37,99,235,0.3);border-radius:12px;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;"><span>🏷️ <strong>20% off</strong> your 1st Same-Day Ride!</span><span style="color:#2563eb;font-weight:700;">Kinniya Launch</span></div><h3 style="margin-bottom:10px;font-size:1.1rem;">Choose your service.</h3><div class="sd-top-2">' + top2.map(function(x) {
+                return '<div class="sd-adv-card" onclick="window.openServiceFullScreen(\'' + x.id + '\')"><img src="' + x.img + '"><strong>' + x.title + '</strong><span>' + x.sub + '</span></div>';
+            }).join('') + '</div><div class="sd-bot-3">' + bot3.map(function(x) {
+                return '<div class="sd-adv-card" onclick="window.openServiceFullScreen(\'' + x.id + '\')"><img src="' + x.img + '" style="width:42px;height:42px;"><strong>' + x.title + '</strong><span>' + x.sub + '</span></div>';
+            }).join('') + '</div><div onclick="window.openServiceFullScreen(\'truck\')" class="sd-adv-card" style="margin-top:8px;flex-direction:row;display:flex;align-items:center;justify-content:center;gap:10px;padding:9px;"><img src="' + c + 'Delivery%20truck/3D/delivery_truck_3d.png" style="width:34px;height:34px;margin:0;"><div><strong>Mini Lorry & Heavy Cargo</strong><span>Island-wide goods & shop transport</span></div></div>';
         }
     }, 250);
 })();
 window.openServiceFullScreen = function(tab) {
     var ov = document.getElementById('sdFullScreenOverlay');
-    var fl = document.getElementById('sdNeonFlash');
-    if (fl) { fl.classList.add('show'); setTimeout(function() { fl.classList.remove('show'); }, 320); }
     ov.style.display = 'block';
+    var c = window.sdCDN;
 
     if (tab === 'ride') {
-        var fleet = [{ n: '🛺 Tuk-Tuk', b: 150, k: 90 }, { n: '🏍️ Moto Bike', b: 100, k: 60 }, { n: '🚗 Mini Car AC', b: 300, k: 140 }, { n: '🚐 Family Van', b: 650, k: 200 }];
+        var fleet = [
+            { n: 'Tuk-Tuk', sub: '2 min', b: 150, k: 90, img: c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png' },
+            { n: 'Moto Bike', sub: '1 min', b: 100, k: 60, img: c + 'Motor%20scooter/3D/motor_scooter_3d.png' },
+            { n: 'Mini Car AC', sub: '4 min', b: 300, k: 140, img: c + 'Automobile/3D/automobile_3d.png' },
+            { n: 'Family Van', sub: '6 min', b: 650, k: 200, img: c + 'Minibus/3D/minibus_3d.png' }
+        ];
         var sel = fleet.at(0), km = 3.0;
-        ov.innerHTML = '<div style="position:relative;width:100%;height:100dvh;overflow:hidden;"><iframe id="sdFsMap" src="' + window.sdMapUrl(8.4981, 81.1818) + '" style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe><button onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="position:absolute;top:14px;left:14px;z-index:10;background:#ff5e62;color:#fff;border:none;padding:9px 15px;border-radius:14px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;">← Back</button><button id="sdFsGps" style="position:absolute;top:14px;right:14px;z-index:10;background:#2563eb;color:#fff;border:none;padding:9px 14px;border-radius:14px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;">📍 My Live Location</button><div style="position:absolute;bottom:0;left:0;right:0;z-index:10;background:inherit;border-top-left-radius:22px;border-top-right-radius:22px;padding:16px;box-shadow:0 -8px 25px rgba(0,0,0,0.25);max-width:650px;margin:0 auto;"><input id="fsFrom" class="sd-fs-inp" placeholder="Pickup Location"><input id="fsTo" class="sd-fs-inp" placeholder="Where to? (Drop-off)"><div id="fsChips" style="margin-bottom:6px;"></div><div class="sd-veh-grid" id="fsGrid"></div><div id="fsFare" style="padding:8px 12px;border-radius:10px;background:rgba(34,197,94,0.16);border:1px solid #16a34a;margin:6px 0;font-weight:700;display:flex;justify-content:space-between;"></div><button id="fsGo" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;font-size:1rem;cursor:pointer;"></button></div></div>';
+        ov.innerHTML = '<div style="position:relative;width:100%;height:100dvh;overflow:hidden;"><iframe id="sdFsMap" src="' + window.sdMapUrl(8.4981, 81.1818) + '" style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe><button onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="position:absolute;top:14px;left:14px;z-index:10;background:#0f172a;color:#fff;border:none;padding:9px 15px;border-radius:20px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;">← Home</button><button id="sdFsGps" title="Detect My Current Live Location" style="position:absolute;top:14px;right:14px;z-index:10;background:#fff;color:#0f172a;border:1px solid #cbd5e1;padding:9px 14px;border-radius:20px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,0.25);cursor:pointer;">🎯 My Current Location</button><div style="position:absolute;bottom:0;left:0;right:0;z-index:10;background:inherit;border-top-left-radius:24px;border-top-right-radius:24px;padding:14px 16px 10px;box-shadow:0 -10px 30px rgba(0,0,0,0.25);max-width:650px;margin:0 auto;"><div style="width:40px;height:4px;background:#cbd5e1;border-radius:4px;margin:0 auto 10px;"></div><input id="fsFrom" class="sd-fs-inp" placeholder="🟢 Pickup Location (Tap 🎯 above)"><input id="fsTo" class="sd-fs-inp" placeholder="🔍 Where to? (Drop-off destination)"><div id="fsChips" style="margin-bottom:6px;"></div><div class="sd-veh-grid" id="fsGrid"></div><div style="display:flex;gap:8px;align-items:center;margin:6px 0;"><select id="fsPay" class="sd-fs-inp" style="margin:0;flex:1;"><option>💵 Cash</option><option>💳 Card / Transfer</option></select><div id="fsFare" style="padding:10px 14px;border-radius:12px;background:rgba(34,197,94,0.16);border:1px solid #16a34a;font-weight:800;color:#16a34a;white-space:nowrap;"></div></div><button id="fsGo" style="width:100%;padding:12px;border-radius:14px;background:#16a34a;color:#fff;border:none;font-weight:700;font-size:1rem;cursor:pointer;"></button><div class="sd-bot-nav"><div onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="cursor:pointer;color:#16a34a;">🏠 Home</div><div onclick="window.openServiceFullScreen(\'activity\')" style="cursor:pointer;">🧾 Activity</div><div onclick="window.openServiceFullScreen(\'account\')" style="cursor:pointer;">👤 Account</div></div></div></div>';
         document.getElementById('sdFsGps').onclick = function() {
             this.textContent = '⏳ Locating...';
             navigator.geolocation.getCurrentPosition(function(p) {
                 document.getElementById('fsFrom').value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5);
                 document.getElementById('sdFsMap').src = window.sdMapUrl(p.coords.latitude, p.coords.longitude);
-                document.getElementById('sdFsGps').textContent = '✅ Live Locked';
+                document.getElementById('sdFsGps').textContent = '🎯 Live Locked';
             });
         };
         [['Kinniya Hospital', 2.5], ['Kinniya Bridge', 3.8], ['Trincomalee Town', 18.5]].forEach(function(q) {
-            var c = document.createElement('span'); c.textContent = '📍 ' + q.at(0); c.style.cssText = 'display:inline-block;background:#ffedd5;color:#ea580c;padding:4px 10px;border-radius:12px;font-size:0.75rem;font-weight:700;margin:0 5px 4px 0;cursor:pointer;';
-            c.onclick = function() { document.getElementById('fsTo').value = q.at(0); km = q.at(1); up(); };
-            document.getElementById('fsChips').appendChild(c);
+            var ch = document.createElement('span'); ch.textContent = '📍 ' + q.at(0); ch.style.cssText = 'display:inline-block;background:#ffedd5;color:#ea580c;padding:4px 10px;border-radius:12px;font-size:0.74rem;font-weight:700;margin:0 5px 4px 0;cursor:pointer;';
+            ch.onclick = function() { document.getElementById('fsTo').value = q.at(0); km = q.at(1); up(); };
+            document.getElementById('fsChips').appendChild(ch);
         });
         fleet.forEach(function(v, i) {
-            var card = document.createElement('div'); card.className = 'sd-veh-card' + (i === 0 ? ' active' : ''); card.innerHTML = '<strong>' + v.n + '</strong><span style="color:#16a34a;font-size:0.75rem;">LKR ' + v.k + '/km</span>';
+            var card = document.createElement('div'); card.className = 'sd-veh-card' + (i === 0 ? ' active' : '');
+            card.innerHTML = '<img src="' + v.img + '" width="34"><div><strong style="display:block;">' + v.n + '</strong><span style="color:#16a34a;font-size:0.72rem;font-weight:700;">' + v.sub + ' away</span></div>';
             card.onclick = function() { document.querySelectorAll('.sd-veh-card').forEach(function(z) { z.classList.remove('active'); }); card.classList.add('active'); sel = v; up(); };
             document.getElementById('fsGrid').appendChild(card);
         });
-        function up() { var tot = Math.round(sel.b + km * sel.k); document.getElementById('fsFare').innerHTML = '<span>Est: ' + km + ' km</span><span style="color:#16a34a;">LKR ' + tot + '</span>'; document.getElementById('fsGo').textContent = 'Request ' + sel.n + ' (LKR ' + tot + ')'; }
-        document.getElementById('fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + sel.n + ' | ' + document.getElementById('fsFrom').value + ' -> ' + document.getElementById('fsTo').value); };
+        function up() { var tot = Math.round(sel.b + km * sel.k); document.getElementById('fsFare').textContent = km + ' km • LKR ' + tot; document.getElementById('fsGo').textContent = 'Select ' + sel.n + ' (LKR ' + tot + ')'; }
+        document.getElementById('fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + sel.n + ' | ' + document.getElementById('fsFrom').value + ' -> ' + document.getElementById('fsTo').value + ' (' + document.getElementById('fsPay').value + ')'); };
         up();
         return;
     }
-    var titles = { courier: '📦 Send Parcels with Same-Day Courier', food: '🍔 Order Foods to the Door-step', truck: '🚚 Mini Lorry & Cargo', rental: '🚗 Self-Drive Rentals', ahead: '✈️ Book Ahead', account: '👤 SameDay Account & Partner Portal' };
-    ov.innerHTML = '<div style="max-width:650px;margin:0 auto;padding:16px;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;"><button onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="background:#ff5e62;color:#fff;border:none;padding:8px 14px;border-radius:12px;font-weight:700;cursor:pointer;">← Back</button><h3>' + (titles[tab] || 'SameDay') + '</h3><span></span></div><div id="sdFsBody"></div></div>';
+    var titles = { courier: '📦 Send Parcels with Same-Day Courier', food: '🍔 Order Foods to the Door-step', truck: '🚚 Mini Lorry & Cargo', rental: '🚗 Self-Drive Rentals', ahead: '✈️ Book Ahead', activity: '🧾 My Rides & Orders Activity', account: '👤 SameDay Account & Partner Portal' };
+    ov.innerHTML = '<div style="max-width:650px;margin:0 auto;padding:16px;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;"><button onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="background:#ff5e62;color:#fff;border:none;padding:8px 14px;border-radius:12px;font-weight:700;cursor:pointer;">← Home</button><h3>' + (titles[tab] || 'SameDay') + '</h3><span></span></div><div id="sdFsBody"></div></div>';
     var body = document.getElementById('sdFsBody');
-    if (tab === 'account') {
-        body.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;"><button onclick="document.getElementById(\'custBox\').style.display=\'block\';document.getElementById(\'partBox\').style.display=\'none\';" style="padding:11px;border-radius:10px;background:#ff5e62;color:#fff;border:none;font-weight:700;cursor:pointer;">👤 Customer Sign In</button><button onclick="document.getElementById(\'partBox\').style.display=\'block\';document.getElementById(\'custBox\').style.display=\'none\';" style="padding:11px;border-radius:10px;background:#0f172a;color:#fff;border:none;font-weight:700;cursor:pointer;">🛺 Driver / Partner Portal</button></div><div id="custBox"><input id="cPhone" class="sd-fs-inp" placeholder="Mobile Number (+94 7X XXX XXXX)"><input id="cName" class="sd-fs-inp" placeholder="Full Name"><button onclick="alert(\'✅ SMS OTP Sent to \' + document.getElementById(\'cPhone\').value)" style="width:100%;padding:12px;border-radius:10px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Send SMS OTP Code</button></div><div id="partBox" style="display:none;"><input id="pPhone" class="sd-fs-inp" placeholder="Partner Mobile Number"><select class="sd-fs-inp"><option>Tuk-Tuk / Car / Van Driver</option><option>Delivery Rider</option><option>Restaurant / Shop Owner</option></select><input class="sd-fs-inp" placeholder="Vehicle Number / Shop Name"><button onclick="window.sdGoWA(\'New Partner: \' + document.getElementById(\'pPhone\').value)" style="width:100%;padding:12px;border-radius:10px;background:#ea580c;color:#fff;border:none;font-weight:700;cursor:pointer;">Register Partner Account</button></div>';
+    if (tab === 'activity') {
+        body.innerHTML = '<div style="padding:18px;border:1px solid #cbd5e1;border-radius:14px;text-align:center;"><p style="font-weight:700;margin-bottom:6px;">No active trips right now</p><span style="font-size:0.82rem;opacity:0.75;">Your live Same-Day Rides, Parcel tracking & Food orders will appear here.</span></div>';
+    } else if (tab === 'account') {
+        body.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;"><button onclick="document.getElementById(\'custBox\').style.display=\'block\';document.getElementById(\'partBox\').style.display=\'none\';" style="padding:11px;border-radius:10px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">👤 Customer Sign In</button><button onclick="document.getElementById(\'partBox\').style.display=\'block\';document.getElementById(\'custBox\').style.display=\'none\';" style="padding:11px;border-radius:10px;background:#0f172a;color:#fff;border:none;font-weight:700;cursor:pointer;">🛺 Driver / Partner Portal</button></div><div id="custBox"><input id="cPhone" class="sd-fs-inp" placeholder="Mobile Number (+94 7X XXX XXXX)"><input id="cName" class="sd-fs-inp" placeholder="Full Name"><button onclick="alert(\'✅ SMS OTP Sent to \' + document.getElementById(\'cPhone\').value)" style="width:100%;padding:12px;border-radius:10px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Send SMS OTP Code</button></div><div id="partBox" style="display:none;"><input id="pPhone" class="sd-fs-inp" placeholder="Partner Mobile Number"><select class="sd-fs-inp"><option>Tuk-Tuk / Car / Van Driver</option><option>Delivery Rider</option><option>Restaurant / Shop Owner</option></select><input class="sd-fs-inp" placeholder="Vehicle Number / Shop Name"><button onclick="window.sdGoWA(\'New Partner: \' + document.getElementById(\'pPhone\').value)" style="width:100%;padding:12px;border-radius:10px;background:#ea580c;color:#fff;border:none;font-weight:700;cursor:pointer;">Register Partner Account</button></div>';
     } else {
         body.innerHTML = '<input id="fsG1" class="sd-fs-inp" placeholder="Pickup / Items / Vehicle Details"><input id="fsG2" class="sd-fs-inp" placeholder="Delivery Address & Phone"><button onclick="window.sdGoWA(\'' + (titles[tab] || tab) + ': \' + document.getElementById(\'fsG1\').value + \' -> \' + document.getElementById(\'fsG2\').value)" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Confirm via WhatsApp</button>';
     }
