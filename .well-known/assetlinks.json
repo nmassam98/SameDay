@@ -1,1 +1,9 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.nmassam98.twa",
+        "sha256_cert_fingerprints": ["0D:0A:8F:DD:42:B2:EF:07:FF:83:24:CE:90:63:8F:BC:7E:E9:5A:20:EF:47:62:CB:55:15:09:70:08:64:11:7D"]
+      }
+    }]
 
