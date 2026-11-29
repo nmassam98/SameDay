@@ -641,3 +641,60 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 
     setInterval(renderBoltRideUI, 300);
 })();
+(function googleLiveMapAndIconFix() {
+    const cdn = 'https://jsdelivr.net';
+    
+    // 1. Fix 24/7 Hotline button visibility in Light Mode
+    const fixCss = `
+        body.light-mode .btn-sm.accent { background: linear-gradient(135deg, #ff914d, #ff5e62) !important; color: #ffffff !important; border: none !important; }
+        #boltLiveMap iframe { width: 100%; height: 100%; border: 0; border-radius: 12px; }
+    `;
+    const st = document.createElement('style');
+    st.textContent = fixCss;
+    document.head.appendChild(st);
+
+    // 2. Fix Bolt Vehicle Card 3D Images
+    const vehImgs = {
+        'Tuk-Tuk (3 Seats)': cdn + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png',
+        'Moto Bike (1 Seat)': cdn + 'Motor%20scooter/3D/motor_scooter_3d.png',
+        'Mini Car (AC)': cdn + 'Automobile/3D/automobile_3d.png',
+        'Van (8 Seats AC)': cdn + 'Minibus/3D/minibus_3d.png'
+    };
+
+    // 3. Render 100% Real Google Live Map (Works everywhere without external JS)
+    function renderGoogleMapInBox(lat, lng) {
+        const mapBox = document.getElementById('boltLiveMap');
+        if (!mapBox) return;
+        const coords = lat + ',' + lng;
+        if (mapBox.dataset.coords === coords) return;
+        mapBox.dataset.coords = coords;
+        mapBox.innerHTML = '<iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://google.com' + coords + '&z=16&output=embed"></iframe>';
+    }
+
+    setInterval(function() {
+        // Fix broken vehicle images
+        document.querySelectorAll('.bolt-veh-card').forEach(function(card) {
+            const strong = card.querySelector('strong');
+            const img = card.querySelector('img');
+            if (strong && img && vehImgs[strong.textContent.trim()]) {
+                if (img.src !== vehImgs[strong.textContent.trim()]) {
+                    img.src = vehImgs[strong.textContent.trim()];
+                }
+            }
+        });
+
+        // Auto-sync Google Map whenever GPS coordinates appear in Pickup box
+        const mapBox = document.getElementById('boltLiveMap');
+        if (mapBox) {
+            const pickupInput = mapBox.parentElement.querySelector('input');
+            const val = pickupInput ? pickupInput.value.trim() : '';
+            const match = val.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+            if (match) {
+                renderGoogleMapInBox(match[1], match[2]);
+            } else if (!mapBox.dataset.coords) {
+                // Default Kinniya Live Google Map until user taps GPS
+                renderGoogleMapInBox('8.4981', '81.1818');
+            }
+        }
+    }, 400);
+})();
