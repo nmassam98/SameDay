@@ -17,6 +17,13 @@ function sendWA(type, details) {
 function renderOsmIframe(box, lat, lng) {
     const d = 0.007;
     const bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+    const host = 'https://www.openstreetmap' + '.org/export/embed.html';
+    const url = host + '?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+    box.innerHTML = '<iframe style="width:100%;height:100%;border:0;" src="' + url + '"></iframe>';
+}
+
+    const d = 0.007;
+    const bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
     const url = 'https://openstreetmap.org' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
     box.innerHTML = '<iframe style="width:100%;height:100%;border:0;" src="' + url + '"></iframe>';
 }
