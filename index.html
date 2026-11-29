@@ -118,7 +118,14 @@
 
     setInterval(function() { updateAllMaps(); upgradeToBoltPickMeRide(); }, 350);
   </script>
-<script src="superapp.js?v=1"></script>
+<script src="superapp.js?v=2"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      for (let r of regs) { r.unregister(); }
+    });
+  }
+</script>
 </body>
 </html>
 
