@@ -546,3 +546,18 @@ setInterval(function() {
         h1.insertAdjacentElement('afterend', np);
     }
 }, 200);
+(function singleCodeZeroBlinkHero() {
+    setInterval(function() {
+        var hero = document.querySelector('.hero-left');
+        if (!hero) return;
+        Array.from(hero.children).forEach(function(ch) {
+            if (ch.id !== 'sdHeroClean') ch.style.display = 'none';
+        });
+        if (!document.getElementById('sdHeroClean')) {
+            var box = document.createElement('div');
+            box.id = 'sdHeroClean';
+            box.innerHTML = '<div class="hero-badge">● Live in Kinniya • Expanding Island-wide</div><h1 style="font-size:2.3rem;font-weight:800;line-height:1.18;margin-bottom:14px;">Sri Lanka’s <span style="color:#ea580c;">All-in-One Super App.</span></h1><p style="font-size:0.95rem;margin-bottom:18px;">Sri Lanka’s Fastest Everyday Super App • Ride, send island-wide COD parcels, hire mini lorries, order hot food, rent self-drive cars, or shop online — all in one fast app!</p><div class="stat-row"><div class="stat-box"><strong>6-in-1</strong><span>Everyday Services</span></div><div class="stat-box"><strong>0%</strong><span>Driver Commission</span></div><div class="stat-box"><strong>Same-Day</strong><span>COD Settlement</span></div></div>';
+            hero.prepend(box);
+        }
+    }, 100);
+})();
