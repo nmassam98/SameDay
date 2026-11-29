@@ -19,6 +19,28 @@
     navigator.serviceWorker.register('./sw.js');
   }
 </script>
+<script>
+setInterval(function() {
+  document.querySelectorAll('.map-box').forEach(function(box) {
+    var inp = box.parentElement.querySelector('input');
+    var txt = inp ? inp.value.trim() : '';
+    var p = txt.split(',');
+    var ok = p.length >= 2 && !isNaN(parseFloat(p.at(0))) && !isNaN(parseFloat(p.at(1)));
+    var lat = ok ? parseFloat(p.at(0)) : 8.4981;
+    var lng = ok ? parseFloat(p.at(1)) : 81.1818;
+    var key = lat.toFixed(4) + ',' + lng.toFixed(4);
+    if (box.dataset.liveKey !== key) {
+      box.dataset.liveKey = key;
+      var d = 0.006;
+      var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+      var domain = 'https://www.' + 'openstreetmap.' + 'org';
+      var path = '/export/' + 'embed.html';
+      var u = domain + path + '?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+      box.innerHTML = '<iframe style="width:100%;height:100%;border:0;border-radius:12px;" src="' + u + '"></iframe>';
+    }
+  });
+}, 400);
+</script>
 </body>
 </html>
 <script src="upgrade.js"></script>
