@@ -7,8 +7,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
   <style>
-    .map-box { position: relative !important; overflow: hidden !important; height: 200px !important; }
-    .map-box iframe { height: 248px !important; margin-bottom: -48px !important; border: 0 !important; }
+    .map-box { height: 195px !important; overflow: hidden !important; position: relative !important; }
+    .map-box iframe { width: 100% !important; height: 255px !important; margin-top: -15px !important; margin-bottom: -45px !important; border: 0 !important; }
     body.light-mode { background: #f1f5f9 !important; color: #0f172a !important; }
     body.light-mode .top-nav { background: rgba(255,255,255,0.96) !important; border-bottom: 1px solid #cbd5e1 !important; }
     body.light-mode .logo, body.light-mode .nav-item { color: #0f172a !important; }
@@ -26,7 +26,6 @@
     if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
 
     setInterval(function() {
-      // 1. Always keep Theme Switcher Button visible
       var navBtns = document.querySelector('.nav-btns');
       if (navBtns && !document.getElementById('sdThemeToggle')) {
         var b = document.createElement('button');
@@ -42,14 +41,12 @@
         navBtns.prepend(b);
       }
 
-      // 2. Rename GPS button cleanly
       document.querySelectorAll('.gps-btn').forEach(function(btn) {
         if (btn.textContent.indexOf('Detect') !== -1 && btn.textContent.indexOf('Live Location') === -1) {
           btn.textContent = '📍 Detect My Current Live Location';
         }
       });
 
-      // 3. Keep Clean Live Street Map active
       document.querySelectorAll('.map-box').forEach(function(box) {
         var inp = box.parentElement.querySelector('input');
         var txt = inp ? inp.value.trim() : '';
@@ -62,15 +59,12 @@
           box.dataset.liveKey = key;
           var d = 0.005;
           var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
-          var domain = 'https://www.' + 'openstreetmap.' + 'org';
-          var path = '/export/' + 'embed.html';
-          var u = domain + path + '?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+          var u = 'https://www.' + 'openstreetmap.' + 'org/export/' + 'embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
           box.innerHTML = '<iframe src="' + u + '"></iframe>';
         }
       });
     }, 300);
 
-    // 4. Working Current Live Location Click Handler
     document.addEventListener('click', function(e) {
       var btn = e.target.closest('.gps-btn');
       if (!btn) return;
@@ -101,85 +95,5 @@
       }, function() { alert('Please allow Location permission in your browser!'); btn.textContent = '📍 Detect My Current Live Location'; });
     }, true);
   </script>
-<style>
-  /* Center the Live Map Pin perfectly while hiding bottom links */
-  .map-box { height: 195px !important; overflow: hidden !important; position: relative !important; }
-  .map-box iframe { width: 100% !important; height: 235px !important; margin-top: -15px !important; margin-bottom: -25px !important; border: 0 !important; }
-</style>
-
-<script>
-  // Stop Headline Auto-Translate Blinking Forever
-  setInterval(function() {
-    var h1 = document.querySelector('.hero-left h1');
-    if (h1 && !h1.dataset.locked) {
-      h1.dataset.locked = '1';
-      h1.innerHTML = 'Sri Lanka’s <span style="color:#ea580c;">All-in-One Super App.</span>';
-    }
-  }, 150);
-</script>
-<style>
-  .map-box { height: 195px !important; overflow: hidden !important; position: relative !important; }
-  .map-box iframe { width: 100% !important; height: 255px !important; margin-top: -15px !important; margin-bottom: -45px !important; border: 0 !important; }
-</style>
-
-<script>
-  setInterval(function() {
-    var h1 = document.querySelector('.hero-left h1');
-    var langSel = document.querySelector('.nav-btns select');
-    var lang = langSel ? langSel.value : 'en';
-    var titles = {
-      en: 'Sri Lanka’s <span style="color:#ea580c;">All-in-One Super App.</span>',
-      ta: 'இலங்கையின் நம்பர் 1 <span style="color:#ea580c;">சூப்பர் ஆப்.</span>',
-      si: 'ශ්‍රී ලංකාවේ අංක 1 <span style="color:#ea580c;">සුපිරි ඇප් එක.</span>'
-    };
-    var target = titles[lang] || titles.en;
-    if (h1 && h1.innerHTML !== target) {
-      h1.innerHTML = target;
-    }
-  }, 80);
-</script>
-<script>
-  // 1. Kill all old blinking intervals from app.js immediately
-  window.addEventListener('load', function() {
-    var highestId = window.setInterval(function(){}, 9999);
-    for (var i = 1; i <= highestId; i++) { window.clearInterval(i); }
-
-    // 2. Start ONE clean, zero-blink master loop
-    var currentLang = 'en';
-    var langData = {
-      en: { h1: 'Sri Lanka’s <span style="color:#ea580c;">All-in-One Super App.</span>', p: 'உங்கள் ஊரின் பெருமை • Instant Rides, island-wide COD parcels, mini lorries, hot food, self-drive cars & online shopping!' },
-      ta: { h1: 'இலங்கையின் நம்பர் 1 <span style="color:#ea580c;">ஆல்-இன்-ஒன் சூப்பர் ஆப்.</span>', p: 'உங்கள் ஊரின் பெருமை • ஆட்டோ, கார், பார்சல், மினி லாரி, சுவையான உணவு மற்றும் வாடகை கார் — ஒரே கிளிக்கில்!' },
-      si: { h1: 'ශ්‍රී ලංකාවේ අංක 1 <span style="color:#ea580c;">සුපිරි ඇප් එක.</span>', p: 'කින්නියා සිට දිවයින පුරා: ත්‍රිරෝද රථ, කාර්, පාර්සල්, ලොරි සහ ආහාර — සියල්ල එකම තැනකින්!' }
-    };
-
-    setInterval(function() {
-      var sel = document.querySelector('.nav-btns select');
-      if (sel && !sel.dataset.wired) {
-        sel.dataset.wired = '1';
-        sel.onchange = function() { currentLang = sel.value; };
-      }
-      var h1 = document.querySelector('.hero-left h1');
-      var p = document.querySelector('.hero-left p');
-      if (h1 && h1.innerHTML !== langData[currentLang].h1) h1.innerHTML = langData[currentLang].h1;
-      if (p && p.textContent !== langData[currentLang].p) p.textContent = langData[currentLang].p;
-
-      // Keep Theme Button & Live Map active
-      var navBtns = document.querySelector('.nav-btns');
-      if (navBtns && !document.getElementById('sdThemeToggle')) {
-        var b = document.createElement('button');
-        b.id = 'sdThemeToggle';
-        b.style.cssText = 'padding:5px 12px;border-radius:18px;font-size:0.78rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;';
-        b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
-        b.onclick = function() {
-          document.body.classList.toggle('light-mode');
-          var isL = document.body.classList.contains('light-mode');
-          localStorage.setItem('sd_theme', isL ? 'light' : 'dark');
-          b.textContent = isL ? '🌙 Dark' : '☀️ Light';
-        };
-        navBtns.prepend(b);
-      }
-    }, 200);
-  });
-</script>
 </body>
 </html>
