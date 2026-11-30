@@ -997,3 +997,63 @@ window.renderDraggableRideView = function(ov) {
         window.addEventListener('mouseup', onEnd);
     };
 })();
+(function trueMapAnchoredBlueDotAndAndroidDrag() {
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        // 1. Remove fake fixed overlay pin & mount REAL Map-Anchored Blue Compass Pin inside Leaflet
+        var fakePin = document.getElementById('sdBlueCompassPin');
+        if (fakePin) fakePin.remove();
+
+        var mapDiv = document.getElementById('sdRealMap');
+        function startTrueMap(la, ln) {
+            if (!mapDiv || typeof L === 'undefined') { setTimeout(function() { startTrueMap(la, ln); }, 150); return; }
+            mapDiv.innerHTML = '';
+            if (mapDiv._leaflet_id) mapDiv._leaflet_id = null;
+            var m = L.map('sdRealMap', { zoomControl: false }).setView([la, ln], 16);
+            var t1 = 'https://a.', t2 = 'tile.openstreetmap.', t3 = 'org/{z}/{x}/{y}.png';
+            L.tileLayer(t1 + t2 + t3, { maxZoom: 19 }).addTo(m);
+
+            var blueIcon = L.divIcon({
+                className: '',
+                html: '<div style="position:relative;width:54px;height:54px;pointer-events:none;"><div id="sdTrueBeam" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -25deg at 50% 50%,rgba(37,99,235,0.5) 0deg,rgba(37,99,235,0.5) 50deg,transparent 52deg);transform-origin:50% 50%;"></div><div style="position:absolute;top:19px;left:19px;width:16px;height:16px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 10px rgba(37,99,235,0.95);"></div></div>',
+                iconSize: new Array(54, 54), iconAnchor: new Array(27, 27)
+            });
+            var uMarker = L.marker([la, ln], { icon: blueIcon }).addTo(m);
+            window.addEventListener('deviceorientation', function(ev) { var b = document.getElementById('sdTrueBeam'); if (b && ev.alpha !== null) b.style.transform = 'rotate(' + (360 - ev.alpha) + 'deg)'; });
+
+            var gpsBtn = document.getElementById('sdFloatTarget');
+            if (gpsBtn) gpsBtn.onclick = function() {
+                gpsBtn.textContent = '⏳';
+                navigator.geolocation.getCurrentPosition(function(p) {
+                    var nLa = p.coords.latitude, nLn = p.coords.longitude;
+                    document.getElementById('fsFrom').value = nLa.toFixed(5) + ', ' + nLn.toFixed(5);
+                    m.setView([nLa, nLn], 17); uMarker.setLatLng([nLa, nLn]);
+                    gpsBtn.textContent = '🎯';
+                });
+            };
+        }
+        startTrueMap(8.4981, 81.1818);
+
+        // 2. Android WebView + PC 100% Working 3-Stage Pointer Drag (Top 0px • Middle 165px • Bottom 330px)
+        var sheet = document.getElementById('sdSolidSheet');
+        if (!sheet) return;
+        sheet.style.touchAction = 'none';
+        var curY = 165, targetY = 165, startY = 0, baseY = 165, active = false;
+        (function loop() { if (!document.body.contains(sheet)) return; curY += (targetY - curY) * (active ? 0.85 : 0.25); sheet.style.transform = 'translate3d(0,' + curY.toFixed(1) + 'px,0)'; requestAnimationFrame(loop); })();
+
+        sheet.onpointerdown = function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON' || e.target.closest('.sd-veh-card') || e.target.closest('#fsChips')) return;
+            active = true; startY = e.clientY; baseY = curY;
+            try { sheet.setPointerCapture(e.pointerId); } catch (err) {}
+        };
+        sheet.onpointermove = function(e) { if (active) targetY = Math.max(0, Math.min(330, baseY + (e.clientY - startY))); };
+        sheet.onpointerup = function(e) {
+            if (!active) return; active = false;
+            try { sheet.releasePointerCapture(e.pointerId); } catch (err) {}
+            targetY = targetY < 80 ? 0 : (targetY < 245 ? 165 : 330);
+        };
+    };
+})();
