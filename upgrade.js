@@ -913,3 +913,51 @@ setInterval(function() {
         setPos(target, true);
     };
 }, 250);
+(function upgradeBig4K3DCards() {
+    var st = document.createElement('style');
+    st.textContent = '.sd-adv-card{background:#f3f4f6!important;border:none!important;border-radius:20px!important;padding:16px 12px!important;box-shadow:0 4px 14px rgba(0,0,0,0.04)!important}.sd-top-2 .sd-adv-card img{width:78px!important;height:78px!important;margin-bottom:8px!important;filter:drop-shadow(0 8px 12px rgba(0,0,0,0.14))}.sd-bot-3 .sd-adv-card img{width:60px!important;height:60px!important;margin-bottom:6px!important;filter:drop-shadow(0 6px 10px rgba(0,0,0,0.12))}body:not(.light-mode) .sd-adv-card{background:#162035!important}';
+    document.head.appendChild(st);
+
+    setInterval(function() {
+        var box = document.querySelector('.app-box');
+        if (!box || box.dataset.big4kDone) return;
+        box.dataset.big4kDone = '1';
+        var top2 = [
+            { id: 'ride', title: 'Same-Day Rides', sub: 'Let’s get moving • 2 min', img: window.sd3D('Travel%20and%20places/Automobile.png') },
+            { id: 'food', title: 'Order Foods', sub: 'To your doorstep', img: window.sd3D('Food/Hamburger.png') }
+        ];
+        var bot3 = [
+            { id: 'courier', title: 'Send Parcels', sub: 'Same-Day Courier', img: window.sd3D('Objects/Package.png') },
+            { id: 'rental', title: 'Self-Drive', sub: 'Rentals', img: window.sd3D('Travel%20and%20places/Motor%20Scooter.png') },
+            { id: 'ahead', title: 'Book Ahead', sub: 'Schedule trip', img: window.sd3D('Travel%20and%20places/Calendar.png') }
+        ];
+        var truckImg = window.sd3D('Travel%20and%20places/Delivery%20Truck.png');
+        box.innerHTML = '<div style="background:rgba(59,130,246,0.12);border-radius:14px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;"><span>🏷️ <strong>20% off</strong> 1st Same-Day Ride</span><span style="color:#2563eb;font-weight:700;">Kinniya Offer</span></div><h3 style="margin-bottom:12px;font-size:1.25rem;font-weight:800;">Choose your service.</h3><div class="sd-top-2">' + top2.map(function(x) { return '<div class="sd-adv-card" onclick="window.openServiceFullScreen(\'' + x.id + '\')"><img src="' + x.img + '"><strong style="font-size:0.98rem;">' + x.title + '</strong><span>' + x.sub + '</span></div>'; }).join('') + '</div><div class="sd-bot-3">' + bot3.map(function(x) { return '<div class="sd-adv-card" onclick="window.openServiceFullScreen(\'' + x.id + '\')"><img src="' + x.img + '"><strong>' + x.title + '</strong><span>' + x.sub + '</span></div>'; }).join('') + '</div><div onclick="window.openServiceFullScreen(\'truck\')" class="sd-adv-card" style="margin-top:10px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:12px;padding:11px;"><img src="' + truckImg + '" style="width:46px!important;height:46px!important;margin:0;"><div><strong>Mini Lorry & Heavy Cargo</strong><span>Island-wide goods transport</span></div></div>';
+    }, 200);
+})();
+(function ultraSmooth240HzSpringDrag() {
+    setInterval(function() {
+        var sheet = document.getElementById('sdDragSheet');
+        var oldHandle = document.getElementById('sdDragHandle');
+        if (!sheet || !oldHandle || sheet.dataset.rafDrag) return;
+        sheet.dataset.rafDrag = '1';
+
+        var handle = oldHandle.cloneNode(true);
+        handle.style.cssText = 'padding:18px 0 20px;cursor:grab;touch-action:none;text-align:center;';
+        oldHandle.parentNode.replaceChild(handle, oldHandle);
+
+        var curY = 150, targetY = 150, startY = 0, baseY = 150, active = false, lastY = 0, lastT = 0, vel = 0;
+        function renderLoop() {
+            if (!document.getElementById('sdDragSheet')) return;
+            curY += (targetY - curY) * (active ? 0.65 : 0.24);
+            sheet.style.transition = 'none';
+            sheet.style.transform = 'translate3d(0,' + curY.toFixed(2) + 'px,0)';
+            requestAnimationFrame(renderLoop);
+        }
+        requestAnimationFrame(renderLoop);
+
+        handle.onpointerdown = function(e) { active = true; startY = lastY = e.clientY; baseY = curY; lastT = performance.now(); vel = 0; handle.setPointerCapture(e.pointerId); };
+        handle.onpointermove = function(e) { if (!active) return; var now = performance.now(), dt = now - lastT; if (dt > 0) vel = (e.clientY - lastY) / dt; lastY = e.clientY; lastT = now; targetY = Math.max(0, Math.min(325, baseY + (e.clientY - startY))); };
+        handle.onpointerup = function(e) { if (!active) return; active = false; try { handle.releasePointerCapture(e.pointerId); } catch (err) {} targetY = vel < -0.3 ? 0 : (vel > 0.3 ? 325 : (targetY < 75 ? 0 : (targetY > 245 ? 325 : targetY))); };
+    }, 200);
+})();
