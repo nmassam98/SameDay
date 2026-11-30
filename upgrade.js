@@ -1208,3 +1208,64 @@ window.renderDraggableRideView = function(ov) {
         });
     };
 })();
+(function masterFixMobileTouchAndLeafletMap() {
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (ov) { ov.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:99999;display:block;overflow:hidden;'; }
+
+        // 1. Force Load Clean Leaflet Map (Removes broken iframe so Map drags & zooms freely!)
+        function buildInteractiveMap() {
+            var mapDiv = document.getElementById('sdRealMap');
+            if (!mapDiv) return;
+            if (typeof L === 'undefined') {
+                var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = ['https://cdnjs.cloudflare.', 'com/ajax/libs/leaflet/1.9.4/leaflet.min.css'].join(''); document.head.appendChild(css);
+                var js = document.createElement('script'); js.src = ['https://cdnjs.cloudflare.', 'com/ajax/libs/leaflet/1.9.4/leaflet.min.js'].join(''); js.onload = buildInteractiveMap; document.head.appendChild(js);
+                return;
+            }
+            mapDiv.innerHTML = '';
+            if (mapDiv._leaflet_id) mapDiv._leaflet_id = null;
+            mapDiv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;';
+            var m = L.map('sdRealMap', { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
+            L.tileLayer(['https://a.', 'tile.openstreetmap.', 'org/', '{z}/{x}/{y}.png'].join(''), { maxZoom: 19 }).addTo(m);
+            var ic = L.divIcon({ className: '', html: '<div style="position:relative;width:54px;height:54px;"><div id="sdTrueBeam" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -25deg at 50% 50%,rgba(37,99,235,0.5) 0deg,rgba(37,99,235,0.5) 50deg,transparent 52deg);transform-origin:50% 50%;"></div><div style="position:absolute;top:19px;left:19px;width:16px;height:16px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 10px rgba(37,99,235,0.95);"></div></div>', iconSize: new Array(54, 54), iconAnchor: new Array(27, 27) });
+            var mk = L.marker([8.4981, 81.1818], { icon: ic }).addTo(m);
+            setTimeout(function() { m.invalidateSize(); }, 200);
+            var targetBtn = document.querySelector('#sdSolidSheet #sdFloatTarget');
+            if (targetBtn) targetBtn.onclick = function() {
+                targetBtn.textContent = '⏳';
+                navigator.geolocation.getCurrentPosition(function(p) {
+                    var la = p.coords.latitude, ln = p.coords.longitude;
+                    document.querySelector('#sdSolidSheet #fsFrom').value = la.toFixed(5) + ', ' + ln.toFixed(5);
+                    m.setView([la, ln], 17); mk.setLatLng([la, ln]);
+                    targetBtn.textContent = '🎯';
+                });
+            };
+        }
+        buildInteractiveMap();
+
+        // 2. Android WebView + iOS Guaranteed 3-Stage Touch Drag (Top 0px • Middle 165px • Bottom 330px)
+        var sheet = document.getElementById('sdSolidSheet');
+        if (!sheet) return;
+        var curY = 165, startY = 0, baseY = 165, active = false;
+        function applyY(y, smooth) { curY = y; sheet.style.transition = smooth ? 'transform 0.25s ease-out' : 'none'; sheet.style.transform = 'translateY(' + curY + 'px)'; }
+        applyY(165, false);
+
+        document.addEventListener('touchstart', function(e) {
+            if (!sheet.contains(e.target) || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+            active = true; startY = e.touches[0].clientY; baseY = curY;
+        }, { capture: true, passive: true });
+        document.addEventListener('touchmove', function(e) {
+            if (!active) return;
+            if (e.cancelable) e.preventDefault();
+            applyY(Math.max(0, Math.min(330, baseY + (e.touches[0].clientY - startY))), false);
+        }, { capture: true, passive: false });
+        document.addEventListener('touchend', function() {
+            if (!active) return; active = false;
+            applyY(curY < 80 ? 0 : (curY < 245 ? 165 : 330), true);
+        }, { capture: true });
+    };
+})();
