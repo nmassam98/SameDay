@@ -836,7 +836,7 @@ window.renderDraggableRideView = function(ov) {
         if (typeof L === 'undefined') { setTimeout(function() { initVectorMap(lat, lng); }, 150); return; }
         map = L.map('sdRealMap', { zoomControl: false }).setView([lat, lng], 16);
         L.tileLayer(['https://a.tile.', 'openstreetmap.', 'org/{z}/{x}/{y}.png'].join('')).addTo(map);
-        var uIcon = L.divIcon({ className: '', html: '<div class="sd-user-loc"><div class="sd-user-cone" id="sdLiveCone"></div><div class="sd-user-dot"></div></div>', iconSize:, iconAnchor: [22, 22] });
+        var uIcon = L.divIcon({ className: '', html: '<div class="sd-user-loc"><div class="sd-user-cone" id="sdLiveCone"></div><div class="sd-user-dot"></div></div>', iconSize: new Array(44, 44), iconAnchor: new Array(22, 22) });
         userMarker = L.marker([lat, lng], { icon: uIcon }).addTo(map);
     }
     initVectorMap(8.4981, 81.1818);
