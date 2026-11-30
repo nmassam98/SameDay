@@ -933,3 +933,67 @@ window.renderDraggableRideView = function(ov) {
         });
     };
 })();
+(function perfectBluePinAndUniversalDrag() {
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        // 1. Add Blue Current Location Dot + Rotating Compass Beam directly on the Map Pin
+        var mapDiv = document.getElementById('sdRealMap');
+        if (mapDiv && !document.getElementById('sdBlueCompassPin')) {
+            var pin = document.createElement('div');
+            pin.id = 'sdBlueCompassPin';
+            pin.style.cssText = 'position:fixed;top:calc(50% + 12px);left:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:5;';
+            pin.innerHTML = '<div id="sdBeam" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -25deg at 50% 50%,rgba(37,99,235,0.48) 0deg,rgba(37,99,235,0.48) 50deg,transparent 52deg);transform-origin:50% 50%;"></div><div style="position:absolute;top:23px;left:23px;width:18px;height:18px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px rgba(37,99,235,0.95);"></div>';
+            mapDiv.appendChild(pin);
+            window.addEventListener('deviceorientation', function(ev) {
+                var b = document.getElementById('sdBeam');
+                if (b && ev.alpha !== null) b.style.transform = 'rotate(' + (360 - ev.alpha) + 'deg)';
+            });
+        }
+
+        // 2. Replace old conflicting sheet with a Fresh, Unblocked 3-Stage Drag Sheet (PC + Mobile)
+        var oldSheet = document.getElementById('sdSolidSheet');
+        if (!oldSheet) return;
+        var sheet = oldSheet.cloneNode(true);
+        oldSheet.parentNode.replaceChild(sheet, oldSheet);
+
+        // Re-wire quick chips, vehicles, GPS & confirm button inside fresh sheet
+        var km = 3.0, bRate = 150, kRate = 90, vName = 'Tuk-Tuk';
+        var distMap = { 'Kinniya Hospital': 2.5, 'Kinniya Bridge': 3.8, 'Trincomalee Town': 18.5 };
+        sheet.querySelectorAll('#fsChips span').forEach(function(ch) {
+            ch.onclick = function() { var place = ch.textContent.replace('📍 ', ''); sheet.querySelector('#fsTo').value = place; km = distMap[place] || 3.0; upd(); targetY = 0; };
+        });
+        sheet.querySelectorAll('.sd-veh-card').forEach(function(card, idx) {
+            var rates = [[150,90,'Tuk-Tuk'],[100,60,'Moto Bike'],[300,140,'Mini Car AC'],[650,200,'Family Van']];
+            card.onclick = function() { sheet.querySelectorAll('.sd-veh-card').forEach(function(z){z.classList.remove('active');}); card.classList.add('active'); bRate=rates[idx][0]; kRate=rates[idx][1]; vName=rates[idx][2]; upd(); };
+        });
+        function upd() { var tot = Math.round(bRate + km * kRate); sheet.querySelector('#fsFare').textContent = km + ' km • LKR ' + tot; sheet.querySelector('#fsGo').textContent = 'Request ' + vName + ' (LKR ' + tot + ')'; }
+        sheet.querySelector('#fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + vName + ' | ' + sheet.querySelector('#fsFrom').value + ' -> ' + sheet.querySelector('#fsTo').value); };
+        sheet.querySelector('#sdFloatTarget').onclick = function() {
+            var btn = this; btn.textContent = '⏳';
+            navigator.geolocation.getCurrentPosition(function(p) {
+                var la = p.coords.latitude, ln = p.coords.longitude;
+                sheet.querySelector('#fsFrom').value = la.toFixed(5) + ', ' + ln.toFixed(5);
+                var d = 0.004, b = (ln - d) + '%2C' + (la - d) + '%2C' + (ln + d) + '%2C' + (la + d);
+                document.getElementById('sdLiveStreetFrame').src = 'https://www.' + 'openstreetmap.' + 'org/export/' + 'embed.html?bbox=' + b + '&layer=mapnik&marker=' + la + '%2C' + ln;
+                btn.textContent = '🎯';
+            });
+        };
+
+        // 3. Single Clean 120fps Drag Engine for Both Mobile Touch & PC Mouse
+        var curY = 165, targetY = 165, startY = 0, baseY = 165, active = false;
+        (function loop() { if (!document.body.contains(sheet)) return; curY += (targetY - curY) * (active ? 0.85 : 0.25); sheet.style.transform = 'translate3d(0,' + curY.toFixed(1) + 'px,0)'; requestAnimationFrame(loop); })();
+        function onStart(y, t) { if (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'BUTTON' || t.closest('.sd-veh-card') || t.closest('#fsChips')) return; active = true; startY = y; baseY = curY; }
+        function onMove(y) { if (active) targetY = Math.max(0, Math.min(330, baseY + (y - startY))); }
+        function onEnd() { if (!active) return; active = false; targetY = targetY < 80 ? 0 : (targetY < 245 ? 165 : 330); }
+
+        sheet.addEventListener('touchstart', function(e) { onStart(e.touches.at(0).clientY, e.target); }, { passive: true });
+        window.addEventListener('touchmove', function(e) { if (active) { e.preventDefault(); onMove(e.touches.at(0).clientY); } }, { passive: false });
+        window.addEventListener('touchend', onEnd);
+        sheet.addEventListener('mousedown', function(e) { onStart(e.clientY, e.target); });
+        window.addEventListener('mousemove', function(e) { if (active) { e.preventDefault(); onMove(e.clientY); } });
+        window.addEventListener('mouseup', onEnd);
+    };
+})();
