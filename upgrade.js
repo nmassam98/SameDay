@@ -1337,3 +1337,73 @@ window.renderDraggableRideView = function(ov) {
         window.addEventListener('mouseup', onUp);
     };
 })();
+(function butterSmooth3StageAndPCMapFix() {
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        // 1. Unlock PC Mouse & Mobile Touch Map Dragging completely
+        var mapDiv = document.getElementById('sdRealMap');
+        if (mapDiv) {
+            mapDiv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;cursor:grab;pointer-events:auto;';
+            mapDiv.onmousedown = function(e) { e.stopPropagation(); };
+        }
+
+        // 2. Rename Sheet ID so NO old loop can ever fight your finger!
+        var sheet = document.getElementById('sdSolidSheet');
+        if (!sheet) return;
+        sheet.id = 'sdClean3StageSheet';
+        sheet.style.touchAction = 'none';
+        sheet.style.willChange = 'transform';
+
+        // Calculate exact pixel positions for your 3 exact stages
+        var fullH = sheet.offsetHeight || 420;
+        var posTop = 0;                        // Stage 3: Full options visible
+        var posMid = Math.round(fullH * 0.34); // Stage 2: 2 inputs + 4 vehicle cards visible
+        var posBot = Math.max(220, fullH - 148); // Stage 1: ONLY Pickup & Drop-off 2 inputs visible
+
+        var curY = posMid, startY = 0, baseY = posMid, active = false, moved = false;
+        function goStage(y, anim) {
+            curY = y;
+            sheet.style.transition = anim ? 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+            sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        goStage(posMid, false);
+
+        // Quick chips open full stage automatically
+        sheet.querySelectorAll('#fsChips span').forEach(function(ch) {
+            ch.addEventListener('click', function() { goStage(posTop, true); });
+        });
+
+        function start(y, target) {
+            if (target.tagName === 'INPUT' || target.tagName === 'SELECT') return;
+            active = true; moved = false; startY = y; baseY = curY;
+            sheet.style.transition = 'none';
+        }
+        function move(y, e) {
+            if (!active) return;
+            var dy = y - startY;
+            if (Math.abs(dy) > 4) moved = true;
+            if (moved) {
+                if (e && e.cancelable) e.preventDefault();
+                curY = Math.max(posTop, Math.min(posBot, baseY + dy));
+                sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+            }
+        }
+        function end() {
+            if (!active) return; active = false;
+            if (!moved) return;
+            var mid1 = (posTop + posMid) / 2;
+            var mid2 = (posMid + posBot) / 2;
+            goStage(curY < mid1 ? posTop : (curY < mid2 ? posMid : posBot), true);
+        }
+
+        sheet.addEventListener('touchstart', function(e) { start(e.touches.at(0).clientY, e.target); }, { passive: true });
+        document.addEventListener('touchmove', function(e) { move(e.touches.at(0).clientY, e); }, { passive: false });
+        document.addEventListener('touchend', end);
+        sheet.addEventListener('mousedown', function(e) { start(e.clientY, e.target); });
+        document.addEventListener('mousemove', function(e) { move(e.clientY, e); });
+        document.addEventListener('mouseup', end);
+    };
+})();
