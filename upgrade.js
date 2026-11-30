@@ -1052,3 +1052,48 @@ setInterval(function() {
         targetY = targetY < pMid / 2 ? 0 : (targetY < (pMid + pBot) / 2 ? pMid : pBot);
     }, { capture: true });
 })();
+(function androidWebViewUnstoppable3StageSheet() {
+    setInterval(function() {
+        var sh = document.getElementById('sdSolidSheet') || document.getElementById('sdClean3StageSheet') || document.getElementById('sdRideSheetClean') || document.getElementById('sdDragSheet');
+        if (!sh) return;
+        // Rename ID immediately so NO old gpuLoop can lock transform!
+        sh.id = 'sdAppFinalSheet';
+        sh.style.touchAction = 'none';
+        sh.style.userSelect = 'none';
+        sh.style.webkitUserSelect = 'none';
+
+        var fullH = sh.offsetHeight || 420;
+        var pTop = 0, pMid = Math.round(fullH * 0.34), pBot = Math.max(220, fullH - 148);
+        var curY = pMid, startY = 0, baseY = pMid, dragging = false, moved = false;
+
+        function moveSheet(y, smooth) {
+            curY = Math.max(pTop, Math.min(pBot, y));
+            sh.style.transition = smooth ? 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        moveSheet(pMid, false);
+
+        sh.onpointerdown = function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            dragging = true; moved = false; startY = e.clientY; baseY = curY;
+            try { sh.setPointerCapture(e.pointerId); } catch (err) {}
+        };
+        sh.onpointermove = function(e) {
+            if (!dragging) return;
+            var dy = e.clientY - startY;
+            if (Math.abs(dy) > 4) moved = true;
+            if (moved) moveSheet(baseY + dy, false);
+        };
+        sh.onpointerup = function(e) {
+            if (!dragging) return; dragging = false;
+            try { sh.releasePointerCapture(e.pointerId); } catch (err) {}
+            if (moved) {
+                var snap = curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot);
+                moveSheet(snap, true);
+            } else if (e.clientY - sh.getBoundingClientRect().top < 42) {
+                // Also support single tap on top bar to cycle stages on any Android device
+                moveSheet(curY === pMid ? pTop : (curY === pTop ? pBot : pMid), true);
+            }
+        };
+    }, 200);
+})();
