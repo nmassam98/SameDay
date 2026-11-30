@@ -885,3 +885,51 @@ window.renderDraggableRideView = function(ov) {
         grip.addEventListener('mousedown', function(e) { e.preventDefault(); begin(e.clientY); function mm(ev) { move(ev.clientY); } function mu() { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); end(); } window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
     };
 })();
+(function finalUnbreakableMapAndFullSheetTouch() {
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        // 1. Replace blank div with 100% Unbreakable Full-Screen Street Map + Center Blue Compass Pin
+        var mapDiv = document.getElementById('sdRealMap');
+        if (mapDiv) {
+            function makeSrc(la, ln) {
+                var d = 0.004, b = (ln - d) + '%2C' + (la - d) + '%2C' + (ln + d) + '%2C' + (la + d);
+                var h = 'https://www.' + 'openstreetmap.' + 'org';
+                var p = '/export/' + 'embed.html';
+                return h + p + '?bbox=' + b + '&layer=mapnik&marker=' + la + '%2C' + ln;
+            }
+            mapDiv.innerHTML = '<iframe id="sdLiveStreetFrame" src="' + makeSrc(8.4981, 81.1818) + '" style="position:fixed;top:-20px;left:0;width:100vw;height:calc(100vh + 65px);border:0;"></iframe>';
+            document.getElementById('sdFloatTarget').onclick = function() {
+                this.textContent = '⏳';
+                navigator.geolocation.getCurrentPosition(function(p) {
+                    var la = p.coords.latitude, ln = p.coords.longitude;
+                    document.getElementById('fsFrom').value = la.toFixed(5) + ', ' + ln.toFixed(5);
+                    document.getElementById('sdLiveStreetFrame').src = makeSrc(la, ln);
+                    document.getElementById('sdFloatTarget').textContent = '🎯';
+                });
+            };
+        }
+
+        // 2. Enable 3-Stage Touch Drag across the ENTIRE Bottom Sheet for Mobile App
+        var sheet = document.getElementById('sdSolidSheet');
+        if (!sheet) return;
+        sheet.style.touchAction = 'none';
+        var curY = 165, targetY = 165, startY = 0, baseY = 165, active = false;
+        (function raf() { if (!document.getElementById('sdSolidSheet')) return; curY += (targetY - curY) * (active ? 0.85 : 0.25); sheet.style.transform = 'translate3d(0,' + curY.toFixed(1) + 'px,0)'; requestAnimationFrame(raf); })();
+
+        sheet.addEventListener('touchstart', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+            active = true; startY = e.touches.at(0).clientY; baseY = curY;
+        }, { passive: true });
+        sheet.addEventListener('touchmove', function(e) {
+            if (!active) return; e.preventDefault();
+            targetY = Math.max(0, Math.min(330, baseY + (e.touches.at(0).clientY - startY)));
+        }, { passive: false });
+        sheet.addEventListener('touchend', function() {
+            if (!active) return; active = false;
+            targetY = targetY < 80 ? 0 : (targetY < 245 ? 165 : 330);
+        });
+    };
+})();
