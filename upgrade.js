@@ -884,3 +884,32 @@ setInterval(function() {
         moveSheet(curY < 70 ? 0 : (curY < 225 ? 140 : 315), true);
     };
 }, 300);
+// Clean Single-Source 3-Stage Snap Drag (Top 0px • Middle 150px • Bottom 320px)
+setInterval(function() {
+    var sheet = document.getElementById('sdDragSheet');
+    var oldHandle = document.getElementById('sdDragHandle');
+    if (!sheet || !oldHandle || sheet.dataset.cleanDrag) return;
+    sheet.dataset.cleanDrag = '1';
+
+    // Clone handle to wipe out any conflicting old touch/mouse listeners
+    var handle = oldHandle.cloneNode(true);
+    handle.style.cssText = 'padding:16px 0 18px;cursor:grab;touch-action:none;text-align:center;';
+    oldHandle.parentNode.replaceChild(handle, oldHandle);
+
+    var curY = 150, startY = 0, baseY = 150, active = false;
+    function setPos(y, anim) {
+        curY = Math.max(0, Math.min(325, y));
+        sheet.style.transition = anim ? 'transform 0.2s cubic-bezier(0.22,1,0.36,1)' : 'none';
+        sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+    }
+    setPos(150, false);
+
+    handle.onpointerdown = function(e) { active = true; startY = e.clientY; baseY = curY; handle.setPointerCapture(e.pointerId); };
+    handle.onpointermove = function(e) { if (active) setPos(baseY + (e.clientY - startY), false); };
+    handle.onpointerup = function(e) {
+        if (!active) return; active = false;
+        try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+        var target = curY < 75 ? 0 : (curY < 235 ? 150 : 325);
+        setPos(target, true);
+    };
+}, 250);
