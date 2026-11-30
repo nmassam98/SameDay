@@ -1139,3 +1139,72 @@ window.renderDraggableRideView = function(ov) {
         };
     };
 })();
+(function smoothMapPanAndButterSheet() {
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        // 1. Unlock 100% Free Map Dragging (Pan) & Pinch-to-Zoom on Both Mobile & PC
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (ov) { ov.style.overflow = 'hidden'; ov.style.touchAction = 'none'; }
+        var mapDiv = document.getElementById('sdRealMap');
+        if (mapDiv) {
+            mapDiv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;pointer-events:auto !important;touch-action:none !important;';
+        }
+
+        // 2. Replace Sheet with 1:1 Direct Finger-Tracking 3-Stage Smooth Sheet
+        var oldSheet = document.getElementById('sdSolidSheet');
+        if (!oldSheet) return;
+        var sheet = oldSheet.cloneNode(true);
+        sheet.style.touchAction = 'none';
+        sheet.style.willChange = 'transform';
+        oldSheet.parentNode.replaceChild(sheet, oldSheet);
+
+        // Re-attach inner buttons & vehicle cards
+        var km = 3.0, bRate = 150, kRate = 90, vName = 'Tuk-Tuk';
+        var distMap = { 'Kinniya Hospital': 2.5, 'Kinniya Bridge': 3.8, 'Trincomalee Town': 18.5 };
+        sheet.querySelectorAll('#fsChips span').forEach(function(ch) {
+            ch.onclick = function() { var p = ch.textContent.replace('📍 ', ''); sheet.querySelector('#fsTo').value = p; km = distMap[p] || 3.0; upd(); snapTo(0); };
+        });
+        sheet.querySelectorAll('.sd-veh-card').forEach(function(card, idx) {
+            var rates = [[150,90,'Tuk-Tuk'],[100,60,'Moto Bike'],[300,140,'Mini Car AC'],[650,200,'Family Van']];
+            card.onclick = function() { sheet.querySelectorAll('.sd-veh-card').forEach(function(z){z.classList.remove('active');}); card.classList.add('active'); bRate=rates[idx]; kRate=rates[idx]; vName=rates[idx]; upd(); };
+        });
+        function upd() { var tot = Math.round(bRate + km * kRate); sheet.querySelector('#fsFare').textContent = km + ' km • LKR ' + tot; sheet.querySelector('#fsGo').textContent = 'Request ' + vName + ' (LKR ' + tot + ')'; }
+        sheet.querySelector('#fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + vName + ' | ' + sheet.querySelector('#fsFrom').value + ' -> ' + sheet.querySelector('#fsTo').value); };
+
+        // 3. Zero-Lag 1:1 Touch & Mouse 3-Stage Drag (Top 0px • Middle 165px • Bottom 330px)
+        var curY = 165, startY = 0, baseY = 165, dragging = false;
+        function snapTo(y) { curY = y; sheet.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)'; sheet.style.transform = 'translate3d(0,' + curY + 'px,0)'; }
+        snapTo(165);
+
+        sheet.addEventListener('touchstart', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+            dragging = true; startY = e.touches.at(0).clientY; baseY = curY; sheet.style.transition = 'none';
+        }, { passive: true });
+        sheet.addEventListener('touchmove', function(e) {
+            if (!dragging) return; e.preventDefault();
+            curY = Math.max(0, Math.min(330, baseY + (e.touches.at(0).clientY - startY)));
+            sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }, { passive: false });
+        sheet.addEventListener('touchend', function() {
+            if (!dragging) return; dragging = false;
+            snapTo(curY < 80 ? 0 : (curY < 245 ? 165 : 330));
+        }, { passive: true });
+
+        sheet.addEventListener('mousedown', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+            dragging = true; startY = e.clientY; baseY = curY; sheet.style.transition = 'none';
+        });
+        window.addEventListener('mousemove', function(e) {
+            if (!dragging) return; e.preventDefault();
+            curY = Math.max(0, Math.min(330, baseY + (e.clientY - startY)));
+            sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        });
+        window.addEventListener('mouseup', function() {
+            if (!dragging) return; dragging = false;
+            snapTo(curY < 80 ? 0 : (curY < 245 ? 165 : 330));
+        });
+    };
+})();
