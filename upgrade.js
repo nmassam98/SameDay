@@ -837,3 +837,51 @@ window.renderDraggableRideView = function(ov) {
         up();
     };
 })();
+(function fixMapTilesAnd3StageMobileDrag() {
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        // 1. Load Unbreakable Street Map Tiles immediately
+        setTimeout(function() {
+            var mapDiv = document.getElementById('sdRealMap');
+            if (!mapDiv || typeof L === 'undefined') return;
+            mapDiv.innerHTML = '';
+            if (mapDiv._leaflet_id) mapDiv._leaflet_id = null;
+            var m = L.map('sdRealMap', { zoomControl: false }).setView([8.4981, 81.1818], 16);
+            var tileUrl = ['https://a.', 'tile.', 'openstreetmap.', 'org/', '{z}/{x}/{y}.png'].join('');
+            L.tileLayer(tileUrl, { maxZoom: 19 }).addTo(m);
+            var ic = L.divIcon({ className: '', html: '<div style="position:relative;width:44px;height:44px;"><div id="sdLiveCone" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -25deg at 50% 50%,rgba(37,99,235,0.5) 0deg,rgba(37,99,235,0.5) 50deg,transparent 52deg);transform-origin:50% 50%;"></div><div style="position:absolute;top:14px;left:14px;width:16px;height:16px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 10px rgba(37,99,235,0.9);"></div></div>', iconSize: new Array(44, 44), iconAnchor: new Array(22, 22) });
+            var mk = L.marker([8.4981, 81.1818], { icon: ic }).addTo(m);
+            document.getElementById('sdFloatTarget').onclick = function() {
+                this.textContent = '⏳';
+                navigator.geolocation.getCurrentPosition(function(p) {
+                    var la = p.coords.latitude, ln = p.coords.longitude;
+                    document.getElementById('fsFrom').value = la.toFixed(5) + ', ' + ln.toFixed(5);
+                    m.setView([la, ln], 17); mk.setLatLng([la, ln]);
+                    document.getElementById('sdFloatTarget').textContent = '🎯';
+                });
+            };
+        }, 100);
+
+        // 2. True 3-Stage Drag (Top 0px • Middle 165px • Bottom 330px) for Both Mobile Touch & PC Mouse
+        var sheet = document.getElementById('sdSolidSheet'), oldGrip = document.getElementById('sdGripBar');
+        if (!sheet || !oldGrip) return;
+        var grip = oldGrip.cloneNode(true);
+        grip.style.cssText = 'padding:22px 0 18px;cursor:grab;touch-action:none;text-align:center;';
+        oldGrip.parentNode.replaceChild(grip, oldGrip);
+
+        var curY = 165, targetY = 165, startY = 0, baseY = 165, active = false;
+        (function raf() { if (!document.getElementById('sdSolidSheet')) return; curY += (targetY - curY) * (active ? 0.85 : 0.25); sheet.style.transform = 'translate3d(0,' + curY.toFixed(1) + 'px,0)'; requestAnimationFrame(raf); })();
+
+        function begin(y) { active = true; startY = y; baseY = curY; }
+        function move(y) { if (active) targetY = Math.max(0, Math.min(330, baseY + (y - startY))); }
+        function end() { if (!active) return; active = false; targetY = targetY < 80 ? 0 : (targetY < 245 ? 165 : 330); }
+
+        grip.addEventListener('touchstart', function(e) { e.preventDefault(); begin(e.touches.at(0).clientY); }, { passive: false });
+        window.addEventListener('touchmove', function(e) { if (active) { e.preventDefault(); move(e.touches.at(0).clientY); } }, { passive: false });
+        window.addEventListener('touchend', function() { if (active) end(); });
+        grip.addEventListener('mousedown', function(e) { e.preventDefault(); begin(e.clientY); function mm(ev) { move(ev.clientY); } function mu() { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); end(); } window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
+    };
+})();
