@@ -1097,3 +1097,56 @@ setInterval(function() {
         };
     }, 200);
 })();
+(function freshAndroidClone3StageSheet() {
+    setInterval(function() {
+        var oldSh = document.getElementById('sdAppFinalSheet') || document.getElementById('sdSolidSheet') || document.getElementById('sdClean3StageSheet') || document.getElementById('sdRideSheetClean') || document.getElementById('sdDragSheet');
+        if (!oldSh) return;
+
+        // Clone sheet completely to wipe out ALL old stuck listeners & loops
+        var sh = oldSh.cloneNode(true);
+        sh.id = 'sdFreshAndroidSheet';
+        sh.style.touchAction = 'none';
+        sh.style.userSelect = 'none';
+        oldSh.parentNode.replaceChild(sh, oldSh);
+
+        var fullH = sh.offsetHeight || 420;
+        var pTop = 0, pMid = Math.round(fullH * 0.34), pBot = Math.max(220, fullH - 148);
+        var curY = pMid, startY = 0, baseY = pMid, active = false, moved = false;
+
+        function setY(y, smooth) {
+            curY = Math.max(pTop, Math.min(pBot, y));
+            sh.style.transition = smooth ? 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        setY(pMid, false);
+
+        // Re-wire quick chips, vehicles, GPS & confirm button inside fresh sheet
+        var km = 3.0, bRate = 150, kRate = 90, vName = 'Tuk-Tuk';
+        var dMap = { 'Kinniya Hospital': 2.5, 'Kinniya Bridge': 3.8, 'Trincomalee Town': 18.5 };
+        sh.querySelectorAll('#fsChips span').forEach(function(ch) {
+            ch.onclick = function() { var p = ch.textContent.replace('📍 ', ''); sh.querySelector('#fsTo').value = p; km = dMap[p] || 3.0; upd(); setY(pTop, true); };
+        });
+        sh.querySelectorAll('.sd-veh-card').forEach(function(card, idx) {
+            var rates = [[150,90,'Tuk-Tuk'],[100,60,'Moto Bike'],[300,140,'Mini Car AC'],[650,200,'Family Van']];
+            card.onclick = function() { if (moved) return; sh.querySelectorAll('.sd-veh-card').forEach(function(z){z.classList.remove('active');}); card.classList.add('active'); bRate=rates[idx][0]; kRate=rates[idx][1]; vName=rates[idx][2]; upd(); };
+        });
+        function upd() { var tot = Math.round(bRate + km * kRate); sh.querySelector('#fsFare').textContent = km + ' km • LKR ' + tot; sh.querySelector('#fsGo').textContent = 'Request ' + vName + ' (LKR ' + tot + ')'; }
+        sh.querySelector('#fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + vName + ' | ' + sh.querySelector('#fsFrom').value + ' -> ' + sh.querySelector('#fsTo').value); };
+
+        // Direct Android WebView Touch Drag anywhere on sheet
+        sh.addEventListener('touchstart', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            active = true; moved = false; startY = e.touches[0].clientY; baseY = curY; sh.style.transition = 'none';
+        }, { passive: true });
+        sh.addEventListener('touchmove', function(e) {
+            if (!active) return;
+            var dy = e.touches[0].clientY - startY;
+            if (Math.abs(dy) > 4) moved = true;
+            if (moved) { e.preventDefault(); setY(baseY + dy, false); }
+        }, { passive: false });
+        sh.addEventListener('touchend', function() {
+            if (!active) return; active = false;
+            if (moved) setY(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true);
+        });
+    }, 250);
+})();
