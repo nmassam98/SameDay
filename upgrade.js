@@ -1269,3 +1269,71 @@ window.renderDraggableRideView = function(ov) {
         }, { capture: true });
     };
 })();
+(function exact3StageZeroDelaySuperSheet() {
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        // 1. Ensure PC Mouse & Mobile Touch both drag/zoom the Map freely
+        var mapDiv = document.getElementById('sdRealMap');
+        if (mapDiv) { mapDiv.style.pointerEvents = 'auto'; mapDiv.style.cursor = 'grab'; }
+
+        // 2. Replace Sheet with Zero-Delay 120fps Direct-Tracking 3-Stage Sheet
+        var oldSheet = document.getElementById('sdSolidSheet');
+        if (!oldSheet) return;
+        var sheet = oldSheet.cloneNode(true);
+        oldSheet.parentNode.replaceChild(sheet, oldSheet);
+
+        // Re-wire quick chips, vehicles, GPS & confirm button
+        var km = 3.0, bRate = 150, kRate = 90, vName = 'Tuk-Tuk';
+        var distMap = { 'Kinniya Hospital': 2.5, 'Kinniya Bridge': 3.8, 'Trincomalee Town': 18.5 };
+        sheet.querySelectorAll('#fsChips span').forEach(function(ch) {
+            ch.onclick = function() { var p = ch.textContent.replace('📍 ', ''); sheet.querySelector('#fsTo').value = p; km = distMap[p] || 3.0; upd(); snap(0); };
+        });
+        sheet.querySelectorAll('.sd-veh-card').forEach(function(card, idx) {
+            var rates = [[150,90,'Tuk-Tuk'],[100,60,'Moto Bike'],[300,140,'Mini Car AC'],[650,200,'Family Van']];
+            card.onclick = function() { if (wasDragged) return; sheet.querySelectorAll('.sd-veh-card').forEach(function(z){z.classList.remove('active');}); card.classList.add('active'); bRate=rates[idx][0]; kRate=rates[idx][1]; vName=rates[idx][2]; upd(); };
+        });
+        function upd() { var tot = Math.round(bRate + km * kRate); sheet.querySelector('#fsFare').textContent = km + ' km • LKR ' + tot; sheet.querySelector('#fsGo').textContent = 'Request ' + vName + ' (LKR ' + tot + ')'; }
+        sheet.querySelector('#fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + vName + ' | ' + sheet.querySelector('#fsFrom').value + ' -> ' + sheet.querySelector('#fsTo').value); };
+
+        // 3. Zero-Delay Direct 1:1 Drag Anywhere on Sheet (Stage 1: 300px, Stage 2: 135px, Stage 3: 0px)
+        var curY = 135, startY = 0, baseY = 135, active = false, wasDragged = false;
+        function snap(y) {
+            curY = y;
+            sheet.style.transition = 'transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1)';
+            sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        snap(135);
+
+        function onDown(y, target) {
+            if (target.tagName === 'INPUT' || target.tagName === 'SELECT') return;
+            active = true; wasDragged = false; startY = y; baseY = curY;
+            sheet.style.transition = 'none';
+        }
+        function onMove(y, ev) {
+            if (!active) return;
+            var dy = y - startY;
+            if (Math.abs(dy) > 5) wasDragged = true;
+            if (wasDragged) {
+                if (ev && ev.cancelable) ev.preventDefault();
+                curY = Math.max(0, Math.min(300, baseY + dy));
+                sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+            }
+        }
+        function onUp() {
+            if (!active) return; active = false;
+            if (!wasDragged) return;
+            var target = curY < 68 ? 0 : (curY < 218 ? 135 : 300);
+            snap(target);
+        }
+
+        sheet.addEventListener('touchstart', function(e) { onDown(e.touches[0].clientY, e.target); }, { passive: true });
+        window.addEventListener('touchmove', function(e) { onMove(e.touches[0].clientY, e); }, { passive: false });
+        window.addEventListener('touchend', onUp);
+        sheet.addEventListener('mousedown', function(e) { onDown(e.clientY, e.target); });
+        window.addEventListener('mousemove', function(e) { onMove(e.clientY, e); });
+        window.addEventListener('mouseup', onUp);
+    };
+})();
