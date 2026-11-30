@@ -856,50 +856,98 @@ window.renderDraggableRideView = function(ov) {
     document.getElementById('fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + sel.n + ' | ' + document.getElementById('fsFrom').value + ' -> ' + document.getElementById('fsTo').value); };
     up();
 };
-(function samedayPerfectRideAndMediumCards() {
+// 120fps Universal Mobile Touch & Pointer Drag Engine for Ride Bottom Sheet
+setInterval(function() {
+    var sheet = document.getElementById('sdDragSheet');
+    var handle = document.getElementById('sdDragHandle');
+    if (!sheet || !handle || sheet.dataset.touchFixed) return;
+    sheet.dataset.touchFixed = '1';
+    handle.style.padding = '16px 0 18px';
+    handle.style.touchAction = 'none';
+
+    var curY = 140, startY = 0, baseY = 140, active = false;
+    function moveSheet(y, smooth) {
+        curY = Math.max(0, Math.min(315, y));
+        sheet.style.transition = smooth ? 'transform 0.2s cubic-bezier(0.22,1,0.36,1)' : 'none';
+        sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+    }
+    handle.onpointerdown = function(e) {
+        active = true; startY = e.clientY; baseY = curY;
+        handle.setPointerCapture(e.pointerId);
+    };
+    handle.onpointermove = function(e) {
+        if (active) moveSheet(baseY + (e.clientY - startY), false);
+    };
+    handle.onpointerup = function(e) {
+        if (!active) return; active = false;
+        try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+        moveSheet(curY < 70 ? 0 : (curY < 225 ? 140 : 315), true);
+    };
+}, 300);
+// Clean Single-Source 3-Stage Snap Drag (Top 0px • Middle 150px • Bottom 320px)
+setInterval(function() {
+    var sheet = document.getElementById('sdDragSheet');
+    var oldHandle = document.getElementById('sdDragHandle');
+    if (!sheet || !oldHandle || sheet.dataset.cleanDrag) return;
+    sheet.dataset.cleanDrag = '1';
+
+    // Clone handle to wipe out any conflicting old touch/mouse listeners
+    var handle = oldHandle.cloneNode(true);
+    handle.style.cssText = 'padding:16px 0 18px;cursor:grab;touch-action:none;text-align:center;';
+    oldHandle.parentNode.replaceChild(handle, oldHandle);
+
+    var curY = 150, startY = 0, baseY = 150, active = false;
+    function setPos(y, anim) {
+        curY = Math.max(0, Math.min(325, y));
+        sheet.style.transition = anim ? 'transform 0.2s cubic-bezier(0.22,1,0.36,1)' : 'none';
+        sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+    }
+    setPos(150, false);
+
+    handle.onpointerdown = function(e) { active = true; startY = e.clientY; baseY = curY; handle.setPointerCapture(e.pointerId); };
+    handle.onpointermove = function(e) { if (active) setPos(baseY + (e.clientY - startY), false); };
+    handle.onpointerup = function(e) {
+        if (!active) return; active = false;
+        try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+        var target = curY < 75 ? 0 : (curY < 235 ? 150 : 325);
+        setPos(target, true);
+    };
+}, 250);
+(function samedayNeon4KAndNativeTouch() {
     var st = document.createElement('style');
-    st.textContent = '.sd-adv-card{background:#f8fafc!important;border:1.5px solid rgba(255,94,98,0.45)!important;border-radius:18px!important;padding:12px 10px!important}.sd-top-2 .sd-adv-card img{width:54px!important;height:54px!important;margin-bottom:6px!important}.sd-bot-3 .sd-adv-card img{width:44px!important;height:44px!important;margin-bottom:5px!important}.sd-veh-card{flex-direction:column!important;text-align:center!important;padding:10px 8px!important;border-radius:16px!important;border:1.5px solid rgba(255,94,98,0.45)!important}.sd-veh-card img{width:44px!important;height:44px!important;margin:0 auto 4px!important}body:not(.light-mode) .sd-adv-card,body:not(.light-mode) .sd-veh-card{background:#121a2b!important}';
+    st.textContent = '.sd-adv-card{background:#f8fafc;border:1.5px solid rgba(255,94,98,0.45);border-radius:20px;padding:15px 12px;animation:sdAuroraGlow 3s infinite ease-in-out}.sd-top-2 .sd-adv-card img{width:76px;height:76px;margin-bottom:8px;filter:drop-shadow(0 8px 12px rgba(0,0,0,0.15))}.sd-bot-3 .sd-adv-card img{width:58px;height:58px;margin-bottom:6px}.sd-veh-card{flex-direction:column!important;text-align:center!important;padding:12px 8px!important;border-radius:18px!important;border:1.5px solid rgba(255,94,98,0.4)!important;animation:sdAuroraGlow 3.2s infinite ease-in-out}.sd-veh-card.active{border:2px solid #16a34a!important;background:rgba(34,197,94,0.16)!important}.sd-veh-card img{width:54px!important;height:54px!important;margin:0 auto 6px!important}body:not(.light-mode) .sd-adv-card,body:not(.light-mode) .sd-veh-card{background:#121a2b}';
     document.head.appendChild(st);
 
-    var oldOpen = window.openServiceFullScreen;
-    window.openServiceFullScreen = function(tab) {
-        if (oldOpen) oldOpen(tab);
-        if (tab !== 'ride') return;
-
-        // 1. Unlock PC & Mobile Map Dragging + Re-mount Leaflet cleanly
-        var mapDiv = document.getElementById('sdRealMap');
-        if (mapDiv && typeof L !== 'undefined') {
-            mapDiv.innerHTML = ''; if (mapDiv._leaflet_id) mapDiv._leaflet_id = null;
-            mapDiv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;cursor:grab;';
-            var m = L.map('sdRealMap', { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
-            L.tileLayer(['https://a.', 'tile.openstreetmap.', 'org/', '{z}/{x}/{y}.png'].join(''), { maxZoom: 19 }).addTo(m);
-            var ic = L.divIcon({ className: '', html: '<div style="position:relative;width:54px;height:54px;"><div id="sdTrueBeam" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -25deg at 50% 50%,rgba(37,99,235,0.5) 0deg,rgba(37,99,235,0.5) 50deg,transparent 52deg);transform-origin:50% 50%;"></div><div style="position:absolute;top:19px;left:19px;width:16px;height:16px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 10px rgba(37,99,235,0.95);"></div></div>', iconSize: new Array(54, 54), iconAnchor: new Array(27, 27) });
-            var mk = L.marker([8.4981, 81.1818], { icon: ic }).addTo(m);
-            setTimeout(function() { m.invalidateSize(); }, 150);
-            var gps = document.getElementById('sdFloatTarget');
-            if (gps) gps.onclick = function() { gps.textContent = '⏳'; navigator.geolocation.getCurrentPosition(function(p) { var la = p.coords.latitude, ln = p.coords.longitude; document.getElementById('fsFrom').value = la.toFixed(5) + ', ' + ln.toFixed(5); m.setView([la, ln], 17); mk.setLatLng([la, ln]); gps.textContent = '🎯'; }); };
+    setInterval(function() {
+        var box = document.querySelector('.app-box');
+        if (box && !box.dataset.big4kNeon) {
+            box.dataset.big4kNeon = '1';
+            var top2 = [{ id: 'ride', title: 'Same-Day Rides', sub: 'Let’s get moving • 2 min', img: window.sd3D('Travel%20and%20places/Automobile.png') }, { id: 'food', title: 'Order Foods', sub: 'To your doorstep', img: window.sd3D('Food/Hamburger.png') }];
+            var bot3 = [{ id: 'courier', title: 'Send Parcels', sub: 'Same-Day Courier', img: window.sd3D('Objects/Package.png') }, { id: 'rental', title: 'Self-Drive', sub: 'Rentals', img: window.sd3D('Travel%20and%20places/Motor%20Scooter.png') }, { id: 'ahead', title: 'Book Ahead', sub: 'Schedule trip', img: window.sd3D('Travel%20and%20places/Calendar.png') }];
+            var truckImg = window.sd3D('Travel%20and%20places/Delivery%20Truck.png');
+            box.innerHTML = '<div style="background:rgba(59,130,246,0.12);border-radius:14px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;"><span>🏷️ <strong>20% off</strong> 1st Same-Day Ride</span><span style="color:#2563eb;font-weight:700;">Kinniya Offer</span></div><h3 style="margin-bottom:12px;font-size:1.25rem;font-weight:800;">Choose your service.</h3><div class="sd-top-2">' + top2.map(function(x) { return '<div class="sd-adv-card" onclick="window.openServiceFullScreen(\'' + x.id + '\')"><img src="' + x.img + '"><strong style="font-size:0.98rem;">' + x.title + '</strong><span>' + x.sub + '</span></div>'; }).join('') + '</div><div class="sd-bot-3">' + bot3.map(function(x) { return '<div class="sd-adv-card" onclick="window.openServiceFullScreen(\'' + x.id + '\')"><img src="' + x.img + '"><strong>' + x.title + '</strong><span>' + x.sub + '</span></div>'; }).join('') + '</div><div onclick="window.openServiceFullScreen(\'truck\')" class="sd-adv-card" style="margin-top:10px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:12px;padding:11px;"><img src="' + truckImg + '" style="width:46px;height:46px;margin:0;"><div><strong>Mini Lorry & Heavy Cargo</strong><span>Island-wide goods transport</span></div></div>';
         }
 
-        // 2. Solid Opaque 3-Stage Butter-Smooth Sheet (PC + Mobile App)
-        var sh = document.getElementById('sdSolidSheet');
-        if (!sh) return;
-        sh.id = 'sdRideSheetClean';
-        var isL = document.body.classList.contains('light-mode');
-        sh.style.backgroundColor = isL ? '#ffffff' : '#121a2b';
-        sh.style.touchAction = 'none';
+        // Native Mobile Touch + Mouse 240Hz Spring Drag
+        var sheet = document.getElementById('sdDragSheet'), oldH = document.getElementById('sdDragHandle');
+        if (sheet && oldH && !sheet.dataset.nativeTouch) {
+            sheet.dataset.nativeTouch = '1';
+            var h = oldH.cloneNode(true);
+            h.style.cssText = 'padding:20px 0 22px;cursor:grab;touch-action:none;text-align:center;';
+            oldH.parentNode.replaceChild(h, oldH);
 
-        var fullH = sh.offsetHeight || 420, pTop = 0, pMid = Math.round(fullH * 0.34), pBot = Math.max(220, fullH - 148);
-        var curY = pMid, startY = 0, baseY = pMid, active = false, moved = false;
-        function snap(y, anim) { curY = y; sh.style.transition = anim ? 'transform 0.22s cubic-bezier(0.22,1,0.36,1)' : 'none'; sh.style.transform = 'translate3d(0,' + curY + 'px,0)'; }
-        snap(pMid, false);
+            var curY = 150, targetY = 150, startY = 0, baseY = 150, active = false, lastY = 0, lastT = 0, vel = 0;
+            function loop() { if (!document.getElementById('sdDragSheet')) return; curY += (targetY - curY) * (active ? 0.75 : 0.25); sheet.style.transition = 'none'; sheet.style.transform = 'translate3d(0,' + curY.toFixed(2) + 'px,0)'; requestAnimationFrame(loop); }
+            requestAnimationFrame(loop);
 
-        function down(y, t) { if (t.tagName === 'INPUT' || t.tagName === 'SELECT') return; active = true; moved = false; startY = y; baseY = curY; sh.style.transition = 'none'; }
-        function move(y, e) { if (!active) return; var dy = y - startY; if (Math.abs(dy) > 4) moved = true; if (moved) { if (e && e.cancelable) e.preventDefault(); curY = Math.max(pTop, Math.min(pBot, baseY + dy)); sh.style.transform = 'translate3d(0,' + curY + 'px,0)'; } }
-        function up() { if (!active) return; active = false; if (moved) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); }
+            function startDrag(y) { active = true; startY = lastY = y; baseY = curY; lastT = performance.now(); vel = 0; }
+            function moveDrag(y) { if (!active) return; var now = performance.now(), dt = now - lastT; if (dt > 0) vel = (y - lastY) / dt; lastY = y; lastT = now; targetY = Math.max(0, Math.min(340, baseY + (y - startY))); }
+            function endDrag() { if (!active) return; active = false; targetY = vel < -0.25 ? 0 : (vel > 0.25 ? 340 : (targetY < 75 ? 0 : (targetY > 250 ? 340 : targetY))); }
 
-        sh.addEventListener('touchstart', function(e) { down(e.touches.at(0).clientY, e.target); }, { passive: true });
-        sh.addEventListener('touchmove', function(e) { move(e.touches.at(0).clientY, e); }, { passive: false });
-        sh.addEventListener('touchend', up);
-        sh.addEventListener('mousedown', function(e) { down(e.clientY, e.target); function mm(ev) { move(ev.clientY, ev); } function mu() { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); up(); } window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
-    };
+            h.addEventListener('touchstart', function(e) { e.stopPropagation(); startDrag(e.touches.at(0).clientY); }, { passive: true });
+            h.addEventListener('touchmove', function(e) { e.preventDefault(); e.stopPropagation(); moveDrag(e.touches.at(0).clientY); }, { passive: false });
+            h.addEventListener('touchend', function() { endDrag(); });
+            h.addEventListener('mousedown', function(e) { e.preventDefault(); startDrag(e.clientY); function mm(ev) { moveDrag(ev.clientY); } function mu() { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); endDrag(); } window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
+        }
+    }, 200);
 })();
