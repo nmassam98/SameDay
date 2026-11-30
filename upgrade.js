@@ -803,7 +803,9 @@ window.renderDraggableRideView = function(ov) {
     var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();
 window.renderDraggableRideView = function(ov) {
-    var c = window.sdCDN;
+    var isLight = document.body.classList.contains('light-mode');
+    var sheetBg = isLight ? '#ffffff' : '#121a2b';
+    var sheetTxt = isLight ? '#0f172a' : '#f8fafc';
     var fleet = [
         { n: 'Tuk-Tuk', sub: '2 min', b: 150, k: 90, img: window.sd3D('Travel%20and%20places/Auto%20Rickshaw.png') },
         { n: 'Moto Bike', sub: '1 min', b: 100, k: 60, img: window.sd3D('Travel%20and%20places/Motor%20Scooter.png') },
@@ -813,54 +815,28 @@ window.renderDraggableRideView = function(ov) {
     var sel = fleet.at(0), km = 3.0;
     var iHome = window.sd3D('Travel%20and%20places/House.png'), iAct = window.sd3D('Objects/Receipt.png'), iAcc = window.sd3D('People/Bust%20in%20Silhouette.png');
 
-    ov.innerHTML = '<div style="position:fixed;inset:0;overflow:hidden;"><iframe id="sdFsMap" src="' + window.sdMapUrl(8.4981, 81.1818) + '" style="position:absolute;top:-15px;left:0;width:100%;height:calc(100% + 45px);border:0;"></iframe><div id="sdCompassCone"><div id="sdCompassDot"></div></div><button onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="position:absolute;top:14px;left:14px;z-index:10;background:#0f172a;color:#fff;border:none;padding:9px 15px;border-radius:20px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;">← Home</button><div style="position:absolute;top:14px;right:14px;z-index:10;background:rgba(15,23,42,0.88);color:#22c55e;padding:7px 12px;border-radius:18px;font-size:0.74rem;font-weight:700;">🟢 4 Partners Live</div><div id="sdDragSheet" style="position:fixed;bottom:58px;left:0;right:0;z-index:20;background:inherit;border-top-left-radius:24px;border-top-right-radius:24px;padding:8px 16px 14px;box-shadow:0 -10px 30px rgba(0,0,0,0.28);max-width:650px;margin:0 auto;transform:translate3d(0,140px,0);transition:transform 0.18s cubic-bezier(0.22,1,0.36,1);will-change:transform;"><button id="sdFloatTarget" title="Detect My Current Live Location">🎯</button><div id="sdDragHandle" style="padding:8px 0 12px;cursor:grab;touch-action:none;text-align:center;"><div style="width:48px;height:5px;background:#94a3b8;border-radius:5px;margin:0 auto;"></div></div><input id="fsFrom" class="sd-fs-inp" placeholder="🟢 Pickup Location (Tap 🎯 above)"><input id="fsTo" class="sd-fs-inp" placeholder="🔍 Where to? (Drop-off)"><div id="fsChips" style="margin-bottom:6px;"></div><div class="sd-veh-grid" id="fsGrid"></div><div style="display:flex;gap:8px;align-items:center;margin:6px 0;"><select id="fsPay" class="sd-fs-inp" style="margin:0;flex:1;"><option>💵 Cash</option><option>💳 Card</option></select><div id="fsFare" style="padding:10px 12px;border-radius:12px;background:rgba(34,197,94,0.16);border:1px solid #16a34a;font-weight:800;color:#16a34a;white-space:nowrap;"></div></div><button id="fsGo" style="width:100%;padding:12px;border-radius:14px;background:#16a34a;color:#fff;border:none;font-weight:700;font-size:1rem;cursor:pointer;"></button></div><div style="position:fixed;bottom:0;left:0;right:0;height:58px;z-index:30;background:inherit;border-top:1px solid rgba(148,163,184,0.35);display:grid;grid-template-columns:repeat(3,1fr);align-items:center;text-align:center;font-size:0.72rem;font-weight:700;"><div onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="cursor:pointer;color:#16a34a;"><img src="' + iHome + '" width="22" style="display:block;margin:0 auto 2px;">Home</div><div onclick="window.openServiceFullScreen(\'activity\')" style="cursor:pointer;"><img src="' + iAct + '" width="22" style="display:block;margin:0 auto 2px;">Activity</div><div onclick="window.openServiceFullScreen(\'account\')" style="cursor:pointer;"><img src="' + iAcc + '" width="22" style="display:block;margin:0 auto 2px;">Account</div></div></div>';
+    ov.innerHTML = '<div style="position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;"><iframe id="sdFsMap" src="' + window.sdMapUrl(8.4981, 81.1818) + '" style="position:absolute;top:-15px;left:0;width:100%;height:calc(100% + 45px);border:0;"></iframe><div id="sdCompassCone"><div id="sdCompassDot"></div></div><button onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="position:absolute;top:14px;left:14px;z-index:10;background:#0f172a;color:#fff;border:none;padding:9px 15px;border-radius:20px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;">← Home</button><div style="position:absolute;top:14px;right:14px;z-index:10;background:rgba(15,23,42,0.9);color:#22c55e;padding:7px 12px;border-radius:18px;font-size:0.74rem;font-weight:700;">🟢 4 Partners Live</div><div id="sdDragSheet" style="position:fixed;bottom:58px;left:0;right:0;z-index:20;background:' + sheetBg + ';color:' + sheetTxt + ';border-top-left-radius:24px;border-top-right-radius:24px;padding:6px 16px 14px;box-shadow:0 -10px 30px rgba(0,0,0,0.32);max-width:650px;margin:0 auto;transform:translate3d(0,140px,0);transition:transform 0.2s cubic-bezier(0.22,1,0.36,1);will-change:transform;user-select:none;-webkit-user-select:none;"><button id="sdFloatTarget" title="Detect My Current Live Location">🎯</button><div id="sdDragHandle" style="padding:12px 0 14px;cursor:grab;touch-action:none;text-align:center;"><div style="width:52px;height:5px;background:#94a3b8;border-radius:5px;margin:0 auto;"></div></div><input id="fsFrom" class="sd-fs-inp" placeholder="🟢 Pickup Location (Tap 🎯 above)"><input id="fsTo" class="sd-fs-inp" placeholder="🔍 Where to? (Drop-off)"><div id="fsChips" style="margin-bottom:6px;"></div><div class="sd-veh-grid" id="fsGrid"></div><div style="display:flex;gap:8px;align-items:center;margin:6px 0;"><select id="fsPay" class="sd-fs-inp" style="margin:0;flex:1;"><option>💵 Cash</option><option>💳 Card</option></select><div id="fsFare" style="padding:10px 12px;border-radius:12px;background:rgba(34,197,94,0.16);border:1px solid #16a34a;font-weight:800;color:#16a34a;white-space:nowrap;"></div></div><button id="fsGo" style="width:100%;padding:12px;border-radius:14px;background:#16a34a;color:#fff;border:none;font-weight:700;font-size:1rem;cursor:pointer;"></button></div><div style="position:fixed;bottom:0;left:0;right:0;height:58px;z-index:30;background:' + sheetBg + ';color:' + sheetTxt + ';border-top:1px solid rgba(148,163,184,0.35);display:grid;grid-template-columns:repeat(3,1fr);align-items:center;text-align:center;font-size:0.72rem;font-weight:700;"><div onclick="document.getElementById(\'sdFullScreenOverlay\').style.display=\'none\'" style="cursor:pointer;color:#16a34a;"><img src="' + iHome + '" width="22" style="display:block;margin:0 auto 2px;">Home</div><div onclick="window.openServiceFullScreen(\'activity\')" style="cursor:pointer;"><img src="' + iAct + '" width="22" style="display:block;margin:0 auto 2px;">Activity</div><div onclick="window.openServiceFullScreen(\'account\')" style="cursor:pointer;"><img src="' + iAcc + '" width="22" style="display:block;margin:0 auto 2px;">Account</div></div></div>';
 
-    // 1. Live Phone Compass Direction Beam (120fps GPU Rotation)
-    window.addEventListener('deviceorientation', function(ev) {
-        var cone = document.getElementById('sdCompassCone');
-        if (cone && ev.alpha !== null) cone.style.transform = 'rotate(' + (360 - ev.alpha) + 'deg)';
-    });
-
-    // 2. Smooth 3-Stage Finger Drag (0px = Full Top, 140px = Middle, 310px = Collapsed Bottom)
     var sheet = document.getElementById('sdDragSheet'), handle = document.getElementById('sdDragHandle');
-    var curY = 140, startY = 0, baseY = 140;
+    var curY = 140, startY = 0, baseY = 140, dragging = false;
     function setSheetY(y, anim) {
         curY = Math.max(0, Math.min(315, y));
         sheet.style.transition = anim ? 'transform 0.2s cubic-bezier(0.22,1,0.36,1)' : 'none';
         sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
     }
-    handle.ontouchstart = function(e) { startY = e.touches.at(0).clientY; baseY = curY; sheet.style.transition = 'none'; };
-    handle.ontouchmove = function(e) { setSheetY(baseY + (e.touches.at(0).clientY - startY), false); };
-    handle.ontouchend = function() {
-        var snap = curY < 70 ? 0 : (curY < 225 ? 140 : 315);
-        setSheetY(snap, true);
-    };
-    handle.onmousedown = function(e) {
-        startY = e.clientY; baseY = curY;
-        function mm(ev) { setSheetY(baseY + (ev.clientY - startY), false); }
-        function mu() { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); setSheetY(curY < 70 ? 0 : (curY < 225 ? 140 : 315), true); }
+    handle.addEventListener('touchstart', function(e) { e.preventDefault(); dragging = true; startY = e.touches.at(0).clientY; baseY = curY; }, { passive: false });
+    handle.addEventListener('touchmove', function(e) { if (!dragging) return; e.preventDefault(); setSheetY(baseY + (e.touches.at(0).clientY - startY), false); }, { passive: false });
+    handle.addEventListener('touchend', function() { if (!dragging) return; dragging = false; setSheetY(curY < 70 ? 0 : (curY < 225 ? 140 : 315), true); });
+    handle.addEventListener('mousedown', function(e) {
+        e.preventDefault(); dragging = true; startY = e.clientY; baseY = curY;
+        function mm(ev) { if (dragging) { ev.preventDefault(); setSheetY(baseY + (ev.clientY - startY), false); } }
+        function mu() { dragging = false; window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); setSheetY(curY < 70 ? 0 : (curY < 225 ? 140 : 315), true); }
         window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
-    };
+    });
 
-    document.getElementById('sdFloatTarget').onclick = function() {
-        this.textContent = '⏳';
-        navigator.geolocation.getCurrentPosition(function(p) {
-            document.getElementById('fsFrom').value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5);
-            document.getElementById('sdFsMap').src = window.sdMapUrl(p.coords.latitude, p.coords.longitude);
-            document.getElementById('sdFloatTarget').textContent = '🎯';
-        });
-    };
-    [['Kinniya Hospital', 2.5], ['Kinniya Bridge', 3.8], ['Trincomalee Town', 18.5]].forEach(function(q) {
-        var ch = document.createElement('span'); ch.textContent = '📍 ' + q.at(0); ch.style.cssText = 'display:inline-block;background:#ffedd5;color:#ea580c;padding:4px 10px;border-radius:12px;font-size:0.74rem;font-weight:700;margin:0 5px 4px 0;cursor:pointer;';
-        ch.onclick = function() { document.getElementById('fsTo').value = q.at(0); km = q.at(1); up(); setSheetY(0, true); };
-        document.getElementById('fsChips').appendChild(ch);
-    });
-    fleet.forEach(function(v, i) {
-        var card = document.createElement('div'); card.className = 'sd-veh-card' + (i === 0 ? ' active' : '');
-        card.innerHTML = '<img src="' + v.img + '" width="34"><div><strong style="display:block;">' + v.n + '</strong><span style="color:#16a34a;font-size:0.72rem;font-weight:700;">' + v.sub + '</span></div>';
-        card.onclick = function() { document.querySelectorAll('.sd-veh-card').forEach(function(z) { z.classList.remove('active'); }); card.classList.add('active'); sel = v; up(); };
-        document.getElementById('fsGrid').appendChild(card);
-    });
+    document.getElementById('sdFloatTarget').onclick = function() { this.textContent = '⏳'; navigator.geolocation.getCurrentPosition(function(p) { document.getElementById('fsFrom').value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5); document.getElementById('sdFsMap').src = window.sdMapUrl(p.coords.latitude, p.coords.longitude); document.getElementById('sdFloatTarget').textContent = '🎯'; }); };
+    [['Kinniya Hospital', 2.5], ['Kinniya Bridge', 3.8], ['Trincomalee Town', 18.5]].forEach(function(q) { var ch = document.createElement('span'); ch.textContent = '📍 ' + q.at(0); ch.style.cssText = 'display:inline-block;background:#ffedd5;color:#ea580c;padding:4px 10px;border-radius:12px;font-size:0.74rem;font-weight:700;margin:0 5px 4px 0;cursor:pointer;'; ch.onclick = function() { document.getElementById('fsTo').value = q.at(0); km = q.at(1); up(); setSheetY(0, true); }; document.getElementById('fsChips').appendChild(ch); });
+    fleet.forEach(function(v, i) { var card = document.createElement('div'); card.className = 'sd-veh-card' + (i === 0 ? ' active' : ''); card.innerHTML = '<img src="' + v.img + '" width="34"><div><strong style="display:block;">' + v.n + '</strong><span style="color:#16a34a;font-size:0.72rem;font-weight:700;">' + v.sub + '</span></div>'; card.onclick = function() { document.querySelectorAll('.sd-veh-card').forEach(function(z) { z.classList.remove('active'); }); card.classList.add('active'); sel = v; up(); }; document.getElementById('fsGrid').appendChild(card); });
     function up() { var tot = Math.round(sel.b + km * sel.k); document.getElementById('fsFare').textContent = km + ' km • LKR ' + tot; document.getElementById('fsGo').textContent = 'Request ' + sel.n + ' (LKR ' + tot + ')'; }
     document.getElementById('fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + sel.n + ' | ' + document.getElementById('fsFrom').value + ' -> ' + document.getElementById('fsTo').value); };
     up();
