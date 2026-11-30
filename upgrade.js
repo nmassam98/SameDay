@@ -951,3 +951,55 @@ setInterval(function() {
         }
     }, 200);
 })();
+(function highestFps3StageSheetAnywhereDrag() {
+    setInterval(function() {
+        var sh = document.getElementById('sdSolidSheet') || document.getElementById('sdClean3StageSheet') || document.getElementById('sdRideSheetClean') || document.getElementById('sdDragSheet');
+        if (!sh || sh.dataset.maxFpsDone) return;
+        sh.dataset.maxFpsDone = '1';
+
+        var isL = document.body.classList.contains('light-mode');
+        sh.style.backgroundColor = isL ? '#ffffff' : '#121a2b';
+        sh.style.color = isL ? '#0f172a' : '#f8fafc';
+        sh.style.touchAction = 'none';
+        sh.style.willChange = 'transform';
+
+        var fullH = sh.offsetHeight || 420;
+        var pTop = 0;                          // Stage 3: All options visible
+        var pMid = Math.round(fullH * 0.34);   // Stage 2: 2 inputs + 4 vehicle cards visible
+        var pBot = Math.max(220, fullH - 148); // Stage 1: ONLY Pickup & Drop-off 2 inputs visible
+
+        var curY = pMid, targetY = pMid, startY = 0, baseY = pMid, active = false, moved = false;
+
+        (function gpuLoop() {
+            if (!document.body.contains(sh)) return;
+            curY += (targetY - curY) * (active ? 0.92 : 0.28);
+            sh.style.transition = 'none';
+            sh.style.transform = 'translate3d(0,' + curY.toFixed(2) + 'px,0)';
+            requestAnimationFrame(gpuLoop);
+        })();
+
+        function begin(y, t) {
+            if (t.tagName === 'INPUT' || t.tagName === 'SELECT') return;
+            active = true; moved = false; startY = y; baseY = curY;
+        }
+        function drag(y, e) {
+            if (!active) return;
+            var dy = y - startY;
+            if (Math.abs(dy) > 4) moved = true;
+            if (moved) {
+                if (e && e.cancelable) e.preventDefault();
+                targetY = Math.max(pTop, Math.min(pBot, baseY + dy));
+            }
+        }
+        function release() {
+            if (!active) return; active = false;
+            if (!moved) return;
+            targetY = targetY < (pTop + pMid) / 2 ? pTop : (targetY < (pMid + pBot) / 2 ? pMid : pBot);
+        }
+
+        sh.addEventListener('touchstart', function(e) { begin(e.touches.at(0).clientY, e.target); }, { passive: true });
+        sh.addEventListener('touchmove', function(e) { drag(e.touches.at(0).clientY, e); }, { passive: false });
+        sh.addEventListener('touchend', release);
+        sh.addEventListener('mousedown', function(e) { begin(e.clientY, e.target); function mm(ev) { drag(ev.clientY, ev); } function mu() { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); release(); } window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
+    }, 200);
+})();
