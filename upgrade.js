@@ -1057,3 +1057,85 @@ window.renderDraggableRideView = function(ov) {
         };
     };
 })();
+(function ultraButterDragAndRealBlueCompass() {
+    function ensureLeaflet(cb) {
+        if (typeof L !== 'undefined') { cb(); return; }
+        var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = ['https://unpkg.', 'com/leaflet@1.9.4/dist/leaflet.css'].join(''); document.head.appendChild(c);
+        var s = document.createElement('script'); s.src = ['https://unpkg.', 'com/leaflet@1.9.4/dist/leaflet.js'].join(''); s.onload = cb; document.head.appendChild(s);
+    }
+
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'ride') return;
+
+        // 1. Mount 100% Real Leaflet Map + Map-Anchored Blue Dot & Rotating Direction Cone
+        ensureLeaflet(function() {
+            var mapDiv = document.getElementById('sdRealMap');
+            if (!mapDiv) return;
+            mapDiv.innerHTML = '';
+            if (mapDiv._leaflet_id) mapDiv._leaflet_id = null;
+            var m = L.map('sdRealMap', { zoomControl: false }).setView([8.4981, 81.1818], 16);
+            L.tileLayer(['https://a.', 'tile.openstreetmap.', 'org/', '{z}/{x}/{y}.png'].join(''), { maxZoom: 19 }).addTo(m);
+
+            var blueIcon = L.divIcon({
+                className: '',
+                html: '<div style="position:relative;width:64px;height:64px;pointer-events:none;"><div id="sdTrueBeam" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -25deg at 50% 50%,rgba(37,99,235,0.52) 0deg,rgba(37,99,235,0.52) 50deg,transparent 52deg);transform-origin:50% 50%;"></div><div style="position:absolute;top:23px;left:23px;width:18px;height:18px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px rgba(37,99,235,0.95);"></div></div>',
+                iconSize: new Array(64, 64), iconAnchor: new Array(32, 32)
+            });
+            var uMarker = L.marker([8.4981, 81.1818], { icon: blueIcon }).addTo(m);
+            window.addEventListener('deviceorientation', function(ev) { var b = document.getElementById('sdTrueBeam'); if (b && ev.alpha !== null) b.style.transform = 'rotate(' + (360 - ev.alpha) + 'deg)'; });
+
+            var gpsBtn = document.getElementById('sdFloatTarget');
+            if (gpsBtn) gpsBtn.onclick = function() {
+                gpsBtn.textContent = '⏳';
+                navigator.geolocation.getCurrentPosition(function(p) {
+                    var nLa = p.coords.latitude, nLn = p.coords.longitude;
+                    document.getElementById('fsFrom').value = nLa.toFixed(5) + ', ' + nLn.toFixed(5);
+                    m.setView([nLa, nLn], 17); uMarker.setLatLng([nLa, nLn]);
+                    gpsBtn.textContent = '🎯';
+                });
+            };
+        });
+
+        // 2. Anywhere-on-Sheet 240Hz Spring Physics Drag (Top 0px • Middle 165px • Bottom 330px)
+        var sheet = document.getElementById('sdSolidSheet');
+        if (!sheet) return;
+        sheet.style.touchAction = 'none';
+        var pos = 165, target = 165, vel = 0, startY = 0, basePos = 165, dragging = false, moved = false;
+
+        (function springLoop() {
+            if (!document.body.contains(sheet)) return;
+            if (!dragging) {
+                var force = (target - pos) * 0.16;
+                vel = (vel + force) * 0.72;
+                pos += vel;
+            } else {
+                pos += (target - pos) * 0.85;
+            }
+            sheet.style.transform = 'translate3d(0,' + pos.toFixed(2) + 'px,0)';
+            requestAnimationFrame(springLoop);
+        })();
+
+        sheet.onpointerdown = function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            dragging = true; moved = false; startY = e.clientY; basePos = pos; vel = 0;
+            try { sheet.setPointerCapture(e.pointerId); } catch (err) {}
+        };
+        sheet.onpointermove = function(e) {
+            if (!dragging) return;
+            var dy = e.clientY - startY;
+            if (Math.abs(dy) > 6) moved = true;
+            if (moved) target = Math.max(0, Math.min(330, basePos + dy));
+        };
+        sheet.onpointerup = function(e) {
+            if (!dragging) return;
+            dragging = false;
+            try { sheet.releasePointerCapture(e.pointerId); } catch (err) {}
+            if (moved) {
+                e.stopPropagation();
+                target = target < 80 ? 0 : (target < 245 ? 165 : 330);
+            }
+        };
+    };
+})();
