@@ -1003,3 +1003,52 @@ setInterval(function() {
         sh.addEventListener('mousedown', function(e) { begin(e.clientY, e.target); function mm(ev) { drag(ev.clientY, ev); } function mu() { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); release(); } window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
     }, 200);
 })();
+(function androidAppWebViewCaptureDragFix() {
+    var active = false, startY = 0, baseY = 140, curY = 140, targetY = 140, moved = false;
+
+    function getSheet() {
+        return document.getElementById('sdSolidSheet') || document.getElementById('sdClean3StageSheet') || document.getElementById('sdRideSheetClean') || document.getElementById('sdDragSheet');
+    }
+
+    (function appGpuLoop() {
+        var sh = getSheet();
+        if (sh && sh.dataset.appCapDone) {
+            curY += (targetY - curY) * (active ? 0.95 : 0.3);
+            sh.style.transition = 'none';
+            sh.style.transform = 'translate3d(0,' + curY.toFixed(1) + 'px,0)';
+        }
+        requestAnimationFrame(appGpuLoop);
+    })();
+
+    document.addEventListener('touchstart', function(e) {
+        var sh = getSheet();
+        if (!sh || !sh.contains(e.target)) return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        sh.dataset.appCapDone = '1';
+        active = true; moved = false;
+        startY = e.touches.at(0).clientY;
+        baseY = curY;
+    }, { capture: true, passive: true });
+
+    document.addEventListener('touchmove', function(e) {
+        if (!active) return;
+        var dy = e.touches.at(0).clientY - startY;
+        if (Math.abs(dy) > 3) moved = true;
+        if (moved) {
+            if (e.cancelable) e.preventDefault();
+            e.stopPropagation();
+            var sh = getSheet(), fullH = sh ? (sh.offsetHeight || 420) : 420;
+            var pBot = Math.max(220, fullH - 148);
+            targetY = Math.max(0, Math.min(pBot, baseY + dy));
+        }
+    }, { capture: true, passive: false });
+
+    document.addEventListener('touchend', function() {
+        if (!active) return;
+        active = false;
+        if (!moved) return;
+        var sh = getSheet(), fullH = sh ? (sh.offsetHeight || 420) : 420;
+        var pMid = Math.round(fullH * 0.34), pBot = Math.max(220, fullH - 148);
+        targetY = targetY < pMid / 2 ? 0 : (targetY < (pMid + pBot) / 2 ? pMid : pBot);
+    }, { capture: true });
+})();
