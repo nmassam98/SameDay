@@ -856,3 +856,31 @@ window.renderDraggableRideView = function(ov) {
     document.getElementById('fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + sel.n + ' | ' + document.getElementById('fsFrom').value + ' -> ' + document.getElementById('fsTo').value); };
     up();
 };
+// 120fps Universal Mobile Touch & Pointer Drag Engine for Ride Bottom Sheet
+setInterval(function() {
+    var sheet = document.getElementById('sdDragSheet');
+    var handle = document.getElementById('sdDragHandle');
+    if (!sheet || !handle || sheet.dataset.touchFixed) return;
+    sheet.dataset.touchFixed = '1';
+    handle.style.padding = '16px 0 18px';
+    handle.style.touchAction = 'none';
+
+    var curY = 140, startY = 0, baseY = 140, active = false;
+    function moveSheet(y, smooth) {
+        curY = Math.max(0, Math.min(315, y));
+        sheet.style.transition = smooth ? 'transform 0.2s cubic-bezier(0.22,1,0.36,1)' : 'none';
+        sheet.style.transform = 'translate3d(0,' + curY + 'px,0)';
+    }
+    handle.onpointerdown = function(e) {
+        active = true; startY = e.clientY; baseY = curY;
+        handle.setPointerCapture(e.pointerId);
+    };
+    handle.onpointermove = function(e) {
+        if (active) moveSheet(baseY + (e.clientY - startY), false);
+    };
+    handle.onpointerup = function(e) {
+        if (!active) return; active = false;
+        try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+        moveSheet(curY < 70 ? 0 : (curY < 225 ? 140 : 315), true);
+    };
+}, 300);
