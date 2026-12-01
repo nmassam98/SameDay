@@ -1905,3 +1905,52 @@ setInterval(function() {
         });
     }, 150);
 })();
+(function samedayFoundationZoomDragAndRestaurants() {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+
+    // 1. Lock Zoom & Single-Row Compact Navbar (Fixes Home & SameDay Ride zoom-in completely!)
+    var st = document.createElement('style');
+    st.textContent = 'html,body{zoom:1!important;width:100%!important;max-width:100vw!important;overflow-x:hidden!important}.nav-item{padding:4px 8px!important;font-size:0.74rem!important;white-space:nowrap!important}#sdFullScreenOverlay{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;overflow:hidden!important;z-index:99999!important}';
+    document.head.appendChild(st);
+
+    // 2. Restore Kinniya Restaurants inside SameDay Eats
+    var origOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (origOpen) origOpen(tab);
+        window.scrollTo(0, 0);
+        if (tab === 'food') {
+            var ov = document.getElementById('sdFullScreenOverlay');
+            var inp = ov && ov.querySelector('#fsG1');
+            if (inp && !ov.querySelector('#sdRestSel')) {
+                var sel = document.createElement('select');
+                sel.id = 'sdRestSel';
+                sel.className = 'sd-fs-inp';
+                sel.innerHTML = '<option>🍽️ Thavakkal Hotel (Kinniya)</option><option>🍗 KBC Fried Chicken</option><option>🍛 Mansoorah Restaurant</option><option>🥘 Al Salam Hotel</option><option>🍲 Al Matham Biriyani</option><option>🍛 Ceylon Darbar</option>';
+                inp.parentNode.insertBefore(sel, inp);
+                inp.placeholder = 'Order Items (e.g. 2 Chicken Biriyani, 1 Kottu)';
+                var btn = ov.querySelector('button[onclick*="sdGoWA"]');
+                if (btn) btn.onclick = function() { window.sdGoWA('SameDay Eats: ' + sel.value + ' | Items: ' + inp.value + ' | Address: ' + ov.querySelector('#fsG2').value); };
+            }
+        }
+    };
+
+    // 3. Guaranteed Mobile App & PC 3-Stage Touch Drag for Ride Sheet
+    setInterval(function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (!ov || ov.style.display !== 'block') return;
+        var sh = ov.querySelector('#sdZeroLagSheet, #sdFreshAndroidSheet, #sdSolidSheet, #sdRideSheet');
+        if (!sh || sh.dataset.v20TouchFixed) return;
+        sh.dataset.v20TouchFixed = '1';
+        sh.style.touchAction = 'none';
+
+        var h = sh.offsetHeight || 420, pTop = 0, pMid = Math.round(h * 0.35), pBot = Math.max(225, h - 145);
+        var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
+        function snap(y, anim) { curY = Math.max(pTop, Math.min(pBot, y)); sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none'; sh.style.transform = 'translate3d(0,' + curY + 'px,0)'; }
+        snap(pMid, false);
+
+        sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
+        sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
+        sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+    }, 150);
+})();
