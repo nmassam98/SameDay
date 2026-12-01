@@ -1954,3 +1954,63 @@ setInterval(function() {
         sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
     }, 150);
 })();
+(function samedayFixScrollSingleHomeAndVaangaEats() {
+    // 1. Lock viewport strictly to screen size (Zero vertical/horizontal overflow) & remove duplicate Home buttons
+    var lockCss = document.createElement('style');
+    lockCss.textContent = 'html,body{margin:0!important;padding:0!important;width:100%!important;max-width:100vw!important;overflow-x:hidden!important}#sdFullScreenOverlay{position:fixed!important;top:0!important;left:0!important;width:100%!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;z-index:99999!important}#sdFullScreenOverlay button[onclick*="sdFullScreenOverlay"],#sdRideHomeBtn,#sdFixedHomeBtn,#sdTopLeftHomeBtn,#sdGuaranteedBackBtn{display:none!important}#sdSingleMasterHome{position:fixed!important;top:14px!important;left:14px!important;z-index:2147483647!important;background:#0f172a!important;color:#fff!important;border:2px solid #fff!important;padding:8px 15px!important;border-radius:20px!important;font-weight:800!important;font-size:0.84rem!important;box-shadow:0 4px 12px rgba(0,0,0,0.35)!important;cursor:pointer!important}';
+    document.head.appendChild(lockCss);
+
+    var mBtn = document.createElement('button');
+    mBtn.id = 'sdSingleMasterHome';
+    mBtn.textContent = '← Home';
+    mBtn.onclick = function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (ov) ov.style.display = 'none';
+        mBtn.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+    document.body.appendChild(mBtn);
+
+    setInterval(function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        var isOpen = ov && ov.style.display === 'block';
+        mBtn.style.display = isOpen ? 'block' : 'none';
+        document.body.style.overflow = isOpen ? 'hidden' : '';
+    }, 120);
+
+    // 2. Full Vaanga/UberEats Style Menu + Live Quantity Cart for SameDay Eats
+    var prevOpen = window.openServiceFullScreen;
+    window.openServiceFullScreen = function(tab) {
+        if (prevOpen) prevOpen(tab);
+        if (tab !== 'food') return;
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (!ov) return;
+        var isDark = !document.body.classList.contains('light-mode');
+        var bg = isDark ? '#0f172a' : '#f8fafc', card = isDark ? '#1e293b' : '#ffffff', txt = isDark ? '#f8fafc' : '#0f172a';
+        var menu = [
+            { r: 'Thavakkal Hotel', n: 'Special Chicken Biriyani', p: 850, e: '🍛' },
+            { r: 'KBC Fried Chicken', n: 'Crispy Fried Chicken (4 Pcs)', p: 1200, e: '🍗' },
+            { r: 'Mansoorah Restaurant', n: 'Beef Cheese Kottu', p: 950, e: '🥘' },
+            { r: 'Al Salam Hotel', n: 'Chicken Nasigoreng + Bullseye', p: 900, e: '🍳' },
+            { r: 'Al Matham Biriyani', n: 'Mutton Dum Biriyani', p: 1350, e: '🍲' },
+            { r: 'Ceylon Darbar', n: 'Chicken Shawarma Roll', p: 550, e: '🌯' }
+        ];
+        var cart = {};
+        ov.innerHTML = '<div style="position:fixed;inset:0;background:' + bg + ';color:' + txt + ';overflow-y:auto;padding:62px 16px 90px;"><div style="max-width:620px;margin:0 auto;"><h2 style="font-size:1.3rem;margin-bottom:4px;">🍔 SameDay Eats • Kinniya</h2><p style="font-size:0.82rem;opacity:0.75;margin-bottom:12px;">Hot meals delivered to your doorstep • Cash on Delivery</p><div id="sdEatsList"></div><input id="sdEatsAddr" class="sd-fs-inp" style="margin-top:12px;" placeholder="📍 Enter Delivery Address & Phone Number"><button id="sdEatsCheckout" style="width:100%;padding:13px;border-radius:14px;background:#16a34a;color:#fff;border:none;font-weight:800;font-size:0.95rem;cursor:pointer;">Select items to order</button></div></div>';
+
+        function redrawEats() {
+            var listEl = document.getElementById('sdEatsList'), total = 0, itemsTxt = [];
+            listEl.innerHTML = menu.map(function(m, idx) {
+                var q = cart[idx] || 0;
+                total += q * m.p;
+                if (q > 0) itemsTxt.push(m.n + ' x' + q);
+                return '<div style="background:' + card + ';border:1px solid rgba(148,163,184,0.25);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:0.72rem;color:#ea580c;font-weight:700;">' + m.r + '</div><strong>' + m.e + ' ' + m.n + '</strong><div style="color:#16a34a;font-weight:800;font-size:0.85rem;">LKR ' + m.p + '</div></div><div style="display:flex;align-items:center;gap:8px;"><button onclick="window._sdQty(' + idx + ',-1)" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:transparent;color:inherit;font-weight:800;cursor:pointer;">-</button><strong>' + q + '</strong><button onclick="window._sdQty(' + idx + ',1)" style="width:30px;height:30px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">+</button></div></div>';
+            }).join('');
+            var btn = document.getElementById('sdEatsCheckout');
+            btn.textContent = total > 0 ? 'Order Now • LKR ' + total + ' (COD)' : 'Select items to order';
+            btn.onclick = function() { if (total > 0) window.sdGoWA('SameDay Eats Order: ' + itemsTxt.join(', ') + ' | Total: LKR ' + total + ' | Address: ' + document.getElementById('sdEatsAddr').value); };
+        }
+        window._sdQty = function(i, d) { cart[i] = Math.max(0, (cart[i] || 0) + d); redrawEats(); };
+        redrawEats();
+    };
+})();
