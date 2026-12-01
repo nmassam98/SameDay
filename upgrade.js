@@ -1150,3 +1150,36 @@ setInterval(function() {
         });
     }, 250);
 })();
+(function butterSmooth120HzAppAndPCMouse() {
+    setInterval(function() {
+        var sh = document.getElementById('sdFreshAndroidSheet');
+        if (!sh || sh.dataset.mouseAndRafAdded) return;
+        sh.dataset.mouseAndRafAdded = '1';
+        sh.style.willChange = 'transform';
+
+        var fullH = sh.offsetHeight || 420;
+        var pTop = 0, pMid = Math.round(fullH * 0.34), pBot = Math.max(220, fullH - 148);
+        var curY = pMid, targetY = pMid, startY = 0, baseY = pMid, active = false, moved = false;
+
+        // 1. Hardware-Accelerated 120Hz / 240Hz GPU Frame Loop (Zero Lag!)
+        (function frameLoop() {
+            if (!document.body.contains(sh)) return;
+            curY += (targetY - curY) * (active ? 0.96 : 0.32);
+            sh.style.transition = 'none';
+            sh.style.transform = 'translate3d(0,' + curY.toFixed(2) + 'px,0)';
+            requestAnimationFrame(frameLoop);
+        })();
+
+        function down(y, t) { if (t.tagName === 'INPUT' || t.tagName === 'SELECT') return; active = true; moved = false; startY = y; baseY = curY; }
+        function move(y, e) { if (!active) return; var dy = y - startY; if (Math.abs(dy) > 3) moved = true; if (moved) { if (e && e.cancelable) e.preventDefault(); targetY = Math.max(pTop, Math.min(pBot, baseY + dy)); } }
+        function up() { if (!active) return; active = false; if (moved) targetY = targetY < (pTop + pMid) / 2 ? pTop : (targetY < (pMid + pBot) / 2 ? pMid : pBot); }
+
+        // 2. Smooth Touch + PC Mouse Support
+        sh.addEventListener('touchstart', function(e) { down(e.touches.at(0).clientY, e.target); }, { passive: true });
+        sh.addEventListener('touchmove', function(e) { move(e.touches.at(0).clientY, e); }, { passive: false });
+        sh.addEventListener('touchend', up);
+        sh.addEventListener('mousedown', function(e) { down(e.clientY, e.target); });
+        window.addEventListener('mousemove', function(e) { move(e.clientY, e); });
+        window.addEventListener('mouseup', up);
+    }, 200);
+})();
