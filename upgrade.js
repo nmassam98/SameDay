@@ -1856,62 +1856,47 @@ setInterval(function() {
         document.body.style.overflow = open ? 'hidden' : '';
     }, 150);
 })();
-(function samedayFinalCleanPartnerAndAllServicesFix() {
-    var brokenBadge = document.getElementById('sdPt3DIcon');
-    if (brokenBadge) brokenBadge.remove();
-
-    var optLabels = {
-        en: ['🛺 Tuk-Tuk / Auto Driver', '🏍️ Delivery Rider', '🚗 Car / Van Driver', '🚚 Mini Lorry Owner', '🍔 Restaurant / Shop Partner'],
-        ta: ['🛺 ஆட்டோ டிரைவர்', '🏍️ டெலிவரி ரைடர்', '🚗 கார் / வேன் டிரைவர்', '🚚 மினி லாரி உரிமையாளர்', '🍔 உணவகம் / கடை பார்ட்னர்'],
-        si: ['🛺 ත්‍රිරෝද රථ රියදුරු', '🏍️ බෙදාහැරීමේ රියදුරු', '🚗 කාර් / වෑන් රියදුරු', '🚚 මිනි ලොරි හිමිකරු', '🍔 අවන්හල් / වෙළඳසැල් හවුල්කරු']
-    };
-    var aiWelcome = {
-        en: 'Welcome to SameDay AI! Ask about rides, parcels, food, or rentals across Sri Lanka.',
-        ta: 'SameDay AI-க்கு நல்வரவு! இலங்கை முழுவதும் சவாரி, பார்சல், உணவு அல்லது வாடகை கார் பற்றி எதையும் கேளுங்கள்.',
-        si: 'SameDay AI වෙත සාදරයෙන් පිළිගනිමු! දිවයින පුරා ගමන්, පාර්සල්, ආහාර හෝ වාහන කුලියට ගැනීම ගැන අසන්න.'
-    };
-    var srvIds = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
-
-    // Global click listener for ANY of the 6 cards in All Services (English, Tamil, Sinhala)
-    document.addEventListener('click', function(e) {
-        var box = document.querySelector('.app-box');
-        if (!box || !box.contains(e.target)) return;
-        var activeNav = document.querySelector('.nav-item.active');
-        if (!activeNav || activeNav.id !== 'nav-services') return;
-
-        var card = e.target.closest('.info-card, div[style*="border"]');
-        if (!card || !card.parentElement) return;
-        var siblings = Array.prototype.slice.call(card.parentElement.children);
-        var idx = siblings.indexOf(card);
-        if (idx >= 0 && idx < 6 && typeof window.openServiceFullScreen === 'function') {
-            e.preventDefault();
-            e.stopPropagation();
-            window.openServiceFullScreen(srvIds.slice(idx, idx + 1).join(''));
-        }
-    }, true);
+(function samedayFixAllServicesIconsAnd3LangClicks() {
+    var c = 'https://jsdelivr.net';
+    var icons = [
+        c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png',
+        c + 'Package/3D/package_3d.png',
+        c + 'Delivery%20truck/3D/delivery_truck_3d.png',
+        c + 'Hamburger/3D/hamburger_3d.png',
+        c + 'Automobile/3D/automobile_3d.png',
+        c + 'Airplane/3D/airplane_3d.png'
+    ];
+    var pages = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
 
     setInterval(function() {
-        var bad = document.getElementById('sdPt3DIcon');
-        if (bad) bad.remove();
+        var box = document.querySelector('.app-box');
+        if (!box) return;
+        var grid = box.querySelector('div[style*="grid"]');
+        if (!grid || grid.children.length < 6) return;
 
-        var lang = window.SD_LANG || 'en';
-        var ptSelect = document.getElementById('ptT');
-        if (ptSelect && ptSelect.options.length >= 5) {
-            var arr = lang === 'ta' ? optLabels.ta : (lang === 'si' ? optLabels.si : optLabels.en);
-            for (var i = 0; i < 5; i++) {
-                var opt = ptSelect.options.item(i);
-                var txt = arr.slice(i, i + 1).join('');
-                if (opt && opt.textContent !== txt) opt.textContent = txt;
-            }
+        for (var i = 0; i < 6; i++) {
+            (function(card, imgUrl, pageId) {
+                if (!card) return;
+                // 1. Always show 3D Icon in Tamil, Sinhala & English (by card index, never by English text!)
+                if (!card.querySelector('img')) {
+                    var im = document.createElement('img');
+                    im.src = imgUrl;
+                    im.style.cssText = 'width:56px;height:56px;object-fit:contain;margin-bottom:8px;display:block;';
+                    card.prepend(im);
+                }
+                // 2. Bind direct click for English, Tamil & Sinhala!
+                if (!card.dataset.sdBound3Lang) {
+                    card.dataset.sdBound3Lang = '1';
+                    card.style.cursor = 'pointer';
+                    card.onclick = function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (typeof window.openServiceFullScreen === 'function') {
+                            window.openServiceFullScreen(pageId);
+                        }
+                    };
+                }
+            })(grid.children.item(i), icons.slice(i, i + 1).join(''), pages.slice(i, i + 1).join(''));
         }
-
-        var aiBox = document.getElementById('aiOut');
-        if (aiBox && aiBox.dataset.sdLang !== lang) {
-            aiBox.dataset.sdLang = lang;
-            aiBox.textContent = aiWelcome[lang] || aiWelcome.en;
-            if (aiBox.previousElementSibling && aiBox.previousElementSibling.tagName === 'P') {
-                aiBox.previousElementSibling.style.display = 'none';
-            }
-        }
-    }, 200);
+    }, 150);
 })();
