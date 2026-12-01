@@ -2048,3 +2048,71 @@ setInterval(function() {
         window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (moved) setSheet(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
     }, 300);
 })();
+(function samedayCleanResetAndTrue3D() {
+    var maxId = window.setInterval(function() {}, 9999);
+    for (var i = 1; i <= maxId; i++) { window.clearInterval(i); }
+
+    document.querySelectorAll('.sd-true-3d-svg').forEach(function(el) { el.remove(); });
+    var st = document.createElement('style');
+    st.textContent = '.app-box { opacity: 1 !important; visibility: visible !important; display: block !important; }';
+    document.head.appendChild(st);
+
+    var c = 'https://jsdelivr.net';
+    var real3D = {
+        ride: c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png',
+        car: c + 'Automobile/3D/automobile_3d.png',
+        bike: c + 'Motor%20scooter/3D/motor_scooter_3d.png',
+        food: c + 'Hamburger/3D/hamburger_3d.png',
+        parcel: c + 'Package/3D/package_3d.png',
+        truck: c + 'Delivery%20truck/3D/delivery_truck_3d.png',
+        cal: c + 'Calendar/3D/calendar_3d.png',
+        watch: c + 'Watch/3D/watch_3d.png',
+        earbuds: c + 'Headphone/3D/headphone_3d.png',
+        dress: c + 'Dress/3D/dress_3d.png',
+        shoe: c + 'Running%20shoe/3D/running_shoe_3d.png',
+        ups: c + 'Battery/3D/battery_3d.png',
+        gift: c + 'Wrapped%20gift/3D/wrapped_gift_3d.png'
+    };
+
+    function get3D(txt) {
+        if (txt.indexOf('Smart Watch') !== -1) return real3D.watch;
+        if (txt.indexOf('Earbuds') !== -1) return real3D.earbuds;
+        if (txt.indexOf('Abaya') !== -1 || txt.indexOf('Saree') !== -1) return real3D.dress;
+        if (txt.indexOf('Sneakers') !== -1) return real3D.shoe;
+        if (txt.indexOf('UPS') !== -1) return real3D.ups;
+        if (txt.indexOf('Gift') !== -1) return real3D.gift;
+        if (txt.indexOf('Food') !== -1 || txt.indexOf('Eats') !== -1) return real3D.food;
+        if (txt.indexOf('Parcel') !== -1) return real3D.parcel;
+        if (txt.indexOf('Lorry') !== -1 || txt.indexOf('Truck') !== -1) return real3D.truck;
+        if (txt.indexOf('Self-Drive') !== -1 || txt.indexOf('Rental') !== -1) return real3D.car;
+        if (txt.indexOf('Ahead') !== -1) return real3D.cal;
+        return real3D.ride;
+    }
+
+    setInterval(function() {
+        document.querySelectorAll('div, span, button, p').forEach(function(el) {
+            if (el.children.length === 0 && el.textContent.indexOf('Daraz') !== -1) {
+                el.textContent = el.textContent.replace('(Daraz Deals)', '').replace('(DARAZ ALTERNATIVE)', '• ISLAND-WIDE COD').trim();
+            }
+            if (el.children.length === 0 && el.textContent.indexOf('DARAZ') !== -1) {
+                el.textContent = el.textContent.replace('(DARAZ ALTERNATIVE)', '• ISLAND-WIDE COD').trim();
+            }
+        });
+
+        var box = document.querySelector('.app-box');
+        var activeNav = document.querySelector('.nav-item.active');
+        var isHome = !activeNav || activeNav.id === 'nav-home';
+        if (box && isHome && box.innerHTML.indexOf('Choose your service') === -1) {
+            box.innerHTML = '<div style="background:rgba(59,130,246,0.12);border-radius:12px;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;font-size:0.78rem;"><span>🏷️ <strong>20% off</strong> 1st Same-Day Ride!</span><span style="color:#2563eb;font-weight:700;">Kinniya Launch</span></div><h3 style="margin-bottom:10px;font-size:1.1rem;">Choose your service.</h3><div class="sd-top-2"><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'ride\')"><img src="' + real3D.ride + '"><strong>Same-Day Rides</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">2 min away • Live GPS</span></div><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'food\')"><img src="' + real3D.food + '"><strong>Order Foods</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">To your doorstep</span></div></div><div class="sd-bot-3"><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'courier\')"><img src="' + real3D.parcel + '"><strong>Send Parcels</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">Same-Day Courier</span></div><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'rental\')"><img src="' + real3D.car + '"><strong>Self-Drive</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">Rentals</span></div><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'ahead\')"><img src="' + real3D.cal + '"><strong>Book Ahead</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">Airport & Events</span></div></div><div onclick="window.openServiceFullScreen(\'truck\')" class="sd-adv-card" style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;"><img src="' + real3D.truck + '" style="width:42px;height:42px;margin:0;"><div><strong>Mini Lorry & Heavy Cargo</strong><span style="display:block;font-size:0.7rem;color:#16a34a;font-weight:700;">Island-wide goods transport</span></div></div>';
+        }
+
+        document.querySelectorAll('.info-card, .prod-card').forEach(function(card) {
+            if (card.dataset.true3dSet) return;
+            card.dataset.true3dSet = '1';
+            var im = document.createElement('img');
+            im.src = get3D(card.textContent);
+            im.style.cssText = 'width:56px;height:56px;object-fit:contain;margin-bottom:8px;display:block;';
+            card.prepend(im);
+        });
+    }, 250);
+})();
