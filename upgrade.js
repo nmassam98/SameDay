@@ -1816,3 +1816,87 @@ setInterval(function() {
         }
     }, 250);
 })();
+(function samedayZeroMsBase64IconsPart1() {
+    // Convert clean SVG into 0ms Android-WebView-Safe Base64 4K 3D Data URI
+    function to3D(inner) {
+        var svg = '<svg xmlns="http://w3.org" viewBox="0 0 80 64"><ellipse cx="40" cy="56" rx="28" ry="5" fill="rgba(0,0,0,0.22)"/>' + inner + '</svg>';
+        return 'data:image/svg+xml;base64,' + window.btoa(svg);
+    }
+
+    window.SD_0MS_ICONS = {
+        tuktuk: to3D('<path d="M16 44V22c0-6 5-10 11-10h24c6 0 11 4 11 10v22H16z" fill="#16a34a"/><path d="M22 18h20v14H22z" fill="#e0f2fe"/><path d="M46 18h10v14H46z" fill="#0f172a"/><rect x="14" y="34" width="50" height="12" rx="5" fill="#15803d"/><circle cx="24" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><circle cx="56" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>'),
+        bike: to3D('<circle cx="20" cy="44" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/><circle cx="60" cy="44" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/><path d="M20 44l14-18h14l12 18M34 26l-4-8h10" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/><path d="M30 28h22l6 8H34z" fill="#16a34a"/>'),
+        car: to3D('<path d="M12 36l6-14c2-4 6-6 11-6h22c5 0 9 2 11 6l6 14c3 1 5 4 5 7v5c0 2-2 4-4 4h-4a7 7 0 0 1-14 0H29a7 7 0 0 1-14 0h-4c-2 0-4-2-4-4v-5c0-3 2-6 5-7z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/><path d="M21 23h38l4 11H17l4-11z" fill="#1e293b"/><circle cx="22" cy="48" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><circle cx="58" cy="48" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>'),
+        van: to3D('<rect x="10" y="16" width="60" height="32" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><rect x="16" y="21" width="14" height="11" rx="3" fill="#1e293b"/><rect x="33" y="21" width="14" height="11" rx="3" fill="#1e293b"/><rect x="50" y="21" width="14" height="11" rx="3" fill="#1e293b"/><circle cx="23" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><circle cx="57" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>'),
+        food: to3D('<path d="M18 28c0-10 10-16 22-16s22 6 22 16H18z" fill="#f59e0b"/><rect x="15" y="29" width="50" height="6" rx="3" fill="#22c55e"/><rect x="16" y="36" width="48" height="7" rx="3" fill="#78350f"/><path d="M18 44h44v4c0 3-3 5-6 5H24c-3 0-6-2-6-5v-4z" fill="#d97706"/>'),
+        parcel: to3D('<rect x="18" y="14" width="44" height="38" rx="6" fill="#d97706"/><path d="M18 26h44v5H18z" fill="#fbbf24"/><path d="M37 14h6v38h-6z" fill="#fef08a"/>'),
+        truck: to3D('<rect x="10" y="16" width="38" height="28" rx="4" fill="#ea580c"/><path d="M48 24h14l6 10v10H48V24z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/><circle cx="22" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><circle cx="58" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>'),
+        cal: to3D('<rect x="16" y="12" width="48" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M16 22c0-5 4-10 10-10h28c6 0 10 5 10 10v4H16v-4z" fill="#ef4444"/><circle cx="40" cy="39" r="7" fill="#2563eb"/>'),
+        shop: to3D('<rect x="20" y="18" width="40" height="34" rx="6" fill="#ff5e62"/><path d="M30 18v-4a10 10 0 0 1 20 0v4" fill="none" stroke="#ffde59" stroke-width="4"/>')
+    };
+})();
+(function samedayZeroMsBase64IconsPart2() {
+    var ic = window.SD_0MS_ICONS;
+    function getMatchIcon(txt, isRideVeh) {
+        if (isRideVeh) {
+            if (txt.indexOf('Bike') !== -1 || txt.indexOf('பைக்') !== -1) return ic.bike;
+            if (txt.indexOf('Car') !== -1 || txt.indexOf('கார்') !== -1) return ic.car;
+            if (txt.indexOf('Van') !== -1 || txt.indexOf('வேன்') !== -1) return ic.van;
+            return ic.tuktuk;
+        }
+        if (txt.indexOf('Ride') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('ගමන්') !== -1) return ic.car;
+        if (txt.indexOf('Food') !== -1 || txt.indexOf('Eats') !== -1 || txt.indexOf('உணவு') !== -1 || txt.indexOf('ආහාර') !== -1) return ic.food;
+        if (txt.indexOf('Parcel') !== -1 || txt.indexOf('பார்சல்') !== -1 || txt.indexOf('පාර්සල්') !== -1) return ic.parcel;
+        if (txt.indexOf('Lorry') !== -1 || txt.indexOf('Truck') !== -1 || txt.indexOf('லாரி') !== -1 || txt.indexOf('ලොරි') !== -1) return ic.truck;
+        if (txt.indexOf('Self-Drive') !== -1 || txt.indexOf('Rental') !== -1 || txt.indexOf('வாடகை') !== -1 || txt.indexOf('කුලියට') !== -1) return ic.car;
+        if (txt.indexOf('Ahead') !== -1 || txt.indexOf('முன்பதிவு') !== -1 || txt.indexOf('වෙන්කරන්න') !== -1) return ic.cal;
+        return ic.shop;
+    }
+
+    // 1. Instant 0ms Icon Paint across Home, All Services, Shop & Ride Vehicles
+    setInterval(function() {
+        document.querySelectorAll('.sd-adv-card, .info-card, .prod-card').forEach(function(card) {
+            var targetSrc = getMatchIcon(card.textContent, false);
+            var im = card.querySelector('img');
+            if (!im) { im = document.createElement('img'); im.style.cssText = 'width:54px;height:46px;object-fit:contain;margin:0 auto 6px;display:block;'; card.prepend(im); }
+            if (im.src !== targetSrc) im.src = targetSrc;
+        });
+
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (!ov || ov.style.display !== 'block') return;
+
+        // 2. Always keep a crisp, unbreakable "← Home" Back Button visible on top-left
+        if (!document.getElementById('sdGuaranteedBackBtn')) {
+            var bk = document.createElement('button'); bk.id = 'sdGuaranteedBackBtn';
+            bk.textContent = '← Home';
+            bk.style.cssText = 'position:fixed;top:14px;left:14px;z-index:999999;background:#0f172a;color:#fff;border:none;padding:10px 16px;border-radius:22px;font-weight:800;font-size:0.85rem;box-shadow:0 4px 14px rgba(0,0,0,0.35);cursor:pointer;';
+            bk.onclick = function() { ov.style.display = 'none'; bk.remove(); };
+            document.body.appendChild(bk);
+        }
+
+        // 3. Paint all 4 Vehicle Icons inside Ride Sheet with 0ms Base64 3D Icons
+        ov.querySelectorAll('.sd-veh-card').forEach(function(vc) {
+            var vSrc = getMatchIcon(vc.textContent, true);
+            var im = vc.querySelector('img');
+            if (!im) { im = document.createElement('img'); im.style.cssText = 'width:52px;height:42px;object-fit:contain;margin:0 auto 4px;display:block;'; vc.prepend(im); }
+            if (im.src !== vSrc) im.src = vSrc;
+        });
+
+        // 4. Single Uncontested 3-Stage Drag (Bottom: 2 Inputs • Middle: 4 Vehicles • Top: Full Options)
+        var sh = ov.querySelector('#sdZeroLagSheet, #sdFreshAndroidSheet, #sdSolidSheet, #sdRideSheet');
+        if (sh && !sh.dataset.final3StageLocked) {
+            sh.dataset.final3StageLocked = '1';
+            var h = sh.offsetHeight || 430;
+            var pTop = 0, pMid = Math.round(h * 0.35), pBot = Math.max(230, h - 145);
+            var curY = pMid, sY = 0, bY = pMid, on = false, mv = false;
+            function go(y, anim) { curY = Math.max(pTop, Math.min(pBot, y)); sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none'; sh.style.transform = 'translate3d(0,' + curY + 'px,0)'; }
+            go(pMid, false);
+            sh.ontouchstart = function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; on = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; };
+            sh.ontouchmove = function(e) { if (!on) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); go(bY + dy, false); } };
+            sh.ontouchend = function() { if (!on) return; on = false; if (mv) go(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
+            sh.onmousedown = function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; on = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; };
+            window.addEventListener('mousemove', function(e) { if (!on) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) go(bY + dy, false); });
+            window.addEventListener('mouseup', function() { if (!on) return; on = false; if (mv) go(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+        }
+    }, 150);
+})();
