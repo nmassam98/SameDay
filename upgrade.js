@@ -1856,14 +1856,21 @@ setInterval(function() {
         document.body.style.overflow = open ? 'hidden' : '';
     }, 150);
 })();
-(function samedayTrue6CardsAndTamilFontScale() {
+(function samedayKeyword3LangCardsAndTamilScale() {
     var st = document.createElement('style');
-    st.textContent = 'html[data-sd-lang="ta"] body{font-size:12.5px!important}html[data-sd-lang="ta"] h1{font-size:1.95rem!important}html[data-sd-lang="ta"] h2{font-size:1.4rem!important}html[data-sd-lang="ta"] h3{font-size:0.95rem!important;line-height:1.3!important}html[data-sd-lang="ta"] p{font-size:0.8rem!important;line-height:1.4!important}';
+    st.textContent = 'html[data-sd-lang="ta"] .app-box h3{font-size:0.9rem!important;line-height:1.25!important}html[data-sd-lang="ta"] .app-box p{font-size:0.76rem!important;line-height:1.35!important}';
     document.head.appendChild(st);
 
     var c = 'https://jsdelivr.net';
-    var ic = [c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png', c + 'Package/3D/package_3d.png', c + 'Delivery%20truck/3D/delivery_truck_3d.png', c + 'Hamburger/3D/hamburger_3d.png', c + 'Automobile/3D/automobile_3d.png', c + 'Airplane/3D/airplane_3d.png'];
-    var pg = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
+    function matchService(txt) {
+        if (/Instant Ride|உடனடி சவாரி|ත්‍රිරෝද රථ|ගමන්/i.test(txt)) return { k: 'ride', u: c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png' };
+        if (/Parcel|பார்சல்|පාර්සල්/i.test(txt)) return { k: 'courier', u: c + 'Package/3D/package_3d.png' };
+        if (/Mini Lorry|மினி லாரி|මිනි ලොරි|ලොරි/i.test(txt)) return { k: 'truck', u: c + 'Delivery%20truck/3D/delivery_truck_3d.png' };
+        if (/SameDay Eats|SameDay உணவு|ආහාර/i.test(txt)) return { k: 'food', u: c + 'Hamburger/3D/hamburger_3d.png' };
+        if (/Self-Drive|சுய ஓட்டுநர்|කුලියට/i.test(txt)) return { k: 'rental', u: c + 'Automobile/3D/automobile_3d.png' };
+        if (/Book Ahead|முன்பதிவு|වෙන්කරන්න/i.test(txt)) return { k: 'ahead', u: c + 'Airplane/3D/airplane_3d.png' };
+        return null;
+    }
 
     setInterval(function() {
         var box = document.querySelector('.app-box');
@@ -1871,32 +1878,30 @@ setInterval(function() {
         var activeNav = document.querySelector('.nav-item.active');
         if (!activeNav || activeNav.id !== 'nav-services') return;
 
-        // Find ANY container inside .app-box that holds the 6 service cards (works regardless of class/style!)
-        var sixBox = null;
-        box.querySelectorAll('div').forEach(function(d) {
-            if (!sixBox && d.children.length === 6 && d.children.item(0).tagName === 'DIV') sixBox = d;
-        });
-        if (!sixBox) return;
+        box.querySelectorAll('h3').forEach(function(h3) {
+            var card = h3.parentElement;
+            if (!card) return;
+            var info = matchService(card.textContent);
+            if (!info) return;
 
-        for (var i = 0; i < 6; i++) {
-            (function(card, imgUrl, pageKey) {
-                if (!card) return;
-                if (!card.querySelector('img')) {
-                    var im = document.createElement('img');
-                    im.src = imgUrl;
-                    im.style.cssText = 'width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;';
-                    card.prepend(im);
-                }
-                if (!card.dataset.sdSixBound) {
-                    card.dataset.sdSixBound = '1';
-                    card.style.cursor = 'pointer';
-                    card.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        e.stopImmediatePropagation();
-                        if (typeof window.openServiceFullScreen === 'function') window.openServiceFullScreen(pageKey);
-                    }, true);
-                }
-            })(sixBox.children.item(i), ic.slice(i, i + 1).join(''), pg.slice(i, i + 1).join(''));
-        }
+            // 1. Always inject 3D Icon in Tamil, Sinhala & English
+            if (!card.querySelector('img')) {
+                var im = document.createElement('img');
+                im.src = info.u;
+                im.style.cssText = 'width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;';
+                card.prepend(im);
+            }
+
+            // 2. Direct click to open exact service page in English, Tamil & Sinhala
+            if (!card.dataset.sd3LangOk) {
+                card.dataset.sd3LangOk = '1';
+                card.style.cursor = 'pointer';
+                card.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    if (typeof window.openServiceFullScreen === 'function') window.openServiceFullScreen(info.k);
+                }, true);
+            }
+        });
     }, 150);
 })();
