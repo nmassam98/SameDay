@@ -1451,3 +1451,95 @@ setInterval(function() {
         });
     }, 250);
 })();
+(function samedayUltimateCleanPart1() {
+    // 1. Instantly remove any stray pins/cards stuck on Home screen!
+    ['sdConfirmSpotCard', 'sdCenterPinMarker', 'sdCenterCrosshair', 'sdCrosshairDone', 'sdRouteModal'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.remove();
+    });
+
+    // 2. Unbreakable 4K 3D Glossy Map-Pin SVG (Never breaks or shows broken image icon!)
+    window.sdPin4K = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><defs><radialGradient id="g" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#ff8a80"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#991b1b"/></radialGradient></defs><ellipse cx="32" cy="58" rx="12" ry="4" fill="rgba(0,0,0,0.28)"/><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="url(#g)"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>');
+
+    var st = document.createElement('style');
+    st.textContent = '#sdMapCanvas,#sdRealMap,.leaflet-container{touch-action:auto!important;pointer-events:auto!important;cursor:grab!important}.sd-pin-pick-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.08)}';
+    document.head.appendChild(st);
+})();
+(function samedayUltimateCleanPart2() {
+    setInterval(function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        var sh = document.getElementById('sdZeroLagSheet') || document.getElementById('sdFreshAndroidSheet');
+        if (!ov || !sh || sh.dataset.v15Final) return;
+        sh.dataset.v15Final = '1';
+
+        var isDark = !document.body.classList.contains('light-mode');
+        var cardBg = isDark ? '#121a2b' : '#ffffff', cardTxt = isDark ? '#f8fafc' : '#0f172a';
+
+        // 1. Mount Center Pin, Confirm Card & Route Modal INSIDE ov (Never leaks onto Home Page!)
+        var cPin = document.createElement('div');
+        cPin.style.cssText = 'position:fixed;top:38%;left:50%;transform:translate(-50%,-100%);z-index:35;display:none;pointer-events:none;';
+        cPin.innerHTML = '<img src="' + window.sdPin4K + '" width="48" height="48">';
+        ov.appendChild(cPin);
+
+        var cCard = document.createElement('div');
+        cCard.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:40;background:' + cardBg + ';color:' + cardTxt + ';border-top-left-radius:24px;border-top-right-radius:24px;padding:18px 16px 24px;box-shadow:0 -10px 30px rgba(0,0,0,0.3);max-width:650px;margin:0 auto;display:none;';
+        cCard.innerHTML = '<h3 id="sdSpotHdr" style="font-size:1.15rem;font-weight:800;margin-bottom:4px;">Confirm dropoff spot</h3><p style="font-size:0.8rem;opacity:0.7;margin-bottom:10px;">Drag map or edit address to set spot</p><input id="sdSpotTxt" class="sd-fs-inp" value="8.49810, 81.18180"><button id="sdSpotOk" style="width:100%;padding:13px;border-radius:22px;background:#16a34a;color:#fff;border:none;font-weight:800;font-size:1rem;cursor:pointer;">Confirm</button>';
+        ov.appendChild(cCard);
+
+        var rMod = document.createElement('div');
+        rMod.style.cssText = 'position:fixed;inset:0;z-index:50;background:' + cardBg + ';color:' + cardTxt + ';padding:16px;display:none;overflow-y:auto;';
+        ov.appendChild(rMod);
+
+        // 2. Unlock 100% Free Single-Finger Map Dragging + Live Street Address Reverse-Geocoding
+        var mapBox = document.getElementById('sdMapCanvas') || document.getElementById('sdRealMap');
+        var m = null, mode = 'dropoff';
+        if (mapBox && typeof L !== 'undefined') {
+            mapBox.innerHTML = ''; if (mapBox._leaflet_id) mapBox._leaflet_id = null;
+            m = L.map(mapBox.id, { zoomControl: false, dragging: true, touchZoom: true, scrollWheelZoom: true }).setView([8.4981, 81.1818], 16);
+            L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(m);
+            m.dragging.enable();
+            setTimeout(function() { m.invalidateSize(); m.panBy(new Array(0, 110)); }, 120);
+            m.on('moveend', function() {
+                if (cCard.style.display !== 'block') return;
+                var c = m.getCenter();
+                cCard.querySelector('#sdSpotTxt').value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
+                fetch('https://openstreetmap.org' + c.lat + '&lon=' + c.lng).then(function(r) { return r.json(); }).then(function(d) { if (d && d.display_name) cCard.querySelector('#sdSpotTxt').value = d.display_name.split(',').slice(0, 2).join(', '); });
+            });
+        }
+
+        function openPinMode(which) {
+            mode = which; rMod.style.display = 'none'; sh.style.display = 'none';
+            cCard.querySelector('#sdSpotHdr').textContent = which === 'pickup' ? 'Confirm pickup spot' : 'Confirm dropoff spot';
+            cPin.style.display = 'block'; cCard.style.display = 'block';
+            if (m) { m.invalidateSize(); m.fire('moveend'); }
+        }
+        cCard.querySelector('#sdSpotOk').onclick = function() {
+            sh.querySelector(mode === 'pickup' ? '#fsFrom' : '#fsTo').value = cCard.querySelector('#sdSpotTxt').value;
+            cPin.style.display = 'none'; cCard.style.display = 'none'; sh.style.display = 'block';
+        };
+
+        // 3. Unbreakable 4K 3D Pin Icon inside Pickup & Dropoff Boxes + Bolt-Style Route Screen
+        sh.querySelectorAll('.sd-pin-pick-btn').forEach(function(btn, idx) {
+            btn.innerHTML = '<img src="' + window.sdPin4K + '" width="22" height="22">';
+            btn.onclick = function(e) { e.stopPropagation(); openPinMode(idx === 0 ? 'pickup' : 'dropoff'); };
+        });
+
+        ['fsFrom', 'fsTo'].forEach(function(id) {
+            var inp = sh.querySelector('#' + id);
+            if (!inp) return;
+            inp.onclick = function() {
+                rMod.style.display = 'block';
+                rMod.innerHTML = '<div style="max-width:600px;margin:0 auto;"><div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;"><button id="rClose" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:inherit;">✕</button><h3 style="font-size:1.15rem;font-weight:800;">Route</h3></div><div class="sd-route-box"><div class="sd-route-dots"><div class="sd-dot-g"></div><div class="sd-dot-line"></div><div class="sd-dot-b"></div></div><div style="flex:1;"><div style="position:relative;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:6px;"><input id="rtF" style="width:100%;border:none;background:transparent;font-size:16px;outline:none;color:inherit;padding-right:34px;" placeholder="Pickup location" value="' + sh.querySelector('#fsFrom').value + '"><img src="' + window.sdPin4K + '" width="22" id="rtP1" style="position:absolute;right:4px;top:2px;cursor:pointer;"></div><div style="position:relative;"><input id="rtT" style="width:100%;border:none;background:transparent;font-size:16px;outline:none;color:inherit;padding-right:34px;" placeholder="Dropoff location" value="' + sh.querySelector('#fsTo').value + '"><img src="' + window.sdPin4K + '" width="22" id="rtP2" style="position:absolute;right:4px;top:2px;cursor:pointer;"></div></div></div><div id="rtGps" style="padding:12px 4px;border-bottom:1px solid #e2e8f0;color:#16a34a;font-weight:700;cursor:pointer;">🎯 Choose current location</div><div id="rtPlaces"></div></div>';
+                rMod.querySelector('#rClose').onclick = function() { rMod.style.display = 'none'; };
+                rMod.querySelector('#rtP1').onclick = function() { openPinMode('pickup'); };
+                rMod.querySelector('#rtP2').onclick = function() { openPinMode('dropoff'); };
+                rMod.querySelector('#rtGps').onclick = function() { navigator.geolocation.getCurrentPosition(function(p) { sh.querySelector('#fsFrom').value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5); rMod.style.display = 'none'; }); };
+                ['Kinniya Base Hospital', 'Kinniya Bridge', 'Trincomalee Town'].forEach(function(pl) {
+                    var row = document.createElement('div'); row.style.cssText = 'padding:12px 4px;border-bottom:1px solid rgba(148,163,184,0.25);cursor:pointer;font-weight:700;';
+                    row.textContent = '🕒 ' + pl;
+                    row.onclick = function() { sh.querySelector('#fsTo').value = pl; rMod.style.display = 'none'; };
+                    rMod.querySelector('#rtPlaces').appendChild(row);
+                });
+            };
+        });
+    }, 250);
+})();
