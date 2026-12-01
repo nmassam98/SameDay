@@ -1232,3 +1232,92 @@ setInterval(function() {
         window.addEventListener('mouseup', up);
     }, 250);
 })();
+(function samedayPinPickerAndVisibleCenterPart1() {
+    var st = document.createElement('style');
+    st.textContent = '.sd-inp-wrap{position:relative;margin-bottom:8px}.sd-inp-wrap input{margin-bottom:0!important;padding-right:68px!important}.sd-pin-pick-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(255,94,98,0.14);color:#ea580c;border:1px solid rgba(255,94,98,0.4);border-radius:8px;padding:5px 8px;font-size:0.72rem;font-weight:800;cursor:pointer}#sdCenterCrosshair{position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:25;display:none;flex-direction:column;align-items:center;pointer-events:none}#sdCrosshairDone{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);z-index:26;display:none;background:#0f172a;color:#fff;border:none;padding:12px 24px;border-radius:24px;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,0.35);cursor:pointer}';
+    document.head.appendChild(st);
+
+    window.sdCenterVisibleMap = function(m, la, ln, zoom) {
+        if (!m) return;
+        m.setView([la, ln], zoom || 16, { animate: false });
+        // Offset downward so your Blue Dot sits dead-center in the VISIBLE top half above the Middle Sheet!
+        setTimeout(function() { m.panBy(new Array(0, 115), { animate: true }); }, 60);
+    };
+})();
+(function samedayPinPickerAndVisibleCenterPart2() {
+    var bootTimer = setInterval(function() {
+        var sh = document.getElementById('sdZeroLagSheet') || document.getElementById('sdFreshAndroidSheet');
+        if (!sh || sh.dataset.v12Ready) return;
+        sh.dataset.v12Ready = '1';
+
+        // 1. Add Map Pin Picker Crosshair & Done Button to screen
+        var pinSvg = window.sd3D('Travel%20and%20places/Round%20Pushpin.png');
+        var ch = document.createElement('div'); ch.id = 'sdCenterCrosshair';
+        ch.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:12px;font-size:0.72rem;font-weight:700;margin-bottom:4px;white-space:nowrap;" id="sdCrossLabel">Move map to set pin</div><img src="' + pinSvg + '" width="42">';
+        var chBtn = document.createElement('button'); chBtn.id = 'sdCrosshairDone'; chBtn.textContent = '✅ Confirm This Spot';
+        document.body.appendChild(ch); document.body.appendChild(chBtn);
+
+        // 2. Wrap Pickup & Drop Inputs with "📍 Map" Picker Buttons on the right
+        var activeTargetInp = null;
+        ['fsFrom', 'fsTo'].forEach(function(id, idx) {
+            var inp = sh.querySelector('#' + id);
+            if (!inp || inp.parentElement.classList.contains('sd-inp-wrap')) return;
+            var wrap = document.createElement('div'); wrap.className = 'sd-inp-wrap';
+            inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+            var pb = document.createElement('button'); pb.className = 'sd-pin-pick-btn'; pb.type = 'button'; pb.textContent = '📍 Map';
+            pb.onclick = function(e) {
+                e.stopPropagation(); activeTargetInp = inp;
+                document.getElementById('sdCrossLabel').textContent = idx === 0 ? 'Set Pickup Spot' : 'Set Drop-off Spot';
+                ch.style.display = 'flex'; chBtn.style.display = 'block';
+                snapTo(pBot, true); // Drop sheet down so full map is visible!
+            };
+            wrap.appendChild(pb);
+        });
+
+        // 3. Connect Working 🎯 Current Location + Center in Visible Top Map Area
+        var mapObj = null, userMk = null;
+        var mapEl = document.getElementById('sdMapCanvas') || document.getElementById('sdRealMap');
+        if (mapEl && typeof L !== 'undefined') {
+            mapEl.innerHTML = ''; if (mapEl._leaflet_id) mapEl._leaflet_id = null;
+            mapObj = L.map(mapEl.id, { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
+            L.tileLayer(['https://a.', 'tile.openstreetmap.', 'org/', '{z}/{x}/{y}.png'].join(''), { maxZoom: 19 }).addTo(mapObj);
+            var ic = L.divIcon({ className: '', html: '<div style="position:relative;width:54px;height:54px;"><div id="sdBeam" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -25deg at 50% 50%,rgba(37,99,235,0.5) 0deg,rgba(37,99,235,0.5) 50deg,transparent 52deg);transform-origin:50% 50%;"></div><div style="position:absolute;top:19px;left:19px;width:16px;height:16px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 10px rgba(37,99,235,0.95);"></div></div>', iconSize: new Array(54, 54), iconAnchor: new Array(27, 27) });
+            userMk = L.marker([8.4981, 81.1818], { icon: ic }).addTo(mapObj);
+            window.sdCenterVisibleMap(mapObj, 8.4981, 81.1818, 16);
+        }
+
+        chBtn.onclick = function() {
+            if (mapObj && activeTargetInp) {
+                var c = mapObj.getCenter();
+                activeTargetInp.value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
+            }
+            ch.style.display = 'none'; chBtn.style.display = 'none';
+            snapTo(pMid, true);
+        };
+
+        var gpsBtn = sh.querySelector('#sdGpsBtn') || sh.querySelector('#sdFloatTarget');
+        if (gpsBtn) gpsBtn.onclick = function(e) {
+            e.stopPropagation(); gpsBtn.textContent = '⏳';
+            navigator.geolocation.getCurrentPosition(function(p) {
+                var la = p.coords.latitude, ln = p.coords.longitude;
+                sh.querySelector('#fsFrom').value = la.toFixed(5) + ', ' + ln.toFixed(5);
+                if (mapObj && userMk) { userMk.setLatLng([la, ln]); window.sdCenterVisibleMap(mapObj, la, ln, 17); }
+                gpsBtn.textContent = '🎯';
+            }, function() { alert('Please allow Location in browser/app!'); gpsBtn.textContent = '🎯'; });
+        };
+
+        // 4. Ultra-Smooth 120Hz Mobile Drag (Starts strictly at Middle Stage)
+        var fullH = sh.offsetHeight || 420, pTop = 0, pMid = Math.round(fullH * 0.35), pBot = Math.max(220, fullH - 148);
+        var curY = pMid, startY = 0, baseY = pMid, dragging = false, moved = false;
+        function snapTo(y, anim) {
+            curY = Math.max(pTop, Math.min(pBot, y));
+            sh.style.transition = anim ? 'transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1)' : 'none';
+            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        snapTo(pMid, false);
+
+        sh.ontouchstart = function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return; dragging = true; moved = false; startY = e.touches.item(0).clientY; baseY = curY; sh.style.transition = 'none'; };
+        sh.ontouchmove = function(e) { if (!dragging) return; var dy = e.touches.item(0).clientY - startY; if (Math.abs(dy) > 3) moved = true; if (moved) { e.preventDefault(); snapTo(baseY + dy, false); } };
+        sh.ontouchend = function() { if (!dragging) return; dragging = false; if (moved) snapTo(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
+    }, 200);
+})();
