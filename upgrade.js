@@ -1900,3 +1900,73 @@ setInterval(function() {
         }
     }, 150);
 })();
+(function samedayTrue4KInlineVectorPart1() {
+    function wrapSvg(body, w, h) {
+        return '<svg class="sd-true-3d-svg" xmlns="http://w3.org" viewBox="0 0 80 64" width="' + w + '" height="' + h + '" style="display:block;margin:0 auto 6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,0.22));"><ellipse cx="40" cy="56" rx="28" ry="5" fill="rgba(0,0,0,0.24)"/>' + body + '</svg>';
+    }
+
+    window.SD_TRUE_3D = {
+        tuktuk: '<path d="M16 44V22c0-6 5-10 11-10h24c6 0 11 4 11 10v22H16z" fill="#16a34a"/><path d="M22 18h20v14H22z" fill="#e0f2fe"/><path d="M46 18h10v14H46z" fill="#0f172a"/><rect x="14" y="34" width="50" height="12" rx="5" fill="#15803d"/><circle cx="24" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><circle cx="56" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>',
+        bike: '<circle cx="20" cy="44" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/><circle cx="60" cy="44" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/><path d="M20 44l14-18h14l12 18M34 26l-4-8h10" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/><path d="M30 28h22l6 8H34z" fill="#16a34a"/>',
+        car: '<path d="M12 36l6-14c2-4 6-6 11-6h22c5 0 9 2 11 6l6 14c3 1 5 4 5 7v5c0 2-2 4-4 4h-4a7 7 0 0 1-14 0H29a7 7 0 0 1-14 0h-4c-2 0-4-2-4-4v-5c0-3 2-6 5-7z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/><path d="M21 23h38l4 11H17l4-11z" fill="#1e293b"/><circle cx="22" cy="48" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><circle cx="58" cy="48" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><rect x="12" y="37" width="8" height="4" rx="2" fill="#22c55e"/><rect x="60" y="37" width="8" height="4" rx="2" fill="#22c55e"/>',
+        van: '<rect x="10" y="16" width="60" height="32" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><rect x="16" y="21" width="14" height="11" rx="3" fill="#1e293b"/><rect x="33" y="21" width="14" height="11" rx="3" fill="#1e293b"/><rect x="50" y="21" width="14" height="11" rx="3" fill="#1e293b"/><circle cx="23" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><circle cx="57" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>',
+        food: '<path d="M18 28c0-10 10-16 22-16s22 6 22 16H18z" fill="#f59e0b"/><rect x="15" y="29" width="50" height="6" rx="3" fill="#22c55e"/><rect x="16" y="36" width="48" height="7" rx="3" fill="#78350f"/><path d="M18 44h44v4c0 3-3 5-6 5H24c-3 0-6-2-6-5v-4z" fill="#d97706"/>',
+        parcel: '<rect x="18" y="14" width="44" height="38" rx="6" fill="#d97706"/><path d="M18 26h44v5H18z" fill="#fbbf24"/><path d="M37 14h6v38h-6z" fill="#fef08a"/>',
+        truck: '<rect x="10" y="16" width="38" height="28" rx="4" fill="#ea580c"/><path d="M48 24h14l6 10v10H48V24z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/><circle cx="22" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><circle cx="58" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>',
+        cal: '<rect x="16" y="12" width="48" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M16 22c0-5 4-10 10-10h28c6 0 10 5 10 10v4H16v-4z" fill="#ef4444"/><circle cx="40" cy="39" r="7" fill="#2563eb"/>',
+        shop: '<rect x="20" y="18" width="40" height="34" rx="6" fill="#ff5e62"/><path d="M30 18v-4a10 10 0 0 1 20 0v4" fill="none" stroke="#ffde59" stroke-width="4"/>'
+    };
+    window.sdRender3D = function(key, w, h) { return wrapSvg(window.SD_TRUE_3D[key] || window.SD_TRUE_3D.shop, w || 58, h || 48); };
+})();
+(function samedayTrue4KInlineVectorPart2() {
+    function pickKey(txt, isVeh) {
+        if (isVeh) {
+            if (txt.indexOf('Bike') !== -1 || txt.indexOf('பைக்') !== -1) return 'bike';
+            if (txt.indexOf('Car') !== -1 || txt.indexOf('கார்') !== -1) return 'car';
+            if (txt.indexOf('Van') !== -1 || txt.indexOf('வேன்') !== -1) return 'van';
+            return 'tuktuk';
+        }
+        if (txt.indexOf('Ride') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('ගමන්') !== -1) return 'car';
+        if (txt.indexOf('Food') !== -1 || txt.indexOf('Eats') !== -1 || txt.indexOf('உணவு') !== -1 || txt.indexOf('ආහාර') !== -1) return 'food';
+        if (txt.indexOf('Parcel') !== -1 || txt.indexOf('பார்சல்') !== -1 || txt.indexOf('පාර්සල්') !== -1) return 'parcel';
+        if (txt.indexOf('Lorry') !== -1 || txt.indexOf('Truck') !== -1 || txt.indexOf('லாரி') !== -1 || txt.indexOf('ලොරි') !== -1) return 'truck';
+        if (txt.indexOf('Self-Drive') !== -1 || txt.indexOf('Rental') !== -1 || txt.indexOf('வாடகை') !== -1 || txt.indexOf('කුලියට') !== -1) return 'car';
+        if (txt.indexOf('Ahead') !== -1 || txt.indexOf('முன்பதிவு') !== -1 || txt.indexOf('වෙන්කරන්න') !== -1) return 'cal';
+        return 'shop';
+    }
+
+    setInterval(function() {
+        // 1. Remove "(Daraz Deals)" from green Home button
+        var mallBtn = document.querySelector('.hero-left .cta-btn');
+        if (mallBtn && mallBtn.textContent.indexOf('Daraz') !== -1) {
+            mallBtn.textContent = '🛍️ Explore SameDay Online Mall';
+        }
+
+        // 2. Wipe all broken <img> tags & insert crisp 0ms Inline 3D SVG across ALL cards & vehicles
+        document.querySelectorAll('.sd-adv-card, .info-card, .prod-card, .sd-veh-card').forEach(function(card) {
+            card.querySelectorAll('img').forEach(function(badImg) { badImg.remove(); });
+            if (!card.querySelector('.sd-true-3d-svg')) {
+                var isVeh = card.classList.contains('sd-veh-card');
+                var k = pickKey(card.textContent, isVeh);
+                card.insertAdjacentHTML('afterbegin', window.sdRender3D(k, isVeh ? 54 : 60, isVeh ? 44 : 48));
+            }
+        });
+
+        // 3. Fix clipped "4 Partners Live" badge & guarantee visible "← Home" button inside SameDay Rides
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (ov && ov.style.display === 'block') {
+            ov.querySelectorAll('div').forEach(function(d) {
+                if (d.textContent.indexOf('Partners Live') !== -1) {
+                    d.style.cssText = 'position:fixed;top:14px;right:14px;z-index:999999;background:rgba(15,23,42,0.92);color:#22c55e;padding:8px 13px;border-radius:20px;font-size:0.75rem;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
+                }
+            });
+            if (!document.getElementById('sdTopLeftHomeBtn')) {
+                var hb = document.createElement('button'); hb.id = 'sdTopLeftHomeBtn';
+                hb.textContent = '← Home';
+                hb.style.cssText = 'position:fixed;top:14px;left:14px;z-index:999999;background:#0f172a;color:#fff;border:none;padding:9px 15px;border-radius:20px;font-weight:800;font-size:0.82rem;box-shadow:0 4px 12px rgba(0,0,0,0.35);cursor:pointer;';
+                hb.onclick = function() { ov.style.display = 'none'; hb.remove(); };
+                document.body.appendChild(hb);
+            }
+        }
+    }, 180);
+})();
