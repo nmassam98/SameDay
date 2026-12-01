@@ -1921,3 +1921,18 @@ setInterval(function() {
         }
     }, true);
 })();
+(function fixAllServices6CardsClickAllLanguages() {
+    document.addEventListener('click', function(e) {
+        var card = e.target.closest('.info-card');
+        if (!card || typeof window.openServiceFullScreen !== 'function') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var txt = card.textContent || '';
+        if (txt.indexOf('1.') !== -1) window.openServiceFullScreen('ride');
+        else if (txt.indexOf('2.') !== -1) window.openServiceFullScreen('courier');
+        else if (txt.indexOf('3.') !== -1) window.openServiceFullScreen('truck');
+        else if (txt.indexOf('4.') !== -1) window.openServiceFullScreen('food');
+        else if (txt.indexOf('5.') !== -1) window.openServiceFullScreen('rental');
+        else if (txt.indexOf('6.') !== -1) window.openServiceFullScreen('ahead');
+    }, true);
+})();
