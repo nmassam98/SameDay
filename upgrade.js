@@ -2033,62 +2033,67 @@ setInterval(function() {
         paintEats();
     };
 })();
-(function samedayUnbreakable3DPinAndNoScrollSheet() {
-    // 1. 100% Unbreakable 4K 3D Glossy Pin & Vehicle Vector Art (Uses rgb() so Data URI NEVER breaks!)
-    function svg3D(inner) {
-        return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><ellipse cx="32" cy="58" rx="14" ry="4" fill="rgba(0,0,0,0.28)"/>' + inner + '</svg>');
-    }
-    var pin3D = svg3D('<defs><radialGradient id="p" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="rgb(255,138,128)"/><stop offset="55%" stop-color="rgb(239,68,68)"/><stop offset="100%" stop-color="rgb(153,27,27)"/></radialGradient></defs><path d="M32 4C19.8 4 10 13.8 10 26c0 15 22 31 22 31s22-16 22-31C54 13.8 44.2 4 32 4z" fill="url(#p)"/><circle cx="32" cy="25" r="8" fill="rgb(255,255,255)"/>');
-    var veh3D = {
-        tuk: svg3D('<path d="M12 44V20c0-6 5-10 11-10h18c6 0 11 4 11 10v24H12z" fill="rgb(22,163,74)"/><rect x="18" y="16" width="16" height="13" rx="3" fill="rgb(224,242,254)"/><rect x="37" y="16" width="10" height="13" rx="2" fill="rgb(15,23,42)"/><circle cx="20" cy="48" r="6" fill="rgb(15,23,42)"/><circle cx="44" cy="48" r="6" fill="rgb(15,23,42)"/>'),
-        bike: svg3D('<circle cx="16" cy="44" r="9" fill="rgb(15,23,42)"/><circle cx="48" cy="44" r="9" fill="rgb(15,23,42)"/><path d="M16 44l12-18h12l8 18" fill="none" stroke="rgb(239,68,68)" stroke-width="5" stroke-linecap="round"/><rect x="24" y="26" width="18" height="7" rx="3" fill="rgb(22,163,74)"/>'),
-        car: svg3D('<path d="M8 36l5-14c2-4 5-6 10-6h18c5 0 8 2 10 6l5 14c2 1 4 4 4 7v4c0 2-2 3-4 3H8c-2 0-4-1-4-3v-4c0-3 2-6 4-7z" fill="rgb(248,250,252)" stroke="rgb(148,163,184)" stroke-width="2"/><path d="M17 22h30l3 11H14l3-11z" fill="rgb(30,41,59)"/><circle cx="18" cy="47" r="6" fill="rgb(15,23,42)"/><circle cx="46" cy="47" r="6" fill="rgb(15,23,42)"/>'),
-        van: svg3D('<rect x="8" y="14" width="48" height="32" rx="8" fill="rgb(226,232,240)" stroke="rgb(148,163,184)" stroke-width="2"/><rect x="13" y="19" width="11" height="11" rx="2" fill="rgb(30,41,59)"/><rect x="27" y="19" width="11" height="11" rx="2" fill="rgb(30,41,59)"/><rect x="41" y="19" width="11" height="11" rx="2" fill="rgb(30,41,59)"/><circle cx="19" cy="47" r="6" fill="rgb(15,23,42)"/><circle cx="45" cy="47" r="6" fill="rgb(15,23,42)"/>')
-    };
+(function samedayCleanInlineSvgPinAndSheet() {
+    var pinSvgHtml = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+    var bigPinHtml = '<svg viewBox="0 0 24 24" width="44" height="44" style="display:block;margin:0 auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,0.4));"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
 
     var targetInp = null;
     setInterval(function() {
         var ov = document.getElementById('sdFullScreenOverlay');
         if (!ov || ov.style.display !== 'block') return;
+        var inputs = ov.querySelectorAll('input');
+        if (inputs.length < 2 || inputs[0].dataset.cleanPinDone) return;
+        inputs[0].dataset.cleanPinDone = '1';
 
-        // Fix all broken Pin & 4 Vehicle Icons inside Ride Sheet immediately
-        ov.querySelectorAll('img').forEach(function(im) {
-            if (im.classList.contains('sd-3d-pin-anim') && im.src !== pin3D) im.src = pin3D;
-        });
-        ov.querySelectorAll('.sd-veh-card').forEach(function(vc) {
-            var im = vc.querySelector('img'), t = vc.textContent;
-            if (!im) return;
-            var want = t.indexOf('Bike') !== -1 ? veh3D.bike : (t.indexOf('Car') !== -1 ? veh3D.car : (t.indexOf('Van') !== -1 ? veh3D.van : veh3D.tuk));
-            if (im.src !== want) im.src = want;
-        });
-
-        var inputs = ov.querySelectorAll('input[type="text"], input:not([type])');
-        if (inputs.length < 2 || inputs.item(0).dataset.v30StrictSheet) return;
-        inputs.item(0).dataset.v30StrictSheet = '1';
-
-        // 2. Stop Sheet Scrolling Completely & Enable True 3-Stage Drag (PC + Mobile App)
-        var sh = inputs.item(0).closest('div[style*="border-top-left-radius"]') || inputs.item(0).parentElement.parentElement.parentElement;
-        if (!sh) return;
-        sh.style.setProperty('overflow', 'hidden', 'important');
-        sh.style.setProperty('overflow-y', 'hidden', 'important');
-        sh.style.setProperty('touch-action', 'none', 'important');
-
-        var h = sh.offsetHeight || 420;
+        var sh = inputs[0].closest('div[style*="border-top-left-radius"]') || inputs[0].parentElement.parentElement.parentElement;
+        var h = (sh && sh.offsetHeight) || 420;
         var pTop = 0, pMid = Math.round(h * 0.35), pBot = Math.max(225, h - 145);
         var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
 
         function snap(y, anim) {
+            if (!sh) return;
             curY = Math.max(pTop, Math.min(pBot, y));
-            sh.style.setProperty('transition', anim ? 'transform 0.22s ease-out' : 'none', 'important');
-            sh.style.setProperty('transform', 'translate3d(0,' + curY + 'px,0)', 'important');
+            sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none';
+            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
         }
-        snap(pMid, false);
+        if (sh) {
+            sh.style.overflow = 'hidden';
+            sh.style.touchAction = 'none';
+            snap(pMid, false);
+            sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches[0].clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
+            sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches[0].clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
+            sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+            sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; });
+            window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); });
+            window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+        }
 
-        sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.setProperty('transition', 'none', 'important'); }, { passive: true });
-        sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
-        sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
-        sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.setProperty('transition', 'none', 'important'); });
-        window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); });
-        window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
-    }, 150);
+        var pinBox = document.createElement('div');
+        pinBox.style.cssText = 'position:fixed;top:38%;left:50%;transform:translate(-50%,-100%);z-index:2147483640;display:none;pointer-events:none;text-align:center;';
+        pinBox.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:2px;">Drag map to set pin</div>' + bigPinHtml;
+
+        var okBtn = document.createElement('button');
+        okBtn.textContent = '✅ Confirm Spot';
+        okBtn.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:2147483641;display:none;background:#16a34a;color:#fff;border:none;padding:12px 24px;border-radius:22px;font-weight:800;cursor:pointer;';
+        ov.appendChild(pinBox); ov.appendChild(okBtn);
+
+        okBtn.onclick = function() {
+            var m = window.sdActiveLeafletMap;
+            if (targetInp) targetInp.value = (m && typeof m.getCenter === 'function') ? (m.getCenter().lat.toFixed(5) + ', ' + m.getCenter().lng.toFixed(5)) : '8.49810, 81.18180';
+            pinBox.style.display = 'none'; okBtn.style.display = 'none';
+            snap(pMid, true);
+        };
+
+        for (var i = 0; i < 2; i++) {
+            (function(inp) {
+                var w = document.createElement('div'); w.style.cssText = 'position:relative;margin-bottom:8px;width:100%;';
+                inp.style.marginBottom = '0'; inp.style.paddingRight = '42px';
+                inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+                var b = document.createElement('button'); b.type = 'button'; b.innerHTML = pinSvgHtml;
+                b.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;';
+                b.onclick = function(e) { e.stopPropagation(); targetInp = inp; pinBox.style.display = 'block'; okBtn.style.display = 'block'; snap(pBot, true); };
+                w.appendChild(b);
+            })(inputs[i]);
+        }
+    }, 200);
 })();
