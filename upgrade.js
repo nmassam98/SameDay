@@ -1856,47 +1856,47 @@ setInterval(function() {
         document.body.style.overflow = open ? 'hidden' : '';
     }, 150);
 })();
-(function samedayFixAllServicesIconsAnd3LangClicks() {
+(function samedayTrue6CardsAndTamilFontScale() {
+    var st = document.createElement('style');
+    st.textContent = 'html[data-sd-lang="ta"] body{font-size:12.5px!important}html[data-sd-lang="ta"] h1{font-size:1.95rem!important}html[data-sd-lang="ta"] h2{font-size:1.4rem!important}html[data-sd-lang="ta"] h3{font-size:0.95rem!important;line-height:1.3!important}html[data-sd-lang="ta"] p{font-size:0.8rem!important;line-height:1.4!important}';
+    document.head.appendChild(st);
+
     var c = 'https://jsdelivr.net';
-    var icons = [
-        c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png',
-        c + 'Package/3D/package_3d.png',
-        c + 'Delivery%20truck/3D/delivery_truck_3d.png',
-        c + 'Hamburger/3D/hamburger_3d.png',
-        c + 'Automobile/3D/automobile_3d.png',
-        c + 'Airplane/3D/airplane_3d.png'
-    ];
-    var pages = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
+    var ic = [c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png', c + 'Package/3D/package_3d.png', c + 'Delivery%20truck/3D/delivery_truck_3d.png', c + 'Hamburger/3D/hamburger_3d.png', c + 'Automobile/3D/automobile_3d.png', c + 'Airplane/3D/airplane_3d.png'];
+    var pg = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
 
     setInterval(function() {
         var box = document.querySelector('.app-box');
         if (!box) return;
-        var grid = box.querySelector('div[style*="grid"]');
-        if (!grid || grid.children.length < 6) return;
+        var activeNav = document.querySelector('.nav-item.active');
+        if (!activeNav || activeNav.id !== 'nav-services') return;
+
+        // Find ANY container inside .app-box that holds the 6 service cards (works regardless of class/style!)
+        var sixBox = null;
+        box.querySelectorAll('div').forEach(function(d) {
+            if (!sixBox && d.children.length === 6 && d.children.item(0).tagName === 'DIV') sixBox = d;
+        });
+        if (!sixBox) return;
 
         for (var i = 0; i < 6; i++) {
-            (function(card, imgUrl, pageId) {
+            (function(card, imgUrl, pageKey) {
                 if (!card) return;
-                // 1. Always show 3D Icon in Tamil, Sinhala & English (by card index, never by English text!)
                 if (!card.querySelector('img')) {
                     var im = document.createElement('img');
                     im.src = imgUrl;
-                    im.style.cssText = 'width:56px;height:56px;object-fit:contain;margin-bottom:8px;display:block;';
+                    im.style.cssText = 'width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;';
                     card.prepend(im);
                 }
-                // 2. Bind direct click for English, Tamil & Sinhala!
-                if (!card.dataset.sdBound3Lang) {
-                    card.dataset.sdBound3Lang = '1';
+                if (!card.dataset.sdSixBound) {
+                    card.dataset.sdSixBound = '1';
                     card.style.cursor = 'pointer';
-                    card.onclick = function(e) {
+                    card.addEventListener('click', function(e) {
                         e.preventDefault();
-                        e.stopPropagation();
-                        if (typeof window.openServiceFullScreen === 'function') {
-                            window.openServiceFullScreen(pageId);
-                        }
-                    };
+                        e.stopImmediatePropagation();
+                        if (typeof window.openServiceFullScreen === 'function') window.openServiceFullScreen(pageKey);
+                    }, true);
                 }
-            })(grid.children.item(i), icons.slice(i, i + 1).join(''), pages.slice(i, i + 1).join(''));
+            })(sixBox.children.item(i), ic.slice(i, i + 1).join(''), pg.slice(i, i + 1).join(''));
         }
     }, 150);
 })();
