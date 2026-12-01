@@ -1287,3 +1287,51 @@ setInterval(function() {
         }
     }, 150);
 })();
+(function zeroErrorSubPageLockAndCalFix() {
+    var calSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="42" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M8 24c0-5.5 4.5-10 10-10h28c5.5 0 10 4.5 10 10v4H8v-4z" fill="#ef4444"/><circle cx="22" cy="14" r="3" fill="#475569"/><circle cx="42" cy="14" r="3" fill="#475569"/><text x="32" y="47" font-family="sans-serif" font-size="18" font-weight="bold" fill="#0f172a" text-anchor="middle">24</text></svg>');
+
+    document.addEventListener('click', function(e) {
+        var nav = e.target.closest('.nav-item');
+        if (!nav) return;
+        if (nav.id !== 'nav-home') {
+            setTimeout(function() {
+                var box = document.querySelector('.app-box');
+                if (box) {
+                    box.dataset.v8Cards = '1';
+                    box.dataset.big4kNeon = '1';
+                    box.dataset.bigCardsDone = '1';
+                    box.dataset.cleanHome = '1';
+                }
+            }, 15);
+        }
+    });
+
+    setInterval(function() {
+        document.querySelectorAll('.sd-bot-3 img').forEach(function(img) {
+            if (img.src.indexOf('Calendar') !== -1 || img.naturalWidth === 0) img.src = calSvg;
+        });
+    }, 300);
+})();
+(function restoreAllNavPagesCleanly() {
+    var homeSaved = '';
+    var subViews = {
+        'nav-partner': '<h3 style="margin-bottom:8px;">🤝 Partner & Driver Registration</h3><p style="font-size:0.82rem;opacity:0.8;margin-bottom:12px;">Keep 100% of every fare. Register your Tuk-Tuk, Bike, Car, Van, Lorry, or Shop today.</p><input id="ptN" class="sd-fs-inp" placeholder="Full Name"><input id="ptP" class="sd-fs-inp" placeholder="Mobile Number (+94 7X XXX XXXX)"><select id="ptT" class="sd-fs-inp"><option>🛺 Tuk-Tuk / Auto Driver</option><option>🏍️ Delivery Rider</option><option>🚗 Car / Van Driver</option><option>🚚 Mini Lorry Owner</option><option>🍔 Restaurant / Shop Partner</option></select><input id="ptV" class="sd-fs-inp" placeholder="Vehicle Number / Shop Name"><button onclick="window.sdGoWA(\'Partner Sign-Up: \' + document.getElementById(\'ptN\').value + \' | \' + document.getElementById(\'ptP\').value + \' | \' + document.getElementById(\'ptT\').value)" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Submit Partner Application</button>',
+        'nav-ai': '<h3 style="margin-bottom:8px;">🤖 SameDay AI Assistant</h3><p style="font-size:0.82rem;opacity:0.8;margin-bottom:10px;">Ask anything about Kinniya rides, island-wide parcel rates, or food delivery.</p><div id="aiOut" style="padding:12px;border-radius:12px;background:rgba(37,99,235,0.1);margin-bottom:10px;font-size:0.85rem;">👋 Vanakkam! Where would you like to go or send a parcel today?</div><input id="aiQ" class="sd-fs-inp" placeholder="Type your question (e.g. Tuk-Tuk fare to Trinco?)"><button onclick="document.getElementById(\'aiOut\').textContent=\'✅ Estimated Tuk-Tuk fare from Kinniya to Trincomalee is ~LKR 1,800 (18.5 km). Tap Same-Day Rides to book!\'" style="width:100%;padding:11px;border-radius:12px;background:#2563eb;color:#fff;border:none;font-weight:700;cursor:pointer;">Ask SameDay AI</button>',
+        'nav-shop': '<h3 style="margin-bottom:8px;">🛍️ SameDay Online Mall</h3><p style="font-size:0.82rem;opacity:0.8;margin-bottom:12px;">Same-day delivery in Kinniya & island-wide Cash on Delivery.</p><button onclick="window.openServiceFullScreen(\'courier\')" style="width:100%;padding:12px;border-radius:12px;background:#ea580c;color:#fff;border:none;font-weight:700;cursor:pointer;">Order Custom Item / Shop Delivery</button>',
+        'nav-faq': '<h3 style="margin-bottom:8px;">🛡️ Safety & 24/7 Support</h3><p style="font-size:0.84rem;line-height:1.6;">• <strong>Verified Partners:</strong> Every driver & rider is NIC and license verified.<br>• <strong>Live GPS Tracking:</strong> Share your ride status anytime.<br>• <strong>Same-Day COD:</strong> Fast merchant payouts.</p>'
+    };
+
+    document.addEventListener('click', function(e) {
+        var nav = e.target.closest('.nav-item');
+        if (!nav) return;
+        var box = document.querySelector('.app-box');
+        if (!box) return;
+        if (box.innerHTML.indexOf('Choose your service') !== -1) homeSaved = box.innerHTML;
+
+        if (nav.id === 'nav-home' || nav.id === 'nav-services') {
+            if (homeSaved) box.innerHTML = homeSaved;
+        } else if (subViews[nav.id]) {
+            box.innerHTML = subViews[nav.id];
+        }
+    });
+})();
