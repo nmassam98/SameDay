@@ -1437,3 +1437,100 @@ setInterval(function() {
         }
     }, 250);
 })();
+(function samedayFullSiteTranslatorPart1() {
+    // 1. Unbreakable 4K 3D Smart Watch SVG Icon
+    var watch3D = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="22" y="4" width="20" height="56" rx="6" fill="#334155"/><rect x="14" y="14" width="36" height="36" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2.5"/><rect x="18" y="18" width="28" height="28" rx="7" fill="#1e293b"/><circle cx="32" cy="32" r="9" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M32 27v5l3 3" stroke="#ff914d" stroke-width="2.5" stroke-linecap="round"/></svg>');
+
+    setInterval(function() {
+        document.querySelectorAll('.prod-card').forEach(function(card) {
+            if (card.textContent.indexOf('Smart Watch') !== -1 && !card.dataset.watchFixed) {
+                card.dataset.watchFixed = '1';
+                var oldImg = card.querySelector('img');
+                if (oldImg) oldImg.src = watch3D;
+                else { var im = document.createElement('img'); im.src = watch3D; im.style.cssText = 'width:56px;height:56px;margin-bottom:8px;display:block;'; card.prepend(im); }
+            }
+        });
+    }, 300);
+
+    // 2. Complete Site-Wide Dictionary (English -> Tamil & Sinhala)
+    window.SD_FULL_TRANS = {
+        ta: {
+            "Home": "முகப்பு", "All Services": "அனைத்து சேவைகள்", "SameDay Shop": "SameDay ஷாப்", "SameDay AI": "SameDay AI", "Partner / Drive": "பார்ட்னர் / டிரைவர்", "Safety & FAQ": "பாதுகாப்பு & FAQ",
+            "Live in Kinniya • Expanding Island-wide": "கிண்ணியாவில் நேரலை • இலங்கை முழுவதும் விரிவாக்கம்",
+            "Sri Lanka’s All-in-One Super App.": "இலங்கையின் ஆல்-இன்-ஒன் சூப்பர் ஆப்.",
+            "Sri Lanka’s Fastest Everyday Super App • Book Same-Day Rides, order hot food to your doorstep, send island-wide COD parcels, or hire mini lorries — all in one app!": "இலங்கையின் அதிவேக சூப்பர் ஆப் • உடனடி சவாரி, வீட்டு வாசலுக்கு சூடான உணவு, இலங்கை முழுவதும் COD பார்சல் மற்றும் மினி லாரி — அனைத்தும் ஒரே ஆப்பில்!",
+            "Explore SameDay Online Mall": "SameDay ஆன்லைன் ஷாப்பிங் செல்லவும்",
+            "Everyday Services": "தினசரி சேவைகள்", "Driver Commission": "டிரைவர் கமிஷன்", "COD Settlement": "பணம் பட்டுவாடா",
+            "Choose your service.": "உங்கள் சேவையைத் தேர்ந்தெடுக்கவும்.",
+            "Same-Day Rides": "Same-Day சவாரிகள்", "2 min away • Live GPS": "2 நிமிடத்தில் • நேரடி GPS",
+            "Order Foods": "உணவு ஆர்டர்", "To your doorstep": "உங்கள் வீட்டு வாசலுக்கு",
+            "Send Parcels": "பார்சல் அனுப்புக", "Same-Day Courier": "அதே நாள் கூரியர்",
+            "Self-Drive": "சுய ஓட்டுநர்", "Rentals": "வாடகை கார்",
+            "Book Ahead": "முன்பதிவு", "Airport & Events": "விமான நிலையம் & நிகழ்வுகள்",
+            "Mini Lorry & Heavy Cargo": "மினி லாரி & கனரக சரக்கு", "Island-wide goods transport": "இலங்கை முழுவதும் சரக்கு போக்குவரத்து",
+            "Six everyday services, one super app.": "ஆறு தினசரி சேவைகள், ஒரே சூப்பர் ஆப்.",
+            "Book Any Service Now": "இப்போதே சேவையை முன்பதிவு செய்க",
+            "Flash Deals & Same-Day Delivery in Sri Lanka.": "இலங்கையில் அதிரடி சலுகைகள் & அதே நாள் டெலிவரி.",
+            "Buy Now (Same-Day COD)": "இப்போதே வாங்குக (COD)"
+        },
+        si: {
+            "Home": "මුල් පිටුව", "All Services": "සියලුම සේවාවන්", "SameDay Shop": "SameDay සාප්පුව", "SameDay AI": "SameDay AI", "Partner / Drive": "රියදුරු / හවුල්කරු", "Safety & FAQ": "ආරක්ෂාව & FAQ",
+            "Live in Kinniya • Expanding Island-wide": "කින්නියා හි සජීවීව • දිවයින පුරා ව්‍යාප්ත වේ",
+            "Sri Lanka’s All-in-One Super App.": "ශ්‍රී ලංකාවේ සියල්ල එකම සුපිරි ඇප් එක.",
+            "Sri Lanka’s Fastest Everyday Super App • Book Same-Day Rides, order hot food to your doorstep, send island-wide COD parcels, or hire mini lorries — all in one app!": "ශ්‍රී ලංකාවේ වේගවත්ම සුපිරි ඇප් එක • ගමන් බිමන්, නිවසටම ආහාර, පාර්සල් සහ ලොරි සේවා — සියල්ල එකම ඇප් එකකින්!",
+            "Explore SameDay Online Mall": "SameDay ඔන්ලයින් සාප්පුවට පිවිසෙන්න",
+            "Everyday Services": "දෛනික සේවාවන්", "Driver Commission": "රියදුරු කොමිස්", "COD Settlement": "මුදල් ගෙවීම",
+            "Choose your service.": "ඔබේ සේවාව තෝරන්න.",
+            "Same-Day Rides": "Same-Day ගමන්", "2 min away • Live GPS": "විනාඩි 2 කින් • සජීවී GPS",
+            "Order Foods": "ආහාර ඇණවුම්", "To your doorstep": "ඔබේ නිවසටම",
+            "Send Parcels": "පාර්සල් යවන්න", "Same-Day Courier": "එදිනම කුරියර්",
+            "Self-Drive": "කාර් කුලියට", "Rentals": "වාහන කුලියට",
+            "Book Ahead": "කලින් වෙන්කරන්න", "Airport & Events": "ගුවන් තොටුපළ සහ උත්සව",
+            "Mini Lorry & Heavy Cargo": "මිනි ලොරි සහ භාණ්ඩ ප්‍රවාහනය", "Island-wide goods transport": "දිවයින පුරා භාණ්ඩ ප්‍රවාහනය",
+            "Six everyday services, one super app.": "දෛනික සේවා හයක්, එකම සුපිරි ඇප් එකක්.",
+            "Book Any Service Now": "දැන්ම සේවාවක් වෙන්කරවා ගන්න",
+            "Flash Deals & Same-Day Delivery in Sri Lanka.": "ශ්‍රී ලංකාවේ විශේෂ දීමනා සහ එදිනම බෙදාහැරීම.",
+            "Buy Now (Same-Day COD)": "දැන්ම මිලදී ගන්න (COD)"
+        }
+    };
+})();
+(function samedayFullSiteTranslatorPart2() {
+    function applySiteLanguage(lang) {
+        var dict = (window.SD_FULL_TRANS && window.SD_FULL_TRANS[lang]) || null;
+        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!node.parentElement || node.parentElement.tagName === 'SCRIPT' || node.parentElement.tagName === 'STYLE' || node.parentElement.tagName === 'OPTION') continue;
+            var raw = node.nodeValue.trim();
+            if (!raw) continue;
+            if (!node._origEn) node._origEn = node.nodeValue;
+
+            if (lang === 'en') {
+                if (node.nodeValue !== node._origEn) node.nodeValue = node._origEn;
+            } else if (dict) {
+                var cleanOrig = node._origEn.trim();
+                for (var enKey in dict) {
+                    if (cleanOrig === enKey || cleanOrig.indexOf(enKey) !== -1) {
+                        var translated = node._origEn.replace(enKey, dict[enKey]);
+                        if (node.nodeValue !== translated) node.nodeValue = translated;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    setInterval(function() {
+        var sel = document.getElementById('langSelectBox') || document.querySelector('.nav-btns select');
+        if (sel) {
+            if (!sel.dataset.fullLangHooked) {
+                sel.dataset.fullLangHooked = '1';
+                sel.addEventListener('change', function() {
+                    window.SD_LANG = sel.value;
+                    applySiteLanguage(sel.value);
+                });
+            }
+            if (window.SD_LANG && window.SD_LANG !== 'en') applySiteLanguage(window.SD_LANG);
+        }
+    }, 300);
+})();
