@@ -1958,3 +1958,47 @@ setInterval(function() {
         }, true);
     });
 })();
+(function samedayFixAll3ScreenshotBugs() {
+    var watchSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="22" y="4" width="20" height="56" rx="6" fill="#334155"/><rect x="14" y="14" width="36" height="36" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2.5"/><rect x="18" y="18" width="28" height="28" rx="7" fill="#1e293b"/><circle cx="32" cy="32" r="9" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M32 27v5l3 3" stroke="#ff914d" stroke-width="2.5" stroke-linecap="round"/></svg>');
+    var c = 'https://jsdelivr.net';
+    var validUrls = {
+        ride: c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png',
+        food: c + 'Hamburger/3D/hamburger_3d.png',
+        parcel: c + 'Package/3D/package_3d.png',
+        car: c + 'Automobile/3D/automobile_3d.png',
+        cal: c + 'Calendar/3D/calendar_3d.png',
+        truck: c + 'Delivery%20truck/3D/delivery_truck_3d.png',
+        watch: watchSvg
+    };
+
+    // 1. Remove stuck "SAMEDAY AI ASSISTANT" header when switching to Home, All Services, or Shop!
+    document.addEventListener('click', function(e) {
+        var nav = e.target.closest('#nav-home, #nav-services, #nav-shop, #nav-partner, #nav-faq');
+        if (!nav) return;
+        document.querySelectorAll('div, h1, h2, p').forEach(function(el) {
+            if (el.children.length === 0 && (el.textContent.trim() === 'SAMEDAY AI ASSISTANT' || el.textContent.trim() === 'Just say or type what you need.')) {
+                el.style.display = 'none';
+            }
+        });
+    }, true);
+
+    // 2. Continuously remove ANY broken/duplicate <img> & fix all 5 broken Home icons + Smart Watch icon
+    setInterval(function() {
+        document.querySelectorAll('.sd-adv-card').forEach(function(card) {
+            var t = card.textContent, im = card.querySelector('img');
+            if (!im) { im = document.createElement('img'); im.style.cssText = 'width:54px;height:54px;object-fit:contain;margin:0 auto 6px;display:block;'; card.prepend(im); }
+            var want = t.indexOf('Food') !== -1 ? validUrls.food : (t.indexOf('Parcel') !== -1 ? validUrls.parcel : (t.indexOf('Self-Drive') !== -1 ? validUrls.car : (t.indexOf('Ahead') !== -1 ? validUrls.cal : (t.indexOf('Lorry') !== -1 ? validUrls.truck : validUrls.ride))));
+            if (im.src !== want) im.src = want;
+        });
+
+        document.querySelectorAll('.info-card, .prod-card').forEach(function(card) {
+            var imgs = card.querySelectorAll('img');
+            // Delete any extra duplicate image (2nd image) inside the same card!
+            for (var i = 1; i < imgs.length; i++) imgs[i].remove();
+            if (imgs[0]) {
+                if (card.textContent.indexOf('Smart Watch') !== -1 && imgs[0].src !== watchSvg) imgs[0].src = watchSvg;
+                else if (imgs[0].complete && imgs[0].naturalWidth === 0) imgs[0].src = validUrls.ride;
+            }
+        });
+    }, 150);
+})();
