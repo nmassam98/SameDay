@@ -1175,8 +1175,8 @@ setInterval(function() {
         function up() { if (!active) return; active = false; if (moved) targetY = targetY < (pTop + pMid) / 2 ? pTop : (targetY < (pMid + pBot) / 2 ? pMid : pBot); }
 
         // 2. Smooth Touch + PC Mouse Support
-        sh.addEventListener('touchstart', function(e) { down(e.touches.at(0).clientY, e.target); }, { passive: true });
-        sh.addEventListener('touchmove', function(e) { move(e.touches.at(0).clientY, e); }, { passive: false });
+        sh.addEventListener('touchstart', function(e) { down(e.touches.item(0).clientY, e.target); }, { passive: true });
+        sh.addEventListener('touchmove', function(e) { move(e.touches.item(0).clientY, e); }, { passive: false });
         sh.addEventListener('touchend', up);
         sh.addEventListener('mousedown', function(e) { down(e.clientY, e.target); });
         window.addEventListener('mousemove', function(e) { move(e.clientY, e); });
