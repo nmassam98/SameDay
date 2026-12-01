@@ -1579,3 +1579,24 @@ setInterval(function() {
         }
     }, 200);
 })();
+(function fixSubPagesNavigationAndBookAheadIcon() {
+    // 1. Fix broken Book Ahead icon with unbreakable 3D Calendar SVG
+    var calSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="42" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M8 24c0-5.5 4.5-10 10-10h28c5.5 0 10 4.5 10 10v4H8v-4z" fill="#ef4444"/><circle cx="22" cy="14" r="3" fill="#475569"/><circle cx="42" cy="14" r="3" fill="#475569"/><text x="32" y="47" font-family="sans-serif" font-size="18" font-weight="bold" fill="#0f172a" text-anchor="middle">24</text></svg>');
+
+    setInterval(function() {
+        document.querySelectorAll('.sd-bot-3 img').forEach(function(img) {
+            if (img.src.indexOf('Calendar') !== -1 || img.naturalWidth === 0) img.src = calSvg;
+        });
+
+        // 2. Keep "Choose your service" cards ONLY on Home tab — restore real pages for Partner/AI/Shop/Services!
+        var isHome = document.getElementById('nav-home') && document.getElementById('nav-home').classList.contains('active');
+        var box = document.querySelector('.app-box');
+        if (box && !isHome && box.innerHTML.indexOf('Choose your service') !== -1) {
+            // Trigger app.js to re-render the real sub-page content immediately
+            var activeNav = document.querySelector('.nav-item.active');
+            if (activeNav && typeof renderPage === 'function') {
+                renderPage(activeNav.id.replace('nav-', ''));
+            }
+        }
+    }, 200);
+})();
