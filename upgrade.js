@@ -1232,3 +1232,23 @@ setInterval(function() {
         window.addEventListener('mouseup', up);
     }, 250);
 })();
+(function step1FixSubPagesAndBookAheadIcon() {
+    var calSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="42" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M8 24c0-5.5 4.5-10 10-10h28c5.5 0 10 4.5 10 10v4H8v-4z" fill="#ef4444"/><circle cx="22" cy="14" r="3" fill="#475569"/><circle cx="42" cy="14" r="3" fill="#475569"/><text x="32" y="47" font-family="sans-serif" font-size="18" font-weight="bold" fill="#0f172a" text-anchor="middle">24</text></svg>');
+
+    // Save the real sub-page renderer before home cards overwrite .app-box
+    document.addEventListener('click', function(e) {
+        var nav = e.target.closest('.nav-item');
+        if (!nav || nav.id === 'nav-home') return;
+        setTimeout(function() {
+            var box = document.querySelector('.app-box');
+            if (box && box.dataset.big4kNeon) delete box.dataset.big4kNeon;
+            if (box && box.dataset.v8Cards) delete box.dataset.v8Cards;
+        }, 30);
+    }, true);
+
+    setInterval(function() {
+        document.querySelectorAll('.sd-bot-3 img').forEach(function(img) {
+            if (img.src.indexOf('Calendar') !== -1 || img.naturalWidth === 0) img.src = calSvg;
+        });
+    }, 300);
+})();
