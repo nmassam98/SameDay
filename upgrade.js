@@ -2033,59 +2033,60 @@ setInterval(function() {
         paintEats();
     };
 })();
-(function samedayCleanPinPickerAndGps() {
-    var pinIcon = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#fff"/></svg>');
-    var activeInput = null, liveMap = null, gpsMarker = null;
+(function samedayUniversalInputPinPicker() {
+    var pinSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#fff"/></svg>');
+    var targetInp = null;
 
     setInterval(function() {
         var ov = document.getElementById('sdFullScreenOverlay');
         if (!ov || ov.style.display !== 'block') return;
-        var fromBox = ov.querySelector('#fsFrom'), toBox = ov.querySelector('#fsTo');
-        if (!fromBox || !toBox || fromBox.dataset.pinWired) return;
-        fromBox.dataset.pinWired = '1';
 
-        var mapDiv = ov.querySelector('#sdMapCanvas, #sdRealMap');
-        if (mapDiv && typeof L !== 'undefined') {
-            mapDiv.innerHTML = ''; if (mapDiv._leaflet_id) mapDiv._leaflet_id = null;
-            liveMap = L.map(mapDiv.id, { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
-            L.tileLayer('https://a.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(liveMap);
-            gpsMarker = L.circleMarker([8.4981, 81.1818], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(liveMap);
-            setTimeout(function() { liveMap.invalidateSize(); liveMap.panBy(new Array(0, 110)); }, 120);
+        // Find the first 2 visible text inputs (Pickup & Dropoff) regardless of their ID!
+        var inputs = ov.querySelectorAll('input[type="text"], input:not([type])');
+        if (inputs.length < 2 || inputs.item(0).dataset.pinAdded) return;
+        inputs.item(0).dataset.pinAdded = '1';
+
+        var pinMarker = document.createElement('div');
+        pinMarker.style.cssText = 'position:fixed;top:38%;left:50%;transform:translate(-50%,-100%);z-index:2147483640;display:none;pointer-events:none;text-align:center;';
+        pinMarker.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;box-shadow:0 4px 10px rgba(0,0,0,0.3);">Drag map to set pin</div><img src="' + pinSvg + '" width="44">';
+
+        var okBtn = document.createElement('button');
+        okBtn.textContent = '✅ Confirm Spot';
+        okBtn.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:2147483641;display:none;background:#16a34a;color:#fff;border:none;padding:12px 24px;border-radius:22px;font-weight:800;font-size:0.9rem;box-shadow:0 6px 18px rgba(0,0,0,0.35);cursor:pointer;';
+        ov.appendChild(pinMarker); ov.appendChild(okBtn);
+
+        okBtn.onclick = function() {
+            var m = window.sdActiveLeafletMap || (window.L && Object.values(window).filter(function(v) { return v && typeof v.getCenter === 'function'; }).item(0));
+            if (targetInp) {
+                if (m && typeof m.getCenter === 'function') {
+                    var c = m.getCenter();
+                    targetInp.value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
+                } else {
+                    targetInp.value = '8.49810, 81.18180 (Pinned Spot)';
+                }
+            }
+            pinMarker.style.display = 'none'; okBtn.style.display = 'none';
+        };
+
+        for (var i = 0; i < 2; i++) {
+            (function(inp) {
+                var box = document.createElement('div');
+                box.style.cssText = 'position:relative;margin-bottom:8px;width:100%;';
+                inp.style.marginBottom = '0'; inp.style.paddingRight = '44px';
+                inp.parentNode.insertBefore(box, inp); box.appendChild(inp);
+
+                var pBtn = document.createElement('button');
+                pBtn.type = 'button';
+                pBtn.innerHTML = '<img src="' + pinSvg + '" width="20">';
+                pBtn.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;';
+                pBtn.onclick = function(e) {
+                    e.stopPropagation();
+                    targetInp = inp;
+                    pinMarker.style.display = 'block';
+                    okBtn.style.display = 'block';
+                };
+                box.appendChild(pBtn);
+            })(inputs.item(i));
         }
-
-        var pinBadge = document.createElement('div');
-        pinBadge.style.cssText = 'position:absolute;top:38%;left:50%;transform:translate(-50%,-100%);z-index:45;display:none;pointer-events:none;text-align:center;';
-        pinBadge.innerHTML = '<div style="background:#0f172a;color:#fff;padding:3px 9px;border-radius:10px;font-size:0.72rem;font-weight:800;margin-bottom:2px;">Drag map to set spot</div><img src="' + pinIcon + '" width="42">';
-        var doneBtn = document.createElement('button');
-        doneBtn.textContent = '✅ Confirm Spot';
-        doneBtn.style.cssText = 'position:absolute;bottom:76px;left:50%;transform:translateX(-50%);z-index:46;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;cursor:pointer;';
-        ov.appendChild(pinBadge); ov.appendChild(doneBtn);
-
-        doneBtn.onclick = function() {
-            if (liveMap && activeInput) { var c = liveMap.getCenter(); activeInput.value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5); }
-            pinBadge.style.display = 'none'; doneBtn.style.display = 'none';
-        };
-
-        [fromBox, toBox].forEach(function(inp) {
-            var wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;margin-bottom:8px;';
-            inp.style.marginBottom = '0'; inp.style.paddingRight = '42px';
-            inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
-            var btn = document.createElement('button'); btn.type = 'button';
-            btn.innerHTML = '<img src="' + pinIcon + '" width="18">';
-            btn.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;';
-            btn.onclick = function(e) { e.stopPropagation(); activeInput = inp; pinBadge.style.display = 'block'; doneBtn.style.display = 'block'; };
-            wrap.appendChild(btn);
-        });
-
-        var gps = ov.querySelector('#sdGpsBtn, #sdFloatTarget');
-        if (gps) gps.onclick = function(e) {
-            e.stopPropagation(); gps.textContent = '⏳';
-            navigator.geolocation.getCurrentPosition(function(p) {
-                var la = p.coords.latitude, ln = p.coords.longitude;
-                fromBox.value = la.toFixed(5) + ', ' + ln.toFixed(5);
-                if (liveMap && gpsMarker) { gpsMarker.setLatLng([la, ln]); liveMap.setView([la, ln], 17); setTimeout(function() { liveMap.panBy(new Array(0, 110)); }, 80); }
-                gps.textContent = '🎯';
-            }, function() { gps.textContent = '🎯'; });
-        };
     }, 200);
 })();
