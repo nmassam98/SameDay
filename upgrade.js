@@ -1954,44 +1954,32 @@ setInterval(function() {
         sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
     }, 150);
 })();
-(function samedayTrueSingleHomeAndVaangaProEats() {
-    var oldBtn = document.getElementById('sdSingleMasterHome');
-    if (oldBtn) oldBtn.remove();
+(function samedayVaangaFullStorefrontsAndSingleHome() {
+    // 1. Wipe ALL duplicate Home buttons & fix page viewport zoom strictly
+    var cleanCss = document.createElement('style');
+    cleanCss.textContent = 'html,body{margin:0!important;padding:0!important;width:100%!important;overflow-x:hidden!important}#sdRideHomeBtn,#sdFixedHomeBtn,#sdTopLeftHomeBtn,#sdGuaranteedBackBtn,#sdSingleMasterHome{display:none!important}#sdOneCleanHomeBtn{position:fixed!important;top:12px!important;left:12px!important;z-index:2147483647!important;background:#0f172a!important;color:#fff!important;border:2px solid #fff!important;padding:8px 14px!important;border-radius:20px!important;font-weight:800!important;font-size:0.82rem!important;box-shadow:0 4px 12px rgba(0,0,0,0.35)!important;cursor:pointer!important}';
+    document.head.appendChild(cleanCss);
 
-    // 1. Guarantee ONLY ONE crisp "← Home" button inside overlay & lock background scroll completely
+    var oneBtn = document.createElement('button');
+    oneBtn.id = 'sdOneCleanHomeBtn';
+    oneBtn.textContent = '← Home';
+    oneBtn.style.display = 'none';
+    oneBtn.onclick = function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (ov) ov.style.display = 'none';
+        oneBtn.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+    document.body.appendChild(oneBtn);
+
     setInterval(function() {
         var ov = document.getElementById('sdFullScreenOverlay');
-        if (!ov || ov.style.display !== 'block') {
-            document.documentElement.style.overflow = '';
-            document.body.style.overflow = '';
-            return;
-        }
-        document.documentElement.style.overflow = 'hidden';
-        document.body.style.overflow = 'hidden';
-        ov.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:999999;display:block;overflow:hidden;';
+        var open = ov && ov.style.display === 'block';
+        oneBtn.style.display = open ? 'block' : 'none';
+        if (open) ov.querySelectorAll('button').forEach(function(b) { if (b.id !== 'sdOneCleanHomeBtn' && b.textContent.indexOf('Home') !== -1) b.remove(); });
+    }, 100);
 
-        // Remove any duplicate Home buttons inside ov, keep ONLY ONE clean button
-        var btns = ov.querySelectorAll('button');
-        var kept = false;
-        btns.forEach(function(b) {
-            if (b.textContent.indexOf('Home') !== -1) {
-                if (!kept) {
-                    kept = true;
-                    b.style.cssText = 'position:absolute;top:14px;left:14px;z-index:50;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;box-shadow:0 4px 12px rgba(0,0,0,0.35);cursor:pointer;';
-                    b.onclick = function() { ov.style.display = 'none'; document.documentElement.style.overflow = ''; document.body.style.overflow = ''; };
-                } else { b.remove(); }
-            }
-        });
-        if (!kept) {
-            var nb = document.createElement('button');
-            nb.textContent = '← Home';
-            nb.style.cssText = 'position:absolute;top:14px;left:14px;z-index:50;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;box-shadow:0 4px 12px rgba(0,0,0,0.35);cursor:pointer;';
-            nb.onclick = function() { ov.style.display = 'none'; document.documentElement.style.overflow = ''; document.body.style.overflow = ''; };
-            ov.appendChild(nb);
-        }
-    }, 120);
-
-    // 2. Full Vaanga-Style Restaurant Storefronts, Category Chips, Search & Floating Cart
+    // 2. Full Vaanga-Style Restaurant Storefronts -> Click Restaurant -> Full Menu + Live Cart
     var origOpen = window.openServiceFullScreen;
     window.openServiceFullScreen = function(tab) {
         if (origOpen) origOpen(tab);
@@ -2001,47 +1989,47 @@ setInterval(function() {
         var isDark = !document.body.classList.contains('light-mode');
         var bg = isDark ? '#0b1120' : '#f1f5f9', card = isDark ? '#1e293b' : '#ffffff', txt = isDark ? '#f8fafc' : '#0f172a';
 
-        var dishes = [
-            { id: 0, rest: 'Thavakkal Hotel', cat: 'Biriyani', name: 'Special Chicken Dum Biriyani', price: 850, time: '20 min', rate: '4.9', e: '🍛' },
-            { id: 1, rest: 'KBC Fried Chicken', cat: 'Chicken', name: 'Crispy Bucket Chicken (4 Pcs)', price: 1200, time: '15 min', rate: '4.8', e: '🍗' },
-            { id: 2, rest: 'Mansoorah Restaurant', cat: 'Kottu', name: 'Beef Cheese Kottu Parotta', price: 950, time: '25 min', rate: '4.8', e: '🥘' },
-            { id: 3, rest: 'Al Salam Hotel', cat: 'Kottu', name: 'Chicken Nasigoreng + Bullseye', price: 900, time: '20 min', rate: '4.7', e: '🍳' },
-            { id: 4, rest: 'Al Matham Biriyani', cat: 'Biriyani', name: 'Mutton Royal Biriyani + Egg', price: 1350, time: '25 min', rate: '4.9', e: '🍲' },
-            { id: 5, rest: 'Ceylon Darbar', cat: 'FastFood', name: 'Spicy Chicken Shawarma + Fries', price: 650, time: '15 min', rate: '4.8', e: '🌯' }
+        var stores = [
+            { id: 'thavakkal', name: 'Thavakkal Hotel', tag: 'Biriyani • South Indian • Family Meals', rate: '4.9', time: '20-25 min', fee: 'LKR 100', badge: '🔥 Best Seller', items: [{ n: 'Special Chicken Dum Biriyani', p: 850 }, { n: 'Mutton Dum Biriyani', p: 1300 }, { n: 'Ghee Roast Masala Dosa', p: 450 }, { n: 'Chicken 65 (8 Pcs)', p: 750 }] },
+            { id: 'kbc', name: 'KBC Fried Chicken', tag: 'Crispy Chicken • Burgers • Wraps', rate: '4.8', time: '15-20 min', fee: 'LKR 80', badge: '⚡ Fast Delivery', items: [{ n: 'Crispy Bucket Chicken (4 Pcs)', p: 1200 }, { n: 'Zinger Crispy Chicken Burger', p: 780 }, { n: 'Spicy Chicken Twister Wrap', p: 650 }, { n: 'French Fries (Large)', p: 450 }] },
+            { id: 'mansoorah', name: 'Mansoorah Restaurant', tag: 'Cheese Kottu • Nasigoreng • Grill', rate: '4.8', time: '25-30 min', fee: 'LKR 100', badge: '⭐ Top Rated', items: [{ n: 'Beef Cheese Kottu Parotta', p: 950 }, { n: 'Chicken Masala Kottu', p: 750 }, { n: 'Seafood Nasigoreng', p: 1100 }, { n: 'BBQ Tandoori Half Chicken', p: 1250 }] },
+            { id: 'alsalam', name: 'Al Salam & Al Matham', tag: 'Arabic Mandi • Shawarma • Juices', rate: '4.9', time: '20-30 min', fee: 'Free', badge: '🎁 Free Delivery', items: [{ n: 'Arabic Chicken Mandi (Full)', p: 1600 }, { n: 'Lebanese Chicken Shawarma', p: 550 }, { n: 'Fresh Avocado Milkshake', p: 420 }, { n: 'Falooda Royal Glass', p: 380 }] }
         ];
-        var selCat = 'All', qTxt = '', cart = {};
+        var activeStore = null, cart = {}, search = '';
 
-        ov.innerHTML = '<div style="position:absolute;inset:0;background:' + bg + ';color:' + txt + ';overflow-y:auto;padding:58px 16px 110px;"><div style="max-width:640px;margin:0 auto;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h2 style="font-size:1.3rem;font-weight:800;">🍔 SameDay Eats</h2><span style="background:rgba(34,197,94,0.16);color:#16a34a;padding:4px 10px;border-radius:12px;font-size:0.75rem;font-weight:800;">⚡ Kinniya Express</span></div><input id="sdFoodSearch" class="sd-fs-inp" placeholder="🔍 Search Biriyani, Kottu, Chicken, or Restaurant..."><div id="sdFoodCats" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px;"></div><div id="sdFoodGrid"></div><div style="background:' + card + ';padding:14px;border-radius:16px;margin-top:12px;border:1px solid rgba(148,163,184,0.25);"><strong style="display:block;margin-bottom:8px;">📍 Delivery Details (Cash at Door)</strong><input id="sdEatsAddr" class="sd-fs-inp" placeholder="House No / Road / Landmark in Kinniya"><input id="sdEatsPhone" class="sd-fs-inp" style="margin-bottom:0;" placeholder="Mobile Number (+94 7X XXX XXXX)"></div></div></div><div id="sdFloatCartBar" style="position:absolute;bottom:14px;left:16px;right:16px;max-width:608px;margin:0 auto;background:#16a34a;color:#fff;padding:13px 18px;border-radius:18px;display:none;justify-content:space-between;align-items:center;font-weight:800;box-shadow:0 8px 24px rgba(22,163,74,0.4);cursor:pointer;z-index:60;"></div>';
+        ov.innerHTML = '<div style="position:fixed;inset:0;background:' + bg + ';color:' + txt + ';overflow-y:auto;padding:56px 14px 100px;"><div style="max-width:640px;margin:0 auto;" id="sdEatsBody"></div></div><div id="sdEatsCartBar" style="position:fixed;bottom:14px;left:14px;right:14px;max-width:612px;margin:0 auto;background:#16a34a;color:#fff;padding:13px 18px;border-radius:18px;display:none;justify-content:space-between;align-items:center;font-weight:800;box-shadow:0 8px 24px rgba(22,163,74,0.4);cursor:pointer;z-index:80;"></div>';
 
-        var cats = ['All', 'Biriyani', 'Kottu', 'Chicken', 'FastFood'];
-        document.getElementById('sdFoodCats').innerHTML = cats.map(function(c) {
-            return '<button onclick="window._sdSetCat(\'' + c + '\')" style="padding:6px 13px;border-radius:16px;border:1px solid #cbd5e1;background:' + (c === 'All' ? '#ea580c' : card) + ';color:' + (c === 'All' ? '#fff' : txt) + ';font-weight:700;font-size:0.78rem;white-space:nowrap;cursor:pointer;">' + c + '</button>';
-        }).join('');
+        window._sdOpenStore = function(sid) { activeStore = stores.filter(function(s) { return s.id === sid; })[0] || null; paintEats(); };
+        window._sdCartAdd = function(key, price, delta) {
+            if (!cart[key]) cart[key] = { qty: 0, price: price };
+            cart[key].qty = Math.max(0, cart[key].qty + delta);
+            if (cart[key].qty === 0) delete cart[key];
+            paintEats();
+        };
 
-        window._sdSetCat = function(c) { selCat = c; renderFoods(); };
-        document.getElementById('sdFoodSearch').oninput = function(e) { qTxt = e.target.value.toLowerCase(); renderFoods(); };
-        window._sdAddFood = function(id, delta) { cart[id] = Math.max(0, (cart[id] || 0) + delta); renderFoods(); };
+        function paintEats() {
+            var body = document.getElementById('sdEatsBody');
+            if (!activeStore) {
+                body.innerHTML = '<div style="background:linear-gradient(135deg,#ea580c,#ff5e62);color:#fff;padding:14px 16px;border-radius:18px;margin-bottom:12px;"><div style="font-size:0.74rem;font-weight:800;opacity:0.9;">KINNIYA FOOD FESTIVAL</div><div style="font-size:1.1rem;font-weight:800;">Free Delivery on orders above LKR 1,500!</div></div><input id="sdStoreSearch" class="sd-fs-inp" placeholder="🔍 Search restaurants or dishes (Biriyani, Kottu, Burger)..." value="' + search + '"><h3 style="margin:10px 0;font-size:1.05rem;">🏪 Popular Restaurants in Kinniya</h3>' + stores.filter(function(s) { return !search || s.name.toLowerCase().indexOf(search) !== -1 || s.tag.toLowerCase().indexOf(search) !== -1; }).map(function(s) {
+                    return '<div onclick="window._sdOpenStore(\'' + s.id + '\')" style="background:' + card + ';border-radius:18px;padding:14px;margin-bottom:10px;border:1px solid rgba(148,163,184,0.25);cursor:pointer;"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:1.05rem;">' + s.name + '</strong><span style="background:rgba(22,163,74,0.15);color:#16a34a;padding:3px 9px;border-radius:10px;font-size:0.74rem;font-weight:800;">⭐ ' + s.rate + '</span></div><div style="font-size:0.8rem;opacity:0.75;margin:4px 0 8px;">' + s.tag + '</div><div style="display:flex;gap:10px;font-size:0.75rem;font-weight:700;"><span>🕒 ' + s.time + '</span><span>🛵 Delivery: ' + s.fee + '</span><span style="color:#ea580c;">' + s.badge + '</span></div></div>';
+                }).join('');
+                document.getElementById('sdStoreSearch').oninput = function(e) { search = e.target.value.toLowerCase(); paintEats(); };
+            } else {
+                body.innerHTML = '<button onclick="window._sdOpenStore(null)" style="background:rgba(148,163,184,0.2);border:none;color:inherit;padding:7px 13px;border-radius:12px;font-weight:700;margin-bottom:10px;cursor:pointer;">← All Restaurants</button><div style="background:' + card + ';padding:14px;border-radius:18px;margin-bottom:12px;border:1px solid rgba(148,163,184,0.25);"><h2 style="font-size:1.2rem;">' + activeStore.name + '</h2><div style="font-size:0.8rem;opacity:0.75;">' + activeStore.tag + ' • ⭐ ' + activeStore.rate + ' • 🕒 ' + activeStore.time + '</div></div>' + activeStore.items.map(function(it) {
+                    var k = activeStore.name + ' - ' + it.n, q = (cart[k] && cart[k].qty) || 0;
+                    return '<div style="background:' + card + ';padding:13px;border-radius:15px;margin-bottom:8px;border:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;align-items:center;"><div><strong>' + it.n + '</strong><div style="color:#16a34a;font-weight:800;font-size:0.85rem;">LKR ' + it.p + '</div></div><div style="display:flex;align-items:center;gap:8px;">' + (q > 0 ? '<button onclick="window._sdCartAdd(\'' + k + '\',' + it.p + ',-1)" style="width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:transparent;color:inherit;font-weight:800;cursor:pointer;">-</button><strong>' + q + '</strong>' : '') + '<button onclick="window._sdCartAdd(\'' + k + '\',' + it.p + ',1)" style="padding:6px 12px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">+ Add</button></div></div>';
+                }).join('') + '<input id="sdFoodAddr" class="sd-fs-inp" style="margin-top:10px;" placeholder="📍 Enter Delivery Address & Mobile Number">';
+            }
 
-        function renderFoods() {
-            var filtered = dishes.filter(function(d) {
-                var matchC = selCat === 'All' || d.cat === selCat;
-                var matchQ = !qTxt || d.name.toLowerCase().indexOf(qTxt) !== -1 || d.rest.toLowerCase().indexOf(qTxt) !== -1;
-                return matchC && matchQ;
-            });
-            document.getElementById('sdFoodGrid').innerHTML = filtered.map(function(d) {
-                var qty = cart[d.id] || 0;
-                return '<div style="background:' + card + ';border-radius:16px;padding:13px;margin-bottom:9px;border:1px solid rgba(148,163,184,0.22);display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div style="font-size:0.74rem;font-weight:800;color:#ea580c;">' + d.rest + ' • ⭐ ' + d.rate + ' (' + d.time + ')</div><div style="font-weight:800;font-size:0.95rem;margin:2px 0;">' + d.e + ' ' + d.name + '</div><div style="color:#16a34a;font-weight:800;font-size:0.86rem;">LKR ' + d.price + '</div></div><div style="display:flex;align-items:center;gap:8px;">' + (qty > 0 ? '<button onclick="window._sdAddFood(' + d.id + ',-1)" style="width:30px;height:30px;border-radius:9px;border:1px solid #cbd5e1;background:transparent;color:inherit;font-weight:800;cursor:pointer;">-</button><strong>' + qty + '</strong>' : '') + '<button onclick="window._sdAddFood(' + d.id + ',1)" style="padding:7px 13px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">+ Add</button></div></div>';
-            }).join('');
-
-            var count = 0, sum = 0, summary = [];
-            dishes.forEach(function(d) { var q = cart[d.id] || 0; if (q > 0) { count += q; sum += q * d.price; summary.push(d.name + ' (' + d.rest + ') x' + q); } });
-            var bar = document.getElementById('sdFloatCartBar');
-            if (count > 0) {
+            var totalQty = 0, totalAmt = 0, orderLines = [];
+            for (var key in cart) { totalQty += cart[key].qty; totalAmt += cart[key].qty * cart[key].price; orderLines.push(key + ' x' + cart[key].qty); }
+            var bar = document.getElementById('sdEatsCartBar');
+            if (totalQty > 0) {
                 bar.style.display = 'flex';
-                bar.innerHTML = '<span>🛒 ' + count + ' Item(s) • LKR ' + sum + '</span><span>Place COD Order ➔</span>';
-                bar.onclick = function() { window.sdGoWA('SameDay Eats Order: ' + summary.join(', ') + ' | Total: LKR ' + sum + ' | Addr: ' + document.getElementById('sdEatsAddr').value + ' | Ph: ' + document.getElementById('sdEatsPhone').value); };
+                bar.innerHTML = '<span>🛒 ' + totalQty + ' Item(s) • LKR ' + totalAmt + '</span><span>Confirm COD Order ➔</span>';
+                bar.onclick = function() { var addr = (document.getElementById('sdFoodAddr') && document.getElementById('sdFoodAddr').value) || 'Kinniya'; window.sdGoWA('SameDay Eats Order: ' + orderLines.join(', ') + ' | Total: LKR ' + totalAmt + ' | Address: ' + addr); };
             } else { bar.style.display = 'none'; }
         }
-        renderFoods();
+        paintEats();
     };
 })();
