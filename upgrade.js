@@ -1252,3 +1252,38 @@ setInterval(function() {
         });
     }, 300);
 })();
+(function trueSubPageSwitcherFix() {
+    var origRender = window.renderPage;
+    var lastSubHtml = '';
+
+    // Capture original sub-page HTML whenever app.js renders a non-home tab
+    if (typeof origRender === 'function') {
+        window.renderPage = function(pageId) {
+            origRender(pageId);
+            var box = document.querySelector('.app-box');
+            if (box && pageId !== 'home' && box.innerHTML.indexOf('Choose your service') === -1) {
+                lastSubHtml = box.innerHTML;
+            }
+        };
+    }
+
+    setInterval(function() {
+        var box = document.querySelector('.app-box');
+        if (!box) return;
+        var activeNav = document.querySelector('.nav-item.active');
+        var isHome = !activeNav || activeNav.id === 'nav-home';
+
+        if (!isHome) {
+            if (box.innerHTML.indexOf('Choose your service') !== -1) {
+                var pageName = activeNav.id.replace('nav-', '');
+                if (typeof origRender === 'function') origRender(pageName);
+                if (lastSubHtml && box.innerHTML.indexOf('Choose your service') !== -1) {
+                    box.innerHTML = lastSubHtml;
+                }
+            }
+        } else if (box.innerHTML.indexOf('Choose your service') === -1 && box.dataset.v8Cards) {
+            delete box.dataset.v8Cards;
+            delete box.dataset.big4kNeon;
+        }
+    }, 150);
+})();
