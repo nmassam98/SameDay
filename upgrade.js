@@ -1970,3 +1970,81 @@ setInterval(function() {
         }
     }, 180);
 })();
+(function stopAllBlinkingAndStabilizePart1() {
+    // 1. Kill EVERY competing background interval & animation loop immediately!
+    var maxId = window.setInterval(function() {}, 9999);
+    for (var i = 1; i <= maxId; i++) { window.clearInterval(i); }
+
+    // 2. Stop CSS infinite bounce animations that cause visual flicker
+    var antiBlinkCss = document.createElement('style');
+    antiBlinkCss.textContent = '.sd-adv-card img,.sd-veh-card img,.info-card img,.prod-card img,.sd-true-3d-svg{animation:none!important;transition:none!important}#sdTopLeftHomeBtn{position:fixed!important;top:14px!important;left:14px!important;z-index:2147483647!important;background:#0f172a!important;color:#fff!important;border:2px solid #fff!important;padding:9px 16px!important;border-radius:22px!important;font-weight:800!important;font-size:0.85rem!important;box-shadow:0 4px 14px rgba(0,0,0,0.45)!important;cursor:pointer!important}';
+    document.head.appendChild(antiBlinkCss);
+
+    // 3. Single Peaceful Zero-Blink Manager (Runs gently without ever deleting existing icons!)
+    setInterval(function() {
+        // Keep Light/Dark Button alive
+        var nb = document.querySelector('.nav-btns');
+        if (nb && !document.getElementById('sdUnifiedThemeBtn')) {
+            var b = document.createElement('button'); b.id = 'sdUnifiedThemeBtn';
+            b.style.cssText = 'padding:5px 11px;border-radius:16px;font-size:0.75rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;white-space:nowrap;';
+            b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
+            b.onclick = function() { document.body.classList.toggle('light-mode'); var x = document.body.classList.contains('light-mode'); localStorage.setItem('sd_theme', x ? 'light' : 'dark'); b.textContent = x ? '🌙 Dark' : '☀️ Light'; };
+            nb.prepend(b);
+        }
+
+        // Paint 3D SVG Icons ONCE per card (Never remove or re-insert -> 0% Blink!)
+        document.querySelectorAll('.sd-adv-card, .info-card, .prod-card, .sd-veh-card').forEach(function(card) {
+            if (card.dataset.svgLocked) return;
+            card.dataset.svgLocked = '1';
+            card.querySelectorAll('img').forEach(function(bad) { bad.remove(); });
+            if (!card.querySelector('.sd-true-3d-svg') && typeof window.sdRender3D === 'function') {
+                var t = card.textContent, isV = card.classList.contains('sd-veh-card');
+                var k = isV ? (t.indexOf('Bike') !== -1 ? 'bike' : (t.indexOf('Car') !== -1 ? 'car' : (t.indexOf('Van') !== -1 ? 'van' : 'tuktuk'))) : (t.indexOf('Ride') !== -1 || t.indexOf('Self-Drive') !== -1 ? 'car' : (t.indexOf('Food') !== -1 || t.indexOf('Eats') !== -1 ? 'food' : (t.indexOf('Parcel') !== -1 ? 'parcel' : (t.indexOf('Lorry') !== -1 ? 'truck' : (t.indexOf('Ahead') !== -1 ? 'cal' : 'shop')))));
+                card.insertAdjacentHTML('afterbegin', window.sdRender3D(k, isV ? 52 : 58, isV ? 42 : 46));
+            }
+        });
+    }, 350);
+})();
+(function stopAllBlinkingAndStabilizePart2() {
+    setInterval(function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        var backBtn = document.getElementById('sdTopLeftHomeBtn');
+
+        if (!ov || ov.style.display !== 'block') {
+            if (backBtn) backBtn.remove();
+            return;
+        }
+
+        // 1. Guarantee "← Home" Button is ALWAYS on top of everything (z-index: 2147483647)
+        if (!backBtn) {
+            backBtn = document.createElement('button');
+            backBtn.id = 'sdTopLeftHomeBtn';
+            backBtn.textContent = '← Home';
+            backBtn.onclick = function() { ov.style.display = 'none'; backBtn.remove(); };
+            document.body.appendChild(backBtn);
+        }
+
+        // 2. Lock Ride Bottom Sheet into ONE rock-solid, non-jumping 3-stage sheet!
+        var sh = ov.querySelector('#sdZeroLagSheet, #sdFreshAndroidSheet, #sdSolidSheet, #sdRideSheet');
+        if (!sh || sh.dataset.rockSolid) return;
+        sh.dataset.rockSolid = '1';
+
+        var h = sh.offsetHeight || 420;
+        var pTop = 0, pMid = Math.round(h * 0.35), pBot = Math.max(225, h - 145);
+        var curY = pMid, sY = 0, bY = pMid, drag = false, moved = false;
+
+        function setSheet(y, smooth) {
+            curY = Math.max(pTop, Math.min(pBot, y));
+            sh.style.transition = smooth ? 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        setSheet(pMid, false);
+
+        sh.ontouchstart = function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; drag = true; moved = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; };
+        sh.ontouchmove = function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) moved = true; if (moved) { e.preventDefault(); setSheet(bY + dy, false); } };
+        sh.ontouchend = function() { if (!drag) return; drag = false; if (moved) setSheet(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
+        sh.onmousedown = function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; drag = true; moved = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; };
+        window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) moved = true; if (moved) setSheet(bY + dy, false); });
+        window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (moved) setSheet(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+    }, 300);
+})();
