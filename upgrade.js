@@ -1956,3 +1956,27 @@ setInterval(function() {
         };
     });
 }, 200);
+(function guaranteedAll6ServicesClick() {
+    var mapKeys = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
+    setInterval(function() {
+        var box = document.querySelector('.app-box');
+        if (!box) return;
+        // Find the 6 service cards inside All Services regardless of class name or language!
+        var grid = box.querySelector('div[style*="grid"]');
+        if (!grid || grid.children.length < 6) return;
+        for (var i = 0; i < 6; i++) {
+            (function(card, key) {
+                if (!card || card.dataset.sdFinalClick) return;
+                card.dataset.sdFinalClick = '1';
+                card.style.cursor = 'pointer';
+                card.addEventListener('click', function(ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (typeof window.openServiceFullScreen === 'function') {
+                        window.openServiceFullScreen(key);
+                    }
+                }, true);
+            })(grid.children.item(i), mapKeys.item(i));
+        }
+    }, 200);
+})();
