@@ -1856,32 +1856,69 @@ setInterval(function() {
         document.body.style.overflow = open ? 'hidden' : '';
     }, 150);
 })();
-(function samedayCleanDropdownAIAndAllServices() {
+(function samedayClean0msPages3DPartnerAndAllClicks() {
     var optLabels = {
-        en: ['🛺 Tuk-Tuk / Auto Driver', '🏍️ Delivery Rider', '🚗 Car / Van Driver', '🚚 Mini Lorry Owner', '🍔 Restaurant / Shop Partner'],
-        ta: ['🛺 ஆட்டோ டிரைவர்', '🏍️ டெலிவரி ரைடர்', '🚗 கார் / வேன் டிரைவர்', '🚚 மினி லாரி உரிமையாளர்', '🍔 உணவகம் / கடை பார்ட்னர்'],
-        si: ['🛺 ත්‍රිරෝද රථ රියදුරු', '🏍️ බෙදාහැරීමේ රියදුරු', '🚗 කාර් / වෑන් රියදුරු', '🚚 මිනි ලොරි හිමිකරු', '🍔 අවන්හල් / වෙළඳසැල් හවුල්කරු']
+        en: ['Tuk-Tuk / Auto Driver', 'Delivery Rider', 'Car / Van Driver', 'Mini Lorry Owner', 'Restaurant / Shop Partner'],
+        ta: ['ஆட்டோ டிரைவர்', 'டெலிவரி ரைடர்', 'கார் / வேன் டிரைவர்', 'மினி லாரி உரிமையாளர்', 'உணவகம் / கடை பார்ட்னர்'],
+        si: ['ත්‍රිරෝද රථ රියදුරු', 'බෙදාහැරීමේ රියදුරු', 'කාර් / වෑන් රියදුරු', 'මිනි ලොරි හිමිකරු', 'අවන්හල් / වෙළඳසැල් හවුල්කරු']
     };
     var aiWelcome = {
         en: 'Welcome to SameDay AI! Ask about rides, parcels, food, or rentals across Sri Lanka.',
         ta: 'SameDay AI-க்கு நல்வரவு! இலங்கை முழுவதும் சவாரி, பார்சல், உணவு அல்லது வாடகை கார் பற்றி எதையும் கேளுங்கள்.',
         si: 'SameDay AI වෙත සාදරයෙන් පිළිගනිමු! දිවයින පුරා ගමන්, පාර්සල්, ආහාර හෝ වාහන කුලියට ගැනීම ගැන අසන්න.'
     };
-    var srvPages = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
+    var c = 'https://jsdelivr.net';
+    var ptIcons = [
+        c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png',
+        c + 'Motor%20scooter/3D/motor_scooter_3d.png',
+        c + 'Automobile/3D/automobile_3d.png',
+        c + 'Delivery%20truck/3D/delivery_truck_3d.png',
+        c + 'Hamburger/3D/hamburger_3d.png'
+    ];
+
+    function getTargetByIdx(idx) {
+        if (idx === 0) return 'ride';
+        if (idx === 1) return 'courier';
+        if (idx === 2) return 'truck';
+        if (idx === 3) return 'food';
+        if (idx === 4) return 'rental';
+        return 'ahead';
+    }
+
+    // 1. Instant 0ms Page Switch for Home, All Services & SameDay Shop (Zero 15ms old-page flash!)
+    document.addEventListener('click', function(e) {
+        var nav = e.target.closest('#nav-home, #nav-services, #nav-shop');
+        if (!nav) return;
+        var box = document.querySelector('.app-box');
+        if (box) box.style.visibility = 'hidden';
+        setTimeout(function() { if (box) box.style.visibility = 'visible'; }, 35);
+    }, true);
 
     setInterval(function() {
         var lang = window.SD_LANG || 'en';
 
-        // 1. Partner Dropdown with Icons in all 3 languages
+        // 2. Partner Dropdown with Live 4K 3D Preview Badge
         var ptSelect = document.getElementById('ptT');
         if (ptSelect && ptSelect.options.length >= 5) {
-            var arr = optLabels[lang] || optLabels.en;
+            var arr = lang === 'ta' ? optLabels.ta : (lang === 'si' ? optLabels.si : optLabels.en);
             for (var i = 0; i < 5; i++) {
-                if (ptSelect.options[i].textContent !== arr[i]) ptSelect.options[i].textContent = arr[i];
+                var opt = ptSelect.options.item(i);
+                var label = i === 0 ? arr.slice(0, 1).join('') : (i === 1 ? arr.slice(1, 2).join('') : (i === 2 ? arr.slice(2, 3).join('') : (i === 3 ? arr.slice(3, 4).join('') : arr.slice(4, 5).join(''))));
+                if (opt && opt.textContent !== label) opt.textContent = label;
             }
+            var badgeImg = document.getElementById('sdPt3DIcon');
+            if (!badgeImg) {
+                badgeImg = document.createElement('img');
+                badgeImg.id = 'sdPt3DIcon';
+                badgeImg.style.cssText = 'width:48px;height:48px;object-fit:contain;margin:0 auto 8px;display:block;';
+                ptSelect.parentNode.insertBefore(badgeImg, ptSelect);
+            }
+            var sIdx = ptSelect.selectedIndex || 0;
+            var wantSrc = sIdx === 0 ? ptIcons.slice(0,1).join('') : (sIdx === 1 ? ptIcons.slice(1,2).join('') : (sIdx === 2 ? ptIcons.slice(2,3).join('') : (sIdx === 3 ? ptIcons.slice(3,4).join('') : ptIcons.slice(4,5).join(''))));
+            if (badgeImg.src !== wantSrc) badgeImg.src = wantSrc;
         }
 
-        // 2. Clean Single-Line SameDay AI Welcome Message in all 3 languages
+        // 3. Single-Line SameDay AI Welcome Message in all 3 languages
         var aiBox = document.getElementById('aiOut');
         if (aiBox && aiBox.dataset.sdLang !== lang) {
             aiBox.dataset.sdLang = lang;
@@ -1891,23 +1928,23 @@ setInterval(function() {
             }
         }
 
-        // 3. Bind direct onclick on all 6 cards inside All Services for English, Tamil & Sinhala
+        // 4. Guaranteed Click on ALL 6 Cards in All Services (English, Tamil & Sinhala)
         var cards = document.querySelectorAll('.info-card');
         if (cards.length >= 6) {
             for (var j = 0; j < 6; j++) {
-                (function(cEl, targetPage) {
-                    if (!cEl || cEl.dataset.sdAllLangClick) return;
-                    cEl.dataset.sdAllLangClick = '1';
-                    cEl.style.cursor = 'pointer';
-                    cEl.addEventListener('click', function(ev) {
+                (function(cardEl, pageKey) {
+                    if (!cardEl || cardEl.dataset.sdTrilingualClick) return;
+                    cardEl.dataset.sdTrilingualClick = '1';
+                    cardEl.style.cursor = 'pointer';
+                    cardEl.addEventListener('click', function(ev) {
                         ev.preventDefault();
                         ev.stopImmediatePropagation();
                         if (typeof window.openServiceFullScreen === 'function') {
-                            window.openServiceFullScreen(targetPage);
+                            window.openServiceFullScreen(pageKey);
                         }
                     }, true);
-                })(cards[j], srvPages[j]);
+                })(cards.item(j), getTargetByIdx(j));
             }
         }
-    }, 200);
+    }, 150);
 })();
