@@ -1352,3 +1352,20 @@ setInterval(function() {
         }
     }, true);
 })();
+(function stopAllLoopsAndFixSubPagesForever() {
+    // 1. Stop every old background loop so nothing overwrites SameDay AI or Partner/Drive!
+    var maxId = window.setInterval(function(){}, 9999);
+    for (var i = 1; i <= maxId; i++) window.clearInterval(i);
+
+    // 2. Only show Home service cards when #htab-ride (Home tab bar) exists inside .app-box
+    setInterval(function() {
+        var box = document.querySelector('.app-box');
+        if (!box) return;
+        if (box.querySelector('#htab-ride')) {
+            var t2 = [{ id: 'ride', title: 'Same-Day Rides', sub: '2 min away • Live GPS', img: window.sd3D('Travel%20and%20places/Auto%20Rickshaw.png') }, { id: 'food', title: 'Order Foods', sub: 'To your doorstep', img: window.sd3D('Food/Hamburger.png') }];
+            var b3 = [{ id: 'courier', title: 'Send Parcels', sub: 'Same-Day Courier', img: window.sd3D('Objects/Package.png') }, { id: 'rental', title: 'Self-Drive', sub: 'Rentals', img: window.sd3D('Travel%20and%20places/Automobile.png') }, { id: 'ahead', title: 'Book Ahead', sub: 'Airport & Events', img: window.sd3D('Travel%20and%20places/Airplane.png') }];
+            var tr = window.sd3D('Travel%20and%20places/Delivery%20Truck.png');
+            box.innerHTML = '<div style="background:rgba(59,130,246,0.12);border-radius:12px;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;font-size:0.78rem;"><span>🏷️ <strong>20% off</strong> 1st Same-Day Ride!</span><span style="color:#2563eb;font-weight:700;">Kinniya Launch</span></div><h3 style="margin-bottom:10px;font-size:1.1rem;">Choose your service.</h3><div class="sd-top-2">' + t2.map(function(x) { return '<div class="sd-adv-card" onclick="window.openServiceFullScreen(\'' + x.id + '\')"><img src="' + x.img + '"><strong>' + x.title + '</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">' + x.sub + '</span></div>'; }).join('') + '</div><div class="sd-bot-3">' + b3.map(function(x) { return '<div class="sd-adv-card" onclick="window.openServiceFullScreen(\'' + x.id + '\')"><img src="' + x.img + '"><strong>' + x.title + '</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">' + x.sub + '</span></div>'; }).join('') + '</div><div onclick="window.openServiceFullScreen(\'truck\')" class="sd-adv-card" style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;"><img src="' + tr + '" style="width:38px;height:38px;margin:0;"><div><strong>Mini Lorry & Heavy Cargo</strong><span style="display:block;font-size:0.7rem;color:#16a34a;font-weight:700;">Island-wide goods transport</span></div></div>';
+        }
+    }, 120);
+})();
