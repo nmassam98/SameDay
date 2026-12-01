@@ -1856,29 +1856,44 @@ setInterval(function() {
         document.body.style.overflow = open ? 'hidden' : '';
     }, 150);
 })();
-(function samedayCleanAllServicesClickAndWatch() {
-    var watch3D = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="22" y="4" width="20" height="56" rx="6" fill="#334155"/><rect x="14" y="14" width="36" height="36" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2.5"/><rect x="18" y="18" width="28" height="28" rx="7" fill="#1e293b"/><circle cx="32" cy="32" r="9" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M32 27v5l3 3" stroke="#ff914d" stroke-width="2.5" stroke-linecap="round"/></svg>');
+(function samedayCleanDropdownAndAIFix() {
+    var optLabels = {
+        en: ['Tuk-Tuk / Auto Driver', 'Delivery Rider', 'Car / Van Driver', 'Mini Lorry Owner', 'Restaurant / Shop Partner'],
+        ta: ['ஆட்டோ டிரைவர்', 'டெலிவரி ரைடர்', 'கார் / வேன் டிரைவர்', 'மினி லாரி உரிமையாளர்', 'உணவகம் / கடை பார்ட்னர்'],
+        si: ['ත්‍රිරෝද රථ රියදුරු', 'බෙදාහැරීමේ රියදුරු', 'කාර් / වෑන් රියදුරු', 'මිනි ලොරි හිමිකරු', 'අවන්හල් / වෙළඳසැල් හවුල්කරු']
+    };
+    var aiWelcome = {
+        en: 'Welcome to SameDay AI! How can I help you today?',
+        ta: 'SameDay AI-க்கு நல்வரவு! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?',
+        si: 'SameDay AI වෙත සාදරයෙන් පිළිගනිමු! අද මට ඔබට කෙසේ උදව් කළ හැකිද?'
+    };
 
-    // 1. Open exact service page when clicking any of the 6 cards inside All Services (All Languages)
     document.addEventListener('click', function(e) {
         var card = e.target.closest('.info-card');
         if (!card || typeof window.openServiceFullScreen !== 'function') return;
-        var parent = card.parentElement;
-        if (!parent) return;
-        var idx = Array.prototype.indexOf.call(parent.children, card);
-        var targets = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
+        var list = Array.prototype.slice.call(document.querySelectorAll('.info-card'));
+        var idx = list.indexOf(card);
+        var pages = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
         if (idx >= 0 && idx < 6) {
             e.preventDefault();
-            window.openServiceFullScreen(targets[idx]);
+            e.stopPropagation();
+            window.openServiceFullScreen(pages[idx]);
         }
-    });
+    }, true);
 
-    // 2. Fix Smart Watch icon cleanly without touching any other card
     setInterval(function() {
-        document.querySelectorAll('.prod-card').forEach(function(pc) {
-            if (pc.textContent.indexOf('Smart Watch') === -1) return;
-            var im = pc.querySelector('img');
-            if (im && im.src !== watch3D) im.src = watch3D;
-        });
-    }, 300);
+        var lang = window.SD_LANG || 'en';
+        var ptSelect = document.getElementById('ptT');
+        if (ptSelect && ptSelect.options.length >= 5) {
+            var arr = optLabels[lang] || optLabels.en;
+            for (var i = 0; i < 5; i++) {
+                if (ptSelect.options[i].textContent !== arr[i]) ptSelect.options[i].textContent = arr[i];
+            }
+        }
+        var aiBox = document.getElementById('aiOut');
+        if (aiBox && (aiBox.textContent.indexOf('Vanakkam') !== -1 || aiBox.dataset.sdLang !== lang)) {
+            aiBox.dataset.sdLang = lang;
+            aiBox.textContent = aiWelcome[lang] || aiWelcome.en;
+        }
+    }, 250);
 })();
