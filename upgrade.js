@@ -2033,21 +2033,49 @@ setInterval(function() {
         paintEats();
     };
 })();
-(function samedayCleanInlineSvgPinAndSheet() {
-    var pinSvgHtml = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-    var bigPinHtml = '<svg viewBox="0 0 24 24" width="44" height="44" style="display:block;margin:0 auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,0.4));"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+(function samedayAllInOneCleanPinAndRideFix() {
+    var animCss = document.createElement('style');
+    animCss.textContent = '@keyframes sdPinFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}.sd-pin-3d{animation:sdPinFloat 1.6s ease-in-out infinite;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.4))}.sd-ride-lock{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important;z-index:999999!important}';
+    document.head.appendChild(animCss);
 
-    var targetInp = null;
+    var smallPin = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+    var big3DPin = '<svg class="sd-pin-3d" viewBox="0 0 64 64" width="46" height="46" style="display:block;margin:0 auto;"><ellipse cx="32" cy="59" rx="10" ry="3" fill="rgba(0,0,0,0.3)"/><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
+
+    var activeInp = null;
     setInterval(function() {
         var ov = document.getElementById('sdFullScreenOverlay');
         if (!ov || ov.style.display !== 'block') return;
-        var inputs = ov.querySelectorAll('input');
-        if (inputs.length < 2 || inputs[0].dataset.cleanPinDone) return;
-        inputs[0].dataset.cleanPinDone = '1';
+        ov.classList.add('sd-ride-lock');
+        window.scrollTo(0, 0);
 
-        var sh = inputs[0].closest('div[style*="border-top-left-radius"]') || inputs[0].parentElement.parentElement.parentElement;
-        var h = (sh && sh.offsetHeight) || 420;
-        var pTop = 0, pMid = Math.round(h * 0.35), pBot = Math.max(225, h - 145);
+        var inputs = ov.querySelectorAll('input');
+        if (inputs.length < 2 || inputs.item(0).dataset.sdV35Ready) return;
+        inputs.item(0).dataset.sdV35Ready = '1';
+
+        // 1. Always-visible "← Home" & "🎯" Current Location Buttons
+        var hBtn = document.createElement('button');
+        hBtn.textContent = '← Home';
+        hBtn.style.cssText = 'position:fixed;top:14px;left:14px;z-index:2147483647;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;box-shadow:0 4px 12px rgba(0,0,0,0.35);cursor:pointer;';
+        hBtn.onclick = function() { ov.style.display = 'none'; ov.classList.remove('sd-ride-lock'); };
+        ov.appendChild(hBtn);
+
+        var gBtn = document.createElement('button');
+        gBtn.textContent = '🎯';
+        gBtn.style.cssText = 'position:fixed;right:16px;bottom:290px;z-index:2147483645;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.2rem;box-shadow:0 4px 14px rgba(0,0,0,0.25);cursor:pointer;';
+        gBtn.onclick = function() {
+            gBtn.textContent = '⏳';
+            navigator.geolocation.getCurrentPosition(function(p) {
+                inputs.item(0).value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5);
+                var m = window.sdActiveLeafletMap;
+                if (m && typeof m.setView === 'function') { m.setView([p.coords.latitude, p.coords.longitude], 17); setTimeout(function() { m.panBy(new Array(0, 95)); }, 80); }
+                gBtn.textContent = '🎯';
+            }, function() { gBtn.textContent = '🎯'; });
+        };
+        ov.appendChild(gBtn);
+
+        // 2. Fix Sheet at Bottom (No Scroll) + Smooth 3-Stage Drag (Mobile App & PC)
+        var sh = inputs.item(0).closest('div[style*="border-top-left-radius"]') || inputs.item(0).parentElement.parentElement.parentElement;
+        var h = (sh && sh.offsetHeight) || 380, pTop = 0, pMid = Math.round(h * 0.28), pBot = Math.max(165, h - 135);
         var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
 
         function snap(y, anim) {
@@ -2057,30 +2085,31 @@ setInterval(function() {
             sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
         }
         if (sh) {
-            sh.style.overflow = 'hidden';
-            sh.style.touchAction = 'none';
+            sh.style.position = 'fixed'; sh.style.left = '0'; sh.style.right = '0'; sh.style.bottom = '0';
+            sh.style.overflow = 'hidden'; sh.style.touchAction = 'none';
             snap(pMid, false);
-            sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches[0].clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
-            sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches[0].clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
+            sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
+            sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
             sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
             sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; });
             window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); });
             window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
         }
 
-        var pinBox = document.createElement('div');
-        pinBox.style.cssText = 'position:fixed;top:38%;left:50%;transform:translate(-50%,-100%);z-index:2147483640;display:none;pointer-events:none;text-align:center;';
-        pinBox.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:2px;">Drag map to set pin</div>' + bigPinHtml;
+        // 3. Inline 3D Animated Pin Marker (Shows ONLY when Pin icon is tapped!)
+        var pinWrap = document.createElement('div');
+        pinWrap.style.cssText = 'position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:2147483644;display:none;pointer-events:none;text-align:center;';
+        pinWrap.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;">Drag map to set pin</div>' + big3DPin;
 
         var okBtn = document.createElement('button');
         okBtn.textContent = '✅ Confirm Spot';
-        okBtn.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:2147483641;display:none;background:#16a34a;color:#fff;border:none;padding:12px 24px;border-radius:22px;font-weight:800;cursor:pointer;';
-        ov.appendChild(pinBox); ov.appendChild(okBtn);
+        okBtn.style.cssText = 'position:fixed;bottom:145px;left:50%;transform:translateX(-50%);z-index:2147483645;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,0.3);cursor:pointer;';
+        ov.appendChild(pinWrap); ov.appendChild(okBtn);
 
         okBtn.onclick = function() {
             var m = window.sdActiveLeafletMap;
-            if (targetInp) targetInp.value = (m && typeof m.getCenter === 'function') ? (m.getCenter().lat.toFixed(5) + ', ' + m.getCenter().lng.toFixed(5)) : '8.49810, 81.18180';
-            pinBox.style.display = 'none'; okBtn.style.display = 'none';
+            if (activeInp) activeInp.value = (m && typeof m.getCenter === 'function') ? (m.getCenter().lat.toFixed(5) + ', ' + m.getCenter().lng.toFixed(5)) : '8.49810, 81.18180';
+            pinWrap.style.display = 'none'; okBtn.style.display = 'none';
             snap(pMid, true);
         };
 
@@ -2089,11 +2118,11 @@ setInterval(function() {
                 var w = document.createElement('div'); w.style.cssText = 'position:relative;margin-bottom:8px;width:100%;';
                 inp.style.marginBottom = '0'; inp.style.paddingRight = '42px';
                 inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
-                var b = document.createElement('button'); b.type = 'button'; b.innerHTML = pinSvgHtml;
+                var b = document.createElement('button'); b.type = 'button'; b.innerHTML = smallPin;
                 b.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;';
-                b.onclick = function(e) { e.stopPropagation(); targetInp = inp; pinBox.style.display = 'block'; okBtn.style.display = 'block'; snap(pBot, true); };
+                b.onclick = function(e) { e.stopPropagation(); activeInp = inp; pinWrap.style.display = 'block'; okBtn.style.display = 'block'; snap(pBot, true); };
                 w.appendChild(b);
-            })(inputs[i]);
+            })(inputs.item(i));
         }
-    }, 200);
+    }, 150);
 })();
