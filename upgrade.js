@@ -1335,3 +1335,20 @@ setInterval(function() {
         }
     });
 })();
+(function letOriginalSubPagesShineForever() {
+    var origNav = window.switchNav || window.navTo;
+    document.addEventListener('click', function(e) {
+        var nav = e.target.closest('.nav-item');
+        if (!nav) return;
+        var box = document.querySelector('.app-box');
+        if (!box) return;
+        if (nav.id !== 'nav-home') {
+            // Clear our home cards so app.js renders the REAL Partner / AI / Shop / Safety page cleanly!
+            box.innerHTML = '';
+            delete box.dataset.v8Cards;
+            delete box.dataset.big4kNeon;
+            delete box.dataset.bigCardsDone;
+            delete box.dataset.cleanHome;
+        }
+    }, true);
+})();
