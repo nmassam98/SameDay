@@ -1534,3 +1534,79 @@ setInterval(function() {
         }
     }, 300);
 })();
+(function sameday100PercentTranslatorAndWatchFix() {
+    var watchSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="22" y="4" width="20" height="56" rx="6" fill="#334155"/><rect x="14" y="14" width="36" height="36" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2.5"/><rect x="18" y="18" width="28" height="28" rx="7" fill="#1e293b"/><circle cx="32" cy="32" r="9" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M32 27v5l3 3" stroke="#ff914d" stroke-width="2.5" stroke-linecap="round"/></svg>');
+
+    var extraDict = {
+        ta: {
+            "SAMEDAY ONLINE MALL • ISLAND-WIDE COD": "SAMEDAY ஆன்லைன் மால் • இலங்கை முழுவதும் COD",
+            "Pickup Location (Tap 🎯)": "புறப்படும் இடம் (🎯 அழுத்தவும்)",
+            "Where to? (Drop-off)": "எங்கே செல்ல வேண்டும்? (சேரும் இடம்)",
+            "Tuk-Tuk": "ஆட்டோ (Tuk-Tuk)", "Moto Bike": "மோட்டார் பைக்", "Mini Car AC": "மினி கார் AC", "Family Van": "குடும்ப வேன்",
+            "Cash": "பணம் (Cash)", "Card": "கார்டு (Card)", "Activity": "செயல்பாடுகள்", "Account": "கணக்கு",
+            "2 min": "2 நிமிடம்", "1 min": "1 நிமிடம்", "4 min": "4 நிமிடம்", "6 min": "6 நிமிடம்",
+            "Six everyday services, one super app.": "ஆறு தினசரி சேவைகள், ஒரே சூப்பர் ஆப்.",
+            "1. Instant Ride (PickMe Level)": "1. உடனடி சவாரி (Same-Day Ride)",
+            "2. Island-wide Parcel & COD": "2. இலங்கை முழுவதும் பார்சல் & COD",
+            "3. Mini Lorry & Cargo Truck": "3. மினி லாரி & சரக்கு வாகனம்",
+            "4. SameDay Eats (Hot Food)": "4. SameDay உணவு (சூடான உணவு)",
+            "5. Self-Drive Car Rental": "5. சுய ஓட்டுநர் கார் வாடகை",
+            "6. Book Ahead (Airport & Wedding)": "6. முன்பதிவு (விமான நிலையம் & திருமணம்)",
+            "Smart Watch Ultra Series 9": "ஸ்மார்ட் வாட்ச் அல்ட்ரா சீரிஸ் 9",
+            "Wireless Noise-Cancel Earbuds": "வயர்லெஸ் இயர்பட்ஸ்",
+            "Eid & Party Designer Abaya / Saree": "பெருநாள் & பார்ட்டி அபாயா / சேலை",
+            "Men Sports Running Sneakers": "ஆண்கள் ஸ்போர்ட்ஸ் காலணிகள்",
+            "Mini UPS Power Backup for Wi-Fi": "Wi-Fi மினி UPS பேக்கப்",
+            "Family Gift & Grocery Pack (Kinniya)": "குடும்ப பரிசு & மளிகைப் பொதி (கிண்ணியா)"
+        },
+        si: {
+            "SAMEDAY ONLINE MALL • ISLAND-WIDE COD": "SAMEDAY ඔන්ලයින් මෝල් • දිවයින පුරා COD",
+            "Pickup Location (Tap 🎯)": "පිටත්වන ස්ථානය (🎯 ඔබන්න)",
+            "Where to? (Drop-off)": "කොහාටද යන්නේ? (ගමනාන්තය)",
+            "Tuk-Tuk": "ත්‍රිරෝද රථය", "Moto Bike": "මෝටර් බයිසිකලය", "Mini Car AC": "මිනි කාර් AC", "Family Van": "වෑන් රථය",
+            "Cash": "මුදල් (Cash)", "Card": "කාඩ්පත (Card)", "Activity": "ක්‍රියාකාරකම්", "Account": "ගිණුම",
+            "Six everyday services, one super app.": "දෛනික සේවා හයක්, එකම සුපිරි ඇප් එකක්.",
+            "Smart Watch Ultra Series 9": "ස්මාර්ට් ඔරලෝසුව Ultra Series 9",
+            "Wireless Noise-Cancel Earbuds": "රැහැන් රහිත Earbuds",
+            "Mini UPS Power Backup for Wi-Fi": "Wi-Fi සඳහා Mini UPS"
+        }
+    };
+    if (window.SD_FULL_TRANS) {
+        Object.assign(window.SD_FULL_TRANS.ta, extraDict.ta);
+        Object.assign(window.SD_FULL_TRANS.si, extraDict.si);
+    }
+
+    setInterval(function() {
+        // 1. Remove any third-party brand mention "(DARAZ ALTERNATIVE)"
+        document.querySelectorAll('div, span, p').forEach(function(el) {
+            if (el.children.length === 0 && el.textContent.indexOf('DARAZ') !== -1) {
+                el.textContent = 'SAMEDAY ONLINE MALL • ISLAND-WIDE COD';
+            }
+        });
+
+        // 2. Clean duplicate broken images on Smart Watch card & show single 3D Watch
+        document.querySelectorAll('.prod-card').forEach(function(card) {
+            if (card.textContent.indexOf('Smart Watch') !== -1 && !card.dataset.singleWatchFixed) {
+                card.dataset.singleWatchFixed = '1';
+                card.querySelectorAll('img').forEach(function(im) { im.remove(); });
+                var w = document.createElement('img'); w.src = watchSvg;
+                w.style.cssText = 'width:56px;height:56px;margin-bottom:8px;display:block;';
+                card.prepend(w);
+            }
+        });
+
+        // 3. Translate ALL Input Box Placeholders (Pickup, Dropoff, etc.)
+        var lang = window.SD_LANG || 'en';
+        var dict = (window.SD_FULL_TRANS && window.SD_FULL_TRANS[lang]) || null;
+        document.querySelectorAll('input[placeholder]').forEach(function(inp) {
+            if (!inp.dataset.origPh) inp.dataset.origPh = inp.placeholder;
+            if (lang === 'en') {
+                if (inp.placeholder !== inp.dataset.origPh) inp.placeholder = inp.dataset.origPh;
+            } else if (dict) {
+                for (var k in dict) {
+                    if (inp.dataset.origPh.indexOf(k) !== -1) { inp.placeholder = dict[k]; break; }
+                }
+            }
+        });
+    }, 250);
+})();
