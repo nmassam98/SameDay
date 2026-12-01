@@ -2033,3 +2033,83 @@ setInterval(function() {
         paintEats();
     };
 })();
+(function samedayCompleteRideEngineFix() {
+    var pinSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#fff"/></svg>');
+
+    setInterval(function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (!ov || ov.style.display !== 'block') return;
+        var sh = ov.querySelector('#sdZeroLagSheet, #sdFreshAndroidSheet, #sdSolidSheet, #sdRideSheet');
+        if (!sh || sh.dataset.rideMasterV25) return;
+        sh.dataset.rideMasterV25 = '1';
+
+        // 1. Unlock Single-Finger Map Dragging + Center Blue Dot in Visible Top Map Area
+        var mapEl = document.getElementById('sdMapCanvas') || document.getElementById('sdRealMap');
+        var mapObj = null, userMk = null, pickTarget = null;
+        if (mapEl && typeof L !== 'undefined') {
+            mapEl.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:auto!important;pointer-events:auto!important;';
+            mapEl.innerHTML = ''; if (mapEl._leaflet_id) mapEl._leaflet_id = null;
+            mapObj = L.map(mapEl.id, { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
+            L.tileLayer('https://a.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapObj);
+            mapObj.dragging.enable();
+            var uIc = L.divIcon({ className: '', html: '<div style="width:18px;height:18px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px rgba(37,99,235,0.95);"></div>', iconSize: new Array(18, 18), iconAnchor: new Array(9, 9) });
+            userMk = L.marker([8.4981, 81.1818], { icon: uIc }).addTo(mapObj);
+            setTimeout(function() { mapObj.invalidateSize(); mapObj.panBy(new Array(0, 110)); }, 100);
+        }
+
+        // 2. Add Center Crosshair Pin Picker inside ov (Never leaks onto Home page!)
+        var pinDiv = document.createElement('div');
+        pinDiv.style.cssText = 'position:fixed;top:38%;left:50%;transform:translate(-50%,-100%);z-index:45;display:none;pointer-events:none;text-align:center;';
+        pinDiv.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.72rem;font-weight:800;margin-bottom:3px;">Move map to set pin</div><img src="' + pinSvg + '" width="44">';
+        var okPinBtn = document.createElement('button');
+        okPinBtn.textContent = '✅ Confirm Spot';
+        okPinBtn.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:46;display:none;background:#16a34a;color:#fff;border:none;padding:12px 24px;border-radius:22px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.35);cursor:pointer;';
+        ov.appendChild(pinDiv); ov.appendChild(okPinBtn);
+
+        okPinBtn.onclick = function() {
+            if (mapObj && pickTarget) { var c = mapObj.getCenter(); pickTarget.value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5); }
+            pinDiv.style.display = 'none'; okPinBtn.style.display = 'none';
+            snapSheet(pMid, true);
+        };
+
+        // 3. Add Map-Pin Icon Buttons inside Pickup & Dropoff Inputs
+        ['fsFrom', 'fsTo'].forEach(function(fid) {
+            var inp = sh.querySelector('#' + fid);
+            if (!inp) return;
+            var wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;margin-bottom:8px;';
+            inp.style.marginBottom = '0'; inp.style.paddingRight = '44px';
+            inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+            var pb = document.createElement('button'); pb.type = 'button';
+            pb.innerHTML = '<img src="' + pinSvg + '" width="20">';
+            pb.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;';
+            pb.onclick = function(e) { e.stopPropagation(); pickTarget = inp; pinDiv.style.display = 'block'; okPinBtn.style.display = 'block'; snapSheet(pBot, true); };
+            wrap.appendChild(pb);
+        });
+
+        // 4. Working 🎯 Current GPS Button + Visible Map Centering
+        var gps = sh.querySelector('#sdGpsBtn') || sh.querySelector('#sdFloatTarget');
+        if (gps) gps.onclick = function(e) {
+            e.stopPropagation(); gps.textContent = '⏳';
+            navigator.geolocation.getCurrentPosition(function(p) {
+                var la = p.coords.latitude, ln = p.coords.longitude;
+                sh.querySelector('#fsFrom').value = la.toFixed(5) + ', ' + ln.toFixed(5);
+                if (mapObj && userMk) { userMk.setLatLng([la, ln]); mapObj.setView([la, ln], 17); setTimeout(function() { mapObj.panBy(new Array(0, 110)); }, 80); }
+                gps.textContent = '🎯';
+            }, function() { gps.textContent = '🎯'; });
+        };
+
+        // 5. Guaranteed Mobile App & PC 3-Stage Drag (Starts at Middle Stage)
+        var h = sh.offsetHeight || 420, pTop = 0, pMid = Math.round(h * 0.35), pBot = Math.max(225, h - 145);
+        var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
+        sh.style.overflow = 'hidden'; sh.style.touchAction = 'none';
+        function snapSheet(y, anim) { curY = Math.max(pTop, Math.min(pBot, y)); sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none'; sh.style.transform = 'translate3d(0,' + curY + 'px,0)'; }
+        snapSheet(pMid, false);
+
+        sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
+        sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snapSheet(bY + dy, false); } }, { passive: false });
+        sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snapSheet(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+        sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; });
+        window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snapSheet(bY + dy, false); });
+        window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snapSheet(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+    }, 150);
+})();
