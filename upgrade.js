@@ -1895,7 +1895,7 @@ setInterval(function() {
         box.innerHTML = build0msHtml(nav.id === 'nav-services' ? 'services' : 'shop');
     }, true);
 })();
-(function samedayTrueZeroMsHijackOldAppJs() {
+(function samedayClean0msSwitch() {
     var c = 'https://jsdelivr.net';
     var ic = {
         ride: c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png',
@@ -1912,50 +1912,49 @@ setInterval(function() {
         gift: c + 'Wrapped%20gift/3D/wrapped_gift_3d.png'
     };
 
-    function paintNewPageDirectly(tabId) {
+    function drawTab(id) {
         var box = document.querySelector('.app-box');
         if (!box) return;
         document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
-        var activeBtn = document.getElementById(tabId);
-        if (activeBtn) activeBtn.classList.add('active');
+        var el = document.getElementById(id);
+        if (el) el.classList.add('active');
 
-        if (tabId === 'nav-home') {
+        if (id === 'nav-home') {
             box.innerHTML = '<div style="background:rgba(59,130,246,0.12);border-radius:12px;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;font-size:0.78rem;"><span>🏷️ <strong>20% off</strong> 1st Same-Day Ride!</span><span style="color:#2563eb;font-weight:700;">Kinniya Launch</span></div><h3 style="margin-bottom:10px;font-size:1.1rem;">Choose your service.</h3><div class="sd-top-2"><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'ride\')"><img src="' + ic.ride + '"><strong>Same-Day Rides</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">2 min away • Live GPS</span></div><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'food\')"><img src="' + ic.food + '"><strong>Order Foods</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">To your doorstep</span></div></div><div class="sd-bot-3"><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'courier\')"><img src="' + ic.parcel + '"><strong>Send Parcels</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">Same-Day Courier</span></div><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'rental\')"><img src="' + ic.car + '"><strong>Self-Drive</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">Rentals</span></div><div class="sd-adv-card" onclick="window.openServiceFullScreen(\'ahead\')"><img src="' + ic.cal + '"><strong>Book Ahead</strong><span style="font-size:0.7rem;color:#16a34a;font-weight:700;">Airport & Events</span></div></div><div onclick="window.openServiceFullScreen(\'truck\')" class="sd-adv-card" style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;"><img src="' + ic.truck + '" style="width:38px;height:38px;margin:0;"><div><strong>Mini Lorry & Heavy Cargo</strong><span style="display:block;font-size:0.7rem;color:#16a34a;font-weight:700;">Island-wide goods transport</span></div></div>';
-        } else if (tabId === 'nav-services') {
-            var sList = [
-                [ic.ride, '1. Instant Ride (Same-Day)', 'Bike, Tuk-Tuk, Mini Car AC, or 8-Seat Van across Kinniya & Trincomalee with live GPS tracking.', 'ride'],
-                [ic.parcel, '2. Island-wide Parcel & COD', 'Same-day local delivery in Kinniya & fast Cash-on-Delivery courier to Colombo, Kandy & island-wide.', 'courier'],
-                [ic.truck, '3. Mini Lorry & Cargo Truck', 'Move furniture, shop stock, or building materials up to 1 ton with open-bed lorries or covered vans.', 'truck'],
-                [ic.food, '4. SameDay Eats (Hot Food)', 'Order from Thavakkal, KBC, Mansoorah, Al Salam, Al Matham & Ceylon Darbar. Pay cash at your door.', 'food'],
-                [ic.car, '5. Self-Drive Car Rental', 'Rent cars, vans, or scooters by the day (up to 30 days) from verified local rental shops.', 'rental'],
-                [ic.cal, '6. Book Ahead (Airport & Wedding)', 'Pre-book Katunayake (BIA) airport transfers, wedding car fleets, or full-day drivers.', 'ahead']
+        } else if (id === 'nav-services') {
+            var s = [
+                { im: ic.ride, t: '1. Instant Ride (Same-Day)', d: 'Bike, Tuk-Tuk, Mini Car AC, or 8-Seat Van across Kinniya & Trincomalee with live GPS tracking.', a: 'ride' },
+                { im: ic.parcel, t: '2. Island-wide Parcel & COD', d: 'Same-day local delivery in Kinniya & fast Cash-on-Delivery courier to Colombo, Kandy & island-wide.', a: 'courier' },
+                { im: ic.truck, t: '3. Mini Lorry & Cargo Truck', d: 'Move furniture, shop stock, or building materials up to 1 ton with open-bed lorries or covered vans.', a: 'truck' },
+                { im: ic.food, t: '4. SameDay Eats (Hot Food)', d: 'Order from Thavakkal, KBC, Mansoorah, Al Salam, Al Matham & Ceylon Darbar. Pay cash at your door.', a: 'food' },
+                { im: ic.car, t: '5. Self-Drive Car Rental', d: 'Rent cars, vans, or scooters by the day (up to 30 days) from verified local rental shops.', a: 'rental' },
+                { im: ic.cal, t: '6. Book Ahead (Airport & Wedding)', d: 'Pre-book Katunayake (BIA) airport transfers, wedding car fleets, or full-day drivers.', a: 'ahead' }
             ];
-            box.innerHTML = '<div style="font-size:0.75rem;font-weight:800;color:#ea580c;margin-bottom:4px;">ALL SERVICES</div><h2 style="margin-bottom:14px;">Six everyday services, one super app.</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">' + sList.map(function(x) {
-                return '<div class="info-card" onclick="window.openServiceFullScreen(\'' + x.item(3) + '\')" style="cursor:pointer;padding:14px;border-radius:16px;"><img src="' + x.item(0) + '" style="width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;"><h3 style="margin-bottom:6px;font-size:1rem;">' + x.item(1) + '</h3><p style="font-size:0.82rem;opacity:0.82;">' + x.item(2) + '</p></div>';
+            box.innerHTML = '<div style="font-size:0.75rem;font-weight:800;color:#ea580c;margin-bottom:4px;">ALL SERVICES</div><h2 style="margin-bottom:14px;">Six everyday services, one super app.</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">' + s.map(function(x) {
+                return '<div class="info-card" onclick="window.openServiceFullScreen(\'' + x.a + '\')" style="cursor:pointer;padding:14px;border-radius:16px;"><img src="' + x.im + '" style="width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;"><h3 style="margin-bottom:6px;font-size:1rem;">' + x.t + '</h3><p style="font-size:0.82rem;opacity:0.82;">' + x.d + '</p></div>';
             }).join('') + '</div>';
-        } else if (tabId === 'nav-shop') {
-            var pList = [
-                [ic.watch, 'Smart Watch Ultra Series 9', 'LKR 6,500'],
-                [ic.head, 'Wireless Noise-Cancel Earbuds', 'LKR 3,800'],
-                [ic.dress, 'Eid & Party Designer Abaya / Saree', 'LKR 5,900'],
-                [ic.shoe, 'Men Sports Running Sneakers', 'LKR 7,200'],
-                [ic.bat, 'Mini UPS Power Backup for Wi-Fi', 'LKR 8,500'],
-                [ic.gift, 'Family Gift & Grocery Pack (Kinniya)', 'LKR 4,500']
+        } else if (id === 'nav-shop') {
+            var p = [
+                { im: ic.watch, t: 'Smart Watch Ultra Series 9', pr: 'LKR 6,500' },
+                { im: ic.head, t: 'Wireless Noise-Cancel Earbuds', pr: 'LKR 3,800' },
+                { im: ic.dress, t: 'Eid & Party Designer Abaya / Saree', pr: 'LKR 5,900' },
+                { im: ic.shoe, t: 'Men Sports Running Sneakers', pr: 'LKR 7,200' },
+                { im: ic.bat, t: 'Mini UPS Power Backup for Wi-Fi', pr: 'LKR 8,500' },
+                { im: ic.gift, t: 'Family Gift & Grocery Pack (Kinniya)', pr: 'LKR 4,500' }
             ];
-            box.innerHTML = '<div style="font-size:0.75rem;font-weight:800;color:#ea580c;margin-bottom:4px;">SAMEDAY ONLINE MALL • ISLAND-WIDE COD</div><h2 style="margin-bottom:14px;">Flash Deals & Same-Day Delivery in Sri Lanka.</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">' + pList.map(function(x) {
-                return '<div class="prod-card" style="padding:14px;border-radius:16px;"><img src="' + x.item(0) + '" style="width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;"><h4 style="margin-bottom:4px;font-size:0.98rem;">' + x.item(1) + '</h4><div style="font-weight:800;color:#16a34a;margin-bottom:8px;">' + x.item(2) + '</div><button onclick="window.sdGoWA(\'Order: ' + x.item(1) + '\')" style="width:100%;padding:9px;border-radius:10px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Buy Now (Same-Day COD)</button></div>';
+            box.innerHTML = '<div style="font-size:0.75rem;font-weight:800;color:#ea580c;margin-bottom:4px;">SAMEDAY ONLINE MALL • ISLAND-WIDE COD</div><h2 style="margin-bottom:14px;">Flash Deals & Same-Day Delivery in Sri Lanka.</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">' + p.map(function(x) {
+                return '<div class="prod-card" style="padding:14px;border-radius:16px;"><img src="' + x.im + '" style="width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;"><h4 style="margin-bottom:4px;font-size:0.98rem;">' + x.t + '</h4><div style="font-weight:800;color:#16a34a;margin-bottom:8px;">' + x.pr + '</div><button onclick="window.sdGoWA(\'Order: ' + x.t + '\')" style="width:100%;padding:9px;border-radius:10px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Buy Now (Same-Day COD)</button></div>';
             }).join('') + '</div>';
         }
     }
 
-    // Block old app.js click BEFORE it paints the old page, and paint new page in exact 0ms!
     ['pointerdown', 'click'].forEach(function(evName) {
         document.addEventListener(evName, function(e) {
             var nav = e.target.closest('#nav-home, #nav-services, #nav-shop');
             if (!nav) return;
             e.preventDefault();
             e.stopImmediatePropagation();
-            paintNewPageDirectly(nav.id);
+            drawTab(nav.id);
         }, true);
     });
 })();
