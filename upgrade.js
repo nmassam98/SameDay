@@ -2033,91 +2033,62 @@ setInterval(function() {
         paintEats();
     };
 })();
-(function sameday4K3DPinAndSmooth3StageSheet() {
-    var pin3DUrl = 'https://jsdelivr.net';
-    var st = document.createElement('style');
-    st.textContent = '@keyframes sdPinBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.08)}}.sd-3d-pin-anim{animation:sdPinBounce 1.8s ease-in-out infinite;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.28));object-fit:contain}';
-    document.head.appendChild(st);
+(function samedayUnbreakable3DPinAndNoScrollSheet() {
+    // 1. 100% Unbreakable 4K 3D Glossy Pin & Vehicle Vector Art (Uses rgb() so Data URI NEVER breaks!)
+    function svg3D(inner) {
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><ellipse cx="32" cy="58" rx="14" ry="4" fill="rgba(0,0,0,0.28)"/>' + inner + '</svg>');
+    }
+    var pin3D = svg3D('<defs><radialGradient id="p" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="rgb(255,138,128)"/><stop offset="55%" stop-color="rgb(239,68,68)"/><stop offset="100%" stop-color="rgb(153,27,27)"/></radialGradient></defs><path d="M32 4C19.8 4 10 13.8 10 26c0 15 22 31 22 31s22-16 22-31C54 13.8 44.2 4 32 4z" fill="url(#p)"/><circle cx="32" cy="25" r="8" fill="rgb(255,255,255)"/>');
+    var veh3D = {
+        tuk: svg3D('<path d="M12 44V20c0-6 5-10 11-10h18c6 0 11 4 11 10v24H12z" fill="rgb(22,163,74)"/><rect x="18" y="16" width="16" height="13" rx="3" fill="rgb(224,242,254)"/><rect x="37" y="16" width="10" height="13" rx="2" fill="rgb(15,23,42)"/><circle cx="20" cy="48" r="6" fill="rgb(15,23,42)"/><circle cx="44" cy="48" r="6" fill="rgb(15,23,42)"/>'),
+        bike: svg3D('<circle cx="16" cy="44" r="9" fill="rgb(15,23,42)"/><circle cx="48" cy="44" r="9" fill="rgb(15,23,42)"/><path d="M16 44l12-18h12l8 18" fill="none" stroke="rgb(239,68,68)" stroke-width="5" stroke-linecap="round"/><rect x="24" y="26" width="18" height="7" rx="3" fill="rgb(22,163,74)"/>'),
+        car: svg3D('<path d="M8 36l5-14c2-4 5-6 10-6h18c5 0 8 2 10 6l5 14c2 1 4 4 4 7v4c0 2-2 3-4 3H8c-2 0-4-1-4-3v-4c0-3 2-6 4-7z" fill="rgb(248,250,252)" stroke="rgb(148,163,184)" stroke-width="2"/><path d="M17 22h30l3 11H14l3-11z" fill="rgb(30,41,59)"/><circle cx="18" cy="47" r="6" fill="rgb(15,23,42)"/><circle cx="46" cy="47" r="6" fill="rgb(15,23,42)"/>'),
+        van: svg3D('<rect x="8" y="14" width="48" height="32" rx="8" fill="rgb(226,232,240)" stroke="rgb(148,163,184)" stroke-width="2"/><rect x="13" y="19" width="11" height="11" rx="2" fill="rgb(30,41,59)"/><rect x="27" y="19" width="11" height="11" rx="2" fill="rgb(30,41,59)"/><rect x="41" y="19" width="11" height="11" rx="2" fill="rgb(30,41,59)"/><circle cx="19" cy="47" r="6" fill="rgb(15,23,42)"/><circle cx="45" cy="47" r="6" fill="rgb(15,23,42)"/>')
+    };
 
     var targetInp = null;
     setInterval(function() {
         var ov = document.getElementById('sdFullScreenOverlay');
         if (!ov || ov.style.display !== 'block') return;
 
-        var inputs = ov.querySelectorAll('input[type="text"], input:not([type])');
-        if (inputs.length < 2 || inputs.item(0).dataset.v28PinAndDrag) return;
-        inputs.item(0).dataset.v28PinAndDrag = '1';
+        // Fix all broken Pin & 4 Vehicle Icons inside Ride Sheet immediately
+        ov.querySelectorAll('img').forEach(function(im) {
+            if (im.classList.contains('sd-3d-pin-anim') && im.src !== pin3D) im.src = pin3D;
+        });
+        ov.querySelectorAll('.sd-veh-card').forEach(function(vc) {
+            var im = vc.querySelector('img'), t = vc.textContent;
+            if (!im) return;
+            var want = t.indexOf('Bike') !== -1 ? veh3D.bike : (t.indexOf('Car') !== -1 ? veh3D.car : (t.indexOf('Van') !== -1 ? veh3D.van : veh3D.tuk));
+            if (im.src !== want) im.src = want;
+        });
 
-        // 1. Find the Ride Bottom Sheet cleanly & enable 3-Stage Drag (PC + Mobile App)
-        var sh = inputs.item(0).closest('div[style*="border-top-left-radius"]') || inputs.item(0).parentElement.parentElement;
-        var h = (sh && sh.offsetHeight) || 420;
+        var inputs = ov.querySelectorAll('input[type="text"], input:not([type])');
+        if (inputs.length < 2 || inputs.item(0).dataset.v30StrictSheet) return;
+        inputs.item(0).dataset.v30StrictSheet = '1';
+
+        // 2. Stop Sheet Scrolling Completely & Enable True 3-Stage Drag (PC + Mobile App)
+        var sh = inputs.item(0).closest('div[style*="border-top-left-radius"]') || inputs.item(0).parentElement.parentElement.parentElement;
+        if (!sh) return;
+        sh.style.setProperty('overflow', 'hidden', 'important');
+        sh.style.setProperty('overflow-y', 'hidden', 'important');
+        sh.style.setProperty('touch-action', 'none', 'important');
+
+        var h = sh.offsetHeight || 420;
         var pTop = 0, pMid = Math.round(h * 0.35), pBot = Math.max(225, h - 145);
         var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
 
-        function snapSheet(y, smooth) {
-            if (!sh) return;
+        function snap(y, anim) {
             curY = Math.max(pTop, Math.min(pBot, y));
-            sh.style.transition = smooth ? 'transform 0.24s cubic-bezier(0.22,1,0.36,1)' : 'none';
-            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+            sh.style.setProperty('transition', anim ? 'transform 0.22s ease-out' : 'none', 'important');
+            sh.style.setProperty('transform', 'translate3d(0,' + curY + 'px,0)', 'important');
         }
-        if (sh) {
-            sh.style.overflow = 'hidden';
-            sh.style.touchAction = 'none';
-            snapSheet(pMid, false);
-            sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
-            sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snapSheet(bY + dy, false); } }, { passive: false });
-            sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snapSheet(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
-            sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; });
-            window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snapSheet(bY + dy, false); });
-            window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snapSheet(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
-        }
+        snap(pMid, false);
 
-        // 2. 4K 3D Animated Map-Pin Marker & Confirm Spot Button
-        var pinMarker = document.createElement('div');
-        pinMarker.style.cssText = 'position:fixed;top:38%;left:50%;transform:translate(-50%,-100%);z-index:2147483640;display:none;pointer-events:none;text-align:center;';
-        pinMarker.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:4px;box-shadow:0 4px 10px rgba(0,0,0,0.3);">Drag map to set pin</div><img class="sd-3d-pin-anim" src="' + pin3DUrl + '" width="48" height="48">';
-
-        var okBtn = document.createElement('button');
-        okBtn.textContent = '✅ Confirm Spot';
-        okBtn.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:2147483641;display:none;background:#16a34a;color:#fff;border:none;padding:12px 24px;border-radius:22px;font-weight:800;font-size:0.9rem;box-shadow:0 6px 18px rgba(0,0,0,0.35);cursor:pointer;';
-        ov.appendChild(pinMarker); ov.appendChild(okBtn);
-
-        okBtn.onclick = function() {
-            var m = window.sdActiveLeafletMap;
-            if (!m && window.L) {
-                for (var k in window) { try { if (window[k] && typeof window[k].getCenter === 'function') { m = window[k]; break; } } catch (err) {} }
-            }
-            if (targetInp) {
-                if (m && typeof m.getCenter === 'function') {
-                    var c = m.getCenter();
-                    targetInp.value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
-                } else { targetInp.value = '8.49810, 81.18180'; }
-            }
-            pinMarker.style.display = 'none'; okBtn.style.display = 'none';
-            snapSheet(pMid, true);
-        };
-
-        // 3. Inject 4K 3D Animated Pin Icon inside Pickup & Dropoff Boxes
-        for (var i = 0; i < 2; i++) {
-            (function(inp) {
-                var box = document.createElement('div');
-                box.style.cssText = 'position:relative;margin-bottom:8px;width:100%;';
-                inp.style.marginBottom = '0'; inp.style.paddingRight = '44px';
-                inp.parentNode.insertBefore(box, inp); box.appendChild(inp);
-
-                var pBtn = document.createElement('button');
-                pBtn.type = 'button';
-                pBtn.innerHTML = '<img class="sd-3d-pin-anim" src="' + pin3DUrl + '" width="22" height="22">';
-                pBtn.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;';
-                pBtn.onclick = function(e) {
-                    e.stopPropagation();
-                    targetInp = inp;
-                    pinMarker.style.display = 'block';
-                    okBtn.style.display = 'block';
-                    snapSheet(pBot, true);
-                };
-                box.appendChild(pBtn);
-            })(inputs.item(i));
-        }
-    }, 200);
+        sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.setProperty('transition', 'none', 'important'); }, { passive: true });
+        sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
+        sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+        sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.setProperty('transition', 'none', 'important'); });
+        window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); });
+        window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+    }, 150);
 })();
