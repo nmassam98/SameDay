@@ -1764,3 +1764,55 @@ setInterval(function() {
         });
     }, 100);
 })();
+(function sameday4K3DFleetAndPremiumCardsPart1() {
+    // 1. Custom 4K 3D Specular Vector Icons (Never break, ultra-sharp on 4K/Retina screens!)
+    window.SD_3D_FLEET = {
+        car: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 80 64"><ellipse cx="40" cy="54" rx="30" ry="6" fill="rgba(0,0,0,0.25)"/><path d="M12 36l6-14c2-4 6-6 11-6h22c5 0 9 2 11 6l6 14c3 1 5 4 5 7v5c0 2-2 4-4 4h-4a7 7 0 0 1-14 0H29a7 7 0 0 1-14 0h-4c-2 0-4-2-4-4v-5c0-3 2-6 5-7z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M21 23h38l4 11H17l4-11z" fill="#1e293b"/><circle cx="22" cy="48" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><circle cx="58" cy="48" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><rect x="12" y="37" width="8" height="4" rx="2" fill="#22c55e"/><rect x="60" y="37" width="8" height="4" rx="2" fill="#22c55e"/></svg>'),
+        bike: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 80 64"><ellipse cx="40" cy="55" rx="26" ry="5" fill="rgba(0,0,0,0.25)"/><circle cx="20" cy="44" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/><circle cx="60" cy="44" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/><path d="M20 44l14-18h14l12 18M34 26l-4-8h10" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 28h22l6 8H34z" fill="#16a34a"/><circle cx="54" cy="22" r="4" fill="#ffde59"/></svg>'),
+        tuktuk: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 80 64"><ellipse cx="40" cy="55" rx="28" ry="5" fill="rgba(0,0,0,0.25)"/><path d="M16 44V22c0-6 5-10 11-10h24c6 0 11 4 11 10v22H16z" fill="#16a34a"/><path d="M22 18h20v14H22z" fill="#e0f2fe"/><path d="M46 18h10v14H46z" fill="#0f172a"/><rect x="14" y="34" width="50" height="12" rx="5" fill="#15803d"/><circle cx="24" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><circle cx="56" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/></svg>'),
+        van: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 80 64"><ellipse cx="40" cy="55" rx="31" ry="5" fill="rgba(0,0,0,0.25)"/><rect x="10" y="16" width="60" height="32" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><rect x="16" y="21" width="14" height="11" rx="3" fill="#1e293b"/><rect x="33" y="21" width="14" height="11" rx="3" fill="#1e293b"/><rect x="50" y="21" width="14" height="11" rx="3" fill="#1e293b"/><circle cx="23" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><circle cx="57" cy="48" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/></svg>')
+    };
+
+    // 2. 120fps Floating 3D Icon Motion + Premium Soft-Tint Hybrid Neon Cards
+    var st = document.createElement('style');
+    st.textContent = '@keyframes sdFloat120{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-4px,0)}}.sd-adv-card img,.sd-veh-card img,.info-card img,.prod-card img{animation:sdFloat120 2.6s ease-in-out infinite;will-change:transform;filter:drop-shadow(0 8px 12px rgba(0,0,0,0.16))!important}.sd-adv-card,.sd-veh-card,.info-card,.prod-card{background:linear-gradient(145deg,#f4f6f9,#ffffff)!important;border:1.5px solid rgba(255,94,98,0.42)!important;box-shadow:0 6px 20px rgba(22,163,74,0.1)!important}body:not(.light-mode) .sd-adv-card,body:not(.light-mode) .sd-veh-card,body:not(.light-mode) .info-card,body:not(.light-mode) .prod-card{background:linear-gradient(145deg,#131c31,#0c1322)!important;border:1.5px solid rgba(255,145,77,0.48)!important}';
+    document.head.appendChild(st);
+})();
+(function sameday4K3DFleetAndPremiumCardsPart2() {
+    setInterval(function() {
+        var f = window.SD_3D_FLEET;
+        if (!f) return;
+
+        // 1. Upgrade Home & All Services Cards with 4K 3D Car & Bike Icons
+        document.querySelectorAll('.sd-adv-card, .info-card').forEach(function(card) {
+            var t = card.textContent, img = card.querySelector('img');
+            if (!img) return;
+            if ((t.indexOf('Same-Day Rides') !== -1 || t.indexOf('1. Instant Ride') !== -1 || t.indexOf('Self-Drive') !== -1) && img.src !== f.car) img.src = f.car;
+        });
+
+        // 2. Upgrade SameDay Rides 4 Vehicle Cards (Tuk-Tuk, Sporty Bike, Mini Car AC, Family Van)
+        document.querySelectorAll('.sd-veh-card').forEach(function(card) {
+            var t = card.textContent, img = card.querySelector('img');
+            if (!img) return;
+            if (t.indexOf('Tuk-Tuk') !== -1 && img.src !== f.tuktuk) img.src = f.tuktuk;
+            else if (t.indexOf('Moto Bike') !== -1 && img.src !== f.bike) img.src = f.bike;
+            else if (t.indexOf('Mini Car') !== -1 && img.src !== f.car) img.src = f.car;
+            else if (t.indexOf('Family Van') !== -1 && img.src !== f.van) img.src = f.van;
+        });
+
+        // 3. Fix SameDay AI Welcome Message to clean English / Tamil / Sinhala
+        var aiOut = document.getElementById('aiOut');
+        if (aiOut) {
+            var lang = window.SD_LANG || 'en';
+            var msgs = {
+                en: '👋 Welcome to SameDay AI! Where would you like to go or send a parcel today?',
+                ta: '👋 SameDay AI-க்கு நல்வரவு! இன்று நீங்கள் எங்கே செல்ல வேண்டும் அல்லது பார்சல் அனுப்ப வேண்டும்?',
+                si: '👋 SameDay AI වෙත සාදරයෙන් පිළිගනිමු! අද ඔබට කොහාටද යාමට හෝ පාර්සලයක් යැවීමට අවශ්‍ය?'
+            };
+            if (aiOut.textContent.indexOf('Vanakkam') !== -1 || aiOut.dataset.aiLang !== lang) {
+                aiOut.dataset.aiLang = lang;
+                aiOut.textContent = msgs[lang] || msgs.en;
+            }
+        }
+    }, 250);
+})();
