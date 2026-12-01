@@ -1543,3 +1543,39 @@ setInterval(function() {
         });
     }, 250);
 })();
+(function finalHomeCleanAndTrueMapPanFix() {
+    // 1. Force-remove & CSS-block ANY stray Confirm Card or Pin on Home screen forever!
+    var st = document.createElement('style');
+    st.textContent = 'body:not(.sd-in-ride) #sdConfirmSpotCard, body:not(.sd-in-ride) #sdCenterPinMarker, body:not(.sd-in-ride) #sdCenterCrosshair, body:not(.sd-in-ride) #sdCrosshairDone { display: none !important; } #sdMapCanvas, #sdRealMap, .leaflet-container { touch-action: none !important; pointer-events: auto !important; cursor: grab !important; }';
+    document.head.appendChild(st);
+
+    setInterval(function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        var isOpen = ov && ov.style.display === 'block';
+        document.body.classList.toggle('sd-in-ride', !!isOpen);
+        if (!isOpen) {
+            document.querySelectorAll('h3').forEach(function(h) {
+                if (h.textContent.indexOf('Confirm pickup') !== -1 || h.textContent.indexOf('Confirm dropoff') !== -1) {
+                    if (h.parentElement) h.parentElement.style.display = 'none';
+                }
+            });
+            document.querySelectorAll('div').forEach(function(d) {
+                if (d.textContent === 'Move map to set pin' && d.parentElement) d.parentElement.style.display = 'none';
+            });
+            return;
+        }
+
+        // 2. Unlock Single-Finger Map Dragging (Pan) inside SameDay Rides
+        var mapEl = document.getElementById('sdMapCanvas') || document.getElementById('sdRealMap');
+        if (mapEl && typeof L !== 'undefined' && !mapEl.dataset.panFixed) {
+            mapEl.dataset.panFixed = '1';
+            mapEl.innerHTML = ''; if (mapEl._leaflet_id) mapEl._leaflet_id = null;
+            var m = L.map(mapEl.id, { zoomControl: false, dragging: true, touchZoom: true, tap: true }).setView([8.4981, 81.1818], 16);
+            var u1 = 'https://a.', u2 = 'tile.openstreetmap.', u3 = 'org/{z}/{x}/{y}.png';
+            L.tileLayer(u1 + u2 + u3, { maxZoom: 19 }).addTo(m);
+            m.dragging.enable();
+            setTimeout(function() { m.invalidateSize(); m.panBy(new Array(0, 110)); }, 150);
+            window.sdActiveLeafletMap = m;
+        }
+    }, 200);
+})();
