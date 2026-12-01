@@ -1674,3 +1674,55 @@ setInterval(function() {
         });
     }, 250);
 })();
+(function samedayFinalPolishAndNextStepReady() {
+    var watchSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="22" y="4" width="20" height="56" rx="6" fill="#334155"/><rect x="14" y="14" width="36" height="36" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2.5"/><rect x="18" y="18" width="28" height="28" rx="7" fill="#1e293b"/><circle cx="32" cy="32" r="9" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M32 27v5l3 3" stroke="#ff914d" stroke-width="2.5" stroke-linecap="round"/></svg>');
+
+    var extraTa = {
+        "SAFETY & FAQ": "பாதுகாப்பு & கேள்விகள்",
+        "Checked drivers. Questions answered.": "சரிபார்க்கப்பட்ட டிரைவர்கள். உங்கள் கேள்விகளுக்குப் பதில்.",
+        "How is SameDay.com.lk better than PickMe, Vaanga & Daraz?": "SameDay.com.lk ஏன் மற்ற ஆப்களை விடச் சிறந்தது?",
+        "We combine PickMe rides & trucks, Vaanga local Kinniya food & rentals, and Daraz-style online shopping with Same-Day COD into one platform.": "சவாரி, மினி லாரி, உள்ளூர் உணவு, வாடகை கார் மற்றும் ஆன்லைன் ஷாப்பிங் ஆகிய அனைத்தையும் ஒரே ஆப்பில் இணைத்துள்ளோம்.",
+        "How do you ensure passenger and parcel safety?": "பயணிகள் மற்றும் பார்சல் பாதுகாப்பை எப்படி உறுதி செய்கிறீர்கள்?",
+        "Every driver NIC, driving licence, revenue licence and insurance certificate is verified before approval.": "ஒவ்வொரு டிரைவரின் NIC, ஓட்டுநர் உரிமம், வருமான உரிமம் மற்றும் காப்பீடு சரிபார்க்கப்பட்ட பின்னரே அனுமதிக்கப்படுகிறார்கள்.",
+        "How do online sellers get paid for COD orders?": "ஆன்லைன் விற்பனையாளர்களுக்கு COD பணம் எப்படி வழங்கப்படும்?",
+        "SameDay settles Cash-on-Delivery payments to local merchants on the very same day.": "உள்ளூர் வியாபாரிகளுக்கு அதே நாளிலேயே COD பணத்தை SameDay பட்டுவாடா செய்கிறது."
+    };
+    var extraSi = {
+        "SAFETY & FAQ": "ආරක්ෂාව සහ ගැටළු",
+        "Checked drivers. Questions answered.": "පරීක්ෂා කළ රියදුරන්. ඔබේ ප්‍රශ්නවලට පිළිතුරු.",
+        "How is SameDay.com.lk better than PickMe, Vaanga & Daraz?": "SameDay.com.lk අනෙකුත් ඇප් වලට වඩා හොඳ ඇයි?",
+        "We combine PickMe rides & trucks, Vaanga local Kinniya food & rentals, and Daraz-style online shopping with Same-Day COD into one platform.": "ගමන්, ලොරි, ආහාර, කුලී රථ සහ ඔන්ලයින් සාප්පු සවාරි සියල්ල එකම ඇප් එකකින් ලබා දෙන්නෙමු.",
+        "How do you ensure passenger and parcel safety?": "මගීන්ගේ සහ පාර්සල් වල ආරක්ෂාව තහවුරු කරන්නේ කෙසේද?",
+        "Every driver NIC, driving licence, revenue licence and insurance certificate is verified before approval.": "සෑම රියදුරෙකුගේම NIC, රියදුරු බලපත්‍රය සහ රක්ෂණ සහතිකය අනුමැතියට පෙර පරීක්ෂා කෙරේ.",
+        "How do online sellers get paid for COD orders?": "COD ඇණවුම් සඳහා වෙළඳුන්ට මුදල් ගෙවන්නේ කෙසේද?",
+        "SameDay settles Cash-on-Delivery payments to local merchants on the very same day.": "SameDay එදිනම දේශීය වෙළඳුන්ට COD ගෙවීම් පියවයි."
+    };
+    if (window.SD_FULL_TRANS) { Object.assign(window.SD_FULL_TRANS.ta, extraTa); Object.assign(window.SD_FULL_TRANS.si, extraSi); }
+
+    setInterval(function() {
+        // 1. Replace broken Watch image reliably whenever naturalWidth is 0
+        document.querySelectorAll('.prod-card img').forEach(function(im) {
+            if ((im.naturalWidth === 0 || im.src.indexOf('Watch') !== -1) && im.src !== watchSvg) im.src = watchSvg;
+        });
+
+        // 2. Longest-key-first full sentence translation so short words never break full lines
+        var lang = window.SD_LANG || 'en';
+        var dict = (window.SD_FULL_TRANS && window.SD_FULL_TRANS[lang]) || null;
+        if (!dict || lang === 'en') return;
+        var keys = Object.keys(dict).sort(function(a, b) { return b.length - a.length; });
+        var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false), n;
+        while ((n = w.nextNode())) {
+            if (!n.parentElement || n.parentElement.tagName === 'SCRIPT' || n.parentElement.tagName === 'STYLE') continue;
+            var base = n._origEn || n.nodeValue;
+            var trimmed = base.trim();
+            if (!trimmed) continue;
+            for (var i = 0; i < keys.length; i++) {
+                if (trimmed === keys[i] || trimmed.indexOf(keys[i]) !== -1) {
+                    var rep = base.replace(keys[i], dict[keys[i]]);
+                    if (n.nodeValue !== rep) n.nodeValue = rep;
+                    break;
+                }
+            }
+        }
+    }, 300);
+})();
