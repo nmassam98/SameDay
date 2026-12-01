@@ -1726,3 +1726,41 @@ setInterval(function() {
         }
     }, 300);
 })();
+(function samedayZeroFlashAndAllServiceClicks() {
+    // 1. Instant 0ms hide of old raw layout during initial paint so old cards never flash!
+    var hideOld = document.createElement('style');
+    hideOld.id = 'sdZeroFlashStyle';
+    hideOld.textContent = '.app-box:not([data-sd-painted]) { opacity: 0 !important; } .app-box[data-sd-painted] { opacity: 1 !important; transition: opacity 0.12s ease-out; }';
+    document.head.appendChild(hideOld);
+
+    // 2. Fix repeating "ஆட்டோ (ஆட்டோ..." loop inside <option> & text nodes
+    if (window.SD_FULL_TRANS) {
+        if (window.SD_FULL_TRANS.ta) window.SD_FULL_TRANS.ta["Tuk-Tuk"] = "ஆட்டோ";
+        if (window.SD_FULL_TRANS.si) window.SD_FULL_TRANS.si["Tuk-Tuk"] = "ත්‍රිරෝද රථය";
+    }
+
+    // 3. Make ALL 6 cards inside "All Services" page open their exact Full-Screen Service Page!
+    document.addEventListener('click', function(e) {
+        var card = e.target.closest('.info-card');
+        if (!card || typeof window.openServiceFullScreen !== 'function') return;
+        var t = card.textContent;
+        if (t.indexOf('1.') !== -1) window.openServiceFullScreen('ride');
+        else if (t.indexOf('2.') !== -1) window.openServiceFullScreen('courier');
+        else if (t.indexOf('3.') !== -1) window.openServiceFullScreen('truck');
+        else if (t.indexOf('4.') !== -1) window.openServiceFullScreen('food');
+        else if (t.indexOf('5.') !== -1) window.openServiceFullScreen('rental');
+        else if (t.indexOf('6.') !== -1) window.openServiceFullScreen('ahead');
+    });
+
+    setInterval(function() {
+        var box = document.querySelector('.app-box');
+        if (box && !box.querySelector('#htab-ride')) box.dataset.sdPainted = '1';
+
+        // Clean any already-repeated text inside select options
+        document.querySelectorAll('option').forEach(function(opt) {
+            if (opt.textContent.indexOf('ஆட்டோ (ஆட்டோ') !== -1) {
+                opt.textContent = '🛺 ஆட்டோ / Auto Driver';
+            }
+        });
+    }, 100);
+})();
