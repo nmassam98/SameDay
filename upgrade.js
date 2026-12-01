@@ -1610,3 +1610,67 @@ setInterval(function() {
         });
     }, 250);
 })();
+(function sameday100PercentTrilingualFix() {
+    var remTa = {
+        "Pickup Location (Tap 🎯 above)": "புறப்படும் இடம் (🎯 அழுத்தவும்)",
+        "PARTNER & EARN": "பார்ட்னர் & வருமானம்",
+        "Keep 100% of every fare. Grow with SameDay.": "ஒவ்வொரு சவாரியிலும் 100% வருமானம் பெறுங்கள். SameDay உடன் வளருங்கள்.",
+        "Partner & Driver Registration": "பார்ட்னர் & டிரைவர் பதிவு",
+        "Keep 100% of every fare. Register your Tuk-Tuk, Bike, Car, Van, Lorry, or Shop today.": "ஒவ்வொரு கட்டணத்திலும் 100% பெறுங்கள். உங்கள் ஆட்டோ, பைக், கார், வேன், லாரி அல்லது கடையை இன்றே பதிவு செய்யுங்கள்.",
+        "Full Name": "முழுப் பெயர்",
+        "Mobile Number (+94 7X XXX XXXX)": "மொபைல் எண் (+94 7X XXX XXXX)",
+        "Vehicle Number / Shop Name": "வாகன எண் / கடையின் பெயர்",
+        "Submit Partner Application": "பார்ட்னர் விண்ணப்பத்தை சமர்ப்பிக்கவும்",
+        "SAMEDAY AI ASSISTANT": "SAMEDAY AI உதவியாளர்",
+        "Just say or type what you need.": "உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள் அல்லது டைப் செய்யுங்கள்.",
+        "SameDay AI Assistant": "SameDay AI உதவியாளர்",
+        "Ask anything about Kinniya rides, island-wide parcel rates, or food delivery.": "கிண்ணியா சவாரிகள், பார்சல் கட்டணங்கள் அல்லது உணவு டெலிவரி பற்றி எதையும் கேளுங்கள்.",
+        "Vanakkam! Where would you like to go or send a parcel today?": "வணக்கம்! இன்று நீங்கள் எங்கே செல்ல வேண்டும் அல்லது பார்சல் அனுப்ப வேண்டும்?",
+        "Ask SameDay AI": "SameDay AI-யிடம் கேளுங்கள்",
+        "Type your question (e.g. Tuk-Tuk fare to Trinco?)": "உங்கள் கேள்வியை டைப் செய்யுங்கள் (உ-ம்: திருகோணமலை ஆட்டோ கட்டணம்?)",
+        "Bike, Tuk-Tuk, Mini Car AC, or 8-Seat Van across Kinniya & Trincomalee with live GPS tracking.": "கிண்ணியா & திருகோணமலை முழுவதும் நேரடி GPS கண்காணிப்புடன் பைக், ஆட்டோ, மினி கார் AC அல்லது 8-இருக்கை வேன்.",
+        "Same-day local delivery in Kinniya & fast Cash-on-Delivery courier to Colombo, Kandy & island-wide.": "கிண்ணியாவில் அதே நாள் டெலிவரி & கொழும்பு, கண்டி மற்றும் இலங்கை முழுவதும் விரைவான COD கூரியர்.",
+        "Move furniture, shop stock, or building materials up to 1 ton with open-bed lorries or covered vans.": "1 டன் வரையிலான தளபாடங்கள், கடை சரக்குகள் அல்லது கட்டுமானப் பொருட்களை பாதுகாப்பாக எடுத்துச் செல்லுங்கள்.",
+        "Order from Thavakkal, KBC, Mansoorah, Al Salam, Al Matham & Ceylon Darbar. Pay cash at your door.": "தவக்கல், KBC, மன்சூரா, அல் சலாம், அல் மத்தம் & சிலோன் தர்பார் உணவகங்களிலிருந்து ஆர்டர் செய்யுங்கள்.",
+        "Rent cars, vans, or scooters by the day (up to 30 days) from verified local rental shops.": "சரிபார்க்கப்பட்ட உள்ளூர் வாடகை நிலையங்களிலிருந்து கார்கள், வேன்கள் அல்லது ஸ்கூட்டர்களை தினசரி வாடகைக்கு எடுங்கள்.",
+        "Pre-book Katunayake (BIA) airport transfers, wedding car fleets, or full-day drivers.": "கட்டுநாயக்க (BIA) விமான நிலையப் பயணம், திருமண கார்கள் அல்லது முழு நாள் டிரைவர்களை முன்பதிவு செய்யுங்கள்."
+    };
+    var remSi = {
+        "Pickup Location (Tap 🎯 above)": "පිටත්වන ස්ථානය (🎯 ඔබන්න)",
+        "PARTNER & EARN": "හවුල්කරු සහ ඉපැයීම්",
+        "Keep 100% of every fare. Grow with SameDay.": "සෑම ගමන් ගාස්තුවකින්ම 100% ඔබ සතු කරගන්න. SameDay සමඟ දියුණු වන්න.",
+        "Partner & Driver Registration": "රියදුරු සහ හවුල්කරු ලියාපදිංචිය",
+        "Keep 100% of every fare. Register your Tuk-Tuk, Bike, Car, Van, Lorry, or Shop today.": "ඔබේ ත්‍රිරෝද රථය, බයිසිකලය, කාර්, වෑන්, ලොරි හෝ වෙළඳසැල අදම ලියාපදිංචි කරන්න.",
+        "Full Name": "සම්පූර්ණ නම",
+        "Mobile Number (+94 7X XXX XXXX)": "ජංගම දුරකථන අංකය (+94 7X XXX XXXX)",
+        "Vehicle Number / Shop Name": "වාහන අංකය / වෙළඳසැලේ නම",
+        "Submit Partner Application": "ලියාපදිංචි අයදුම්පත යොමු කරන්න",
+        "SAMEDAY AI ASSISTANT": "SAMEDAY AI සහායක",
+        "Just say or type what you need.": "ඔබට අවශ්‍ය දේ පවසන්න හෝ ටයිප් කරන්න.",
+        "SameDay AI Assistant": "SameDay AI සහායක",
+        "Ask anything about Kinniya rides, island-wide parcel rates, or food delivery.": "කින්නියා ගමන්, පාර්සල් ගාස්තු හෝ ආහාර බෙදාහැරීම් ගැන ඕනෑම දෙයක් අසන්න.",
+        "Vanakkam! Where would you like to go or send a parcel today?": "ආයුබෝවන්! අද ඔබට කොහාටද යාමට හෝ පාර්සලයක් යැවීමට අවශ්‍ය?",
+        "Ask SameDay AI": "SameDay AI වෙතින් අසන්න",
+        "Type your question (e.g. Tuk-Tuk fare to Trinco?)": "ඔබේ ප්‍රශ්නය ටයිප් කරන්න (උදා: ත්‍රිකුණාමලයට ත්‍රිරෝද රථ ගාස්තුව?)",
+        "Bike, Tuk-Tuk, Mini Car AC, or 8-Seat Van across Kinniya & Trincomalee with live GPS tracking.": "කින්නියා සහ ත්‍රිකුණාමලය පුරා සජීවී GPS සමඟ බයිසිකල්, ත්‍රිරෝද රථ, කාර් හෝ වෑන් රථ.",
+        "Same-day local delivery in Kinniya & fast Cash-on-Delivery courier to Colombo, Kandy & island-wide.": "කින්නියා තුළ එදිනම බෙදාහැරීම සහ දිවයින පුරා වේගවත් COD කුරියර් සේවාව.",
+        "Move furniture, shop stock, or building materials up to 1 ton with open-bed lorries or covered vans.": "ටොන් 1 දක්වා ගෘහ භාණ්ඩ, වෙළඳසැල් භාණ්ඩ හෝ ගොඩනැගිලි ද්‍රව්‍ය ආරක්ෂිතව ප්‍රවාහනය කරන්න.",
+        "Order from Thavakkal, KBC, Mansoorah, Al Salam, Al Matham & Ceylon Darbar. Pay cash at your door.": "තවක්කල්, KBC, මන්සූරා, අල් සලාම් සහ සිලෝන් දර්බාර් අවන්හල් වලින් ඇණවුම් කරන්න.",
+        "Rent cars, vans, or scooters by the day (up to 30 days) from verified local rental shops.": "විශ්වාසදායක දේශීය කුලී රථ ආයතන වලින් දිනපතා කාර්, වෑන් හෝ ස්කූටර් කුලියට ගන්න.",
+        "Pre-book Katunayake (BIA) airport transfers, wedding car fleets, or full-day drivers.": "කටුනායක (BIA) ගුවන් තොටුපළ ගමන්, මංගල රථ හෝ දවස පුරා රියදුරන් කලින් වෙන්කරවා ගන්න."
+    };
+    if (window.SD_FULL_TRANS) {
+        Object.assign(window.SD_FULL_TRANS.ta, remTa);
+        Object.assign(window.SD_FULL_TRANS.si, remSi);
+    }
+
+    setInterval(function() {
+        var lang = window.SD_LANG || 'en';
+        var dict = (window.SD_FULL_TRANS && window.SD_FULL_TRANS[lang]) || null;
+        document.querySelectorAll('input[placeholder]').forEach(function(inp) {
+            if (!inp.dataset.origPh) inp.dataset.origPh = inp.placeholder;
+            if (lang === 'en') { inp.placeholder = inp.dataset.origPh; return; }
+            if (dict && dict[inp.dataset.origPh]) inp.placeholder = dict[inp.dataset.origPh];
+        });
+    }, 250);
+})();
