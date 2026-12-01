@@ -1764,3 +1764,55 @@ setInterval(function() {
         });
     }, 100);
 })();
+(function samedayCleanStabilizerFromCheckpoint() {
+    // 1. Make All Services & Shop appear in 0ms (remove initial opacity:0 delay)
+    var oldHide = document.getElementById('sdZeroFlashStyle');
+    if (oldHide) oldHide.remove();
+
+    var fixCss = document.createElement('style');
+    fixCss.textContent = '#sdFullScreenOverlay{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;overflow:hidden!important}#sdFixedHomeBtn{position:fixed!important;top:14px!important;left:14px!important;z-index:2147483647!important;background:#0f172a!important;color:#fff!important;border:2px solid #fff!important;padding:9px 15px!important;border-radius:20px!important;font-weight:800!important;font-size:0.84rem!important;box-shadow:0 4px 12px rgba(0,0,0,0.35)!important;cursor:pointer!important}';
+    document.head.appendChild(fixCss);
+
+    setInterval(function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        var backBtn = document.getElementById('sdFixedHomeBtn');
+
+        // 2. Keep "← Home" button always visible inside SameDay Rides
+        if (!ov || ov.style.display !== 'block') {
+            if (backBtn) backBtn.remove();
+            return;
+        }
+        if (!backBtn) {
+            backBtn = document.createElement('button');
+            backBtn.id = 'sdFixedHomeBtn';
+            backBtn.textContent = '← Home';
+            backBtn.onclick = function() { ov.style.display = 'none'; backBtn.remove(); };
+            document.body.appendChild(backBtn);
+        }
+
+        // 3. Stop Sheet internal scrolling & enable clean 3-stage drag on Mobile App + PC
+        var sh = ov.querySelector('#sdZeroLagSheet, #sdFreshAndroidSheet, #sdSolidSheet, #sdRideSheet');
+        if (!sh || sh.dataset.clean3Stage) return;
+        sh.dataset.clean3Stage = '1';
+        sh.style.overflow = 'hidden';
+        sh.style.touchAction = 'none';
+
+        var h = sh.offsetHeight || 420;
+        var pTop = 0, pMid = Math.round(h * 0.35), pBot = Math.max(225, h - 145);
+        var curY = pMid, sY = 0, bY = pMid, drag = false, moved = false;
+
+        function moveTo(y, anim) {
+            curY = Math.max(pTop, Math.min(pBot, y));
+            sh.style.transition = anim ? 'transform 0.22s cubic-bezier(0.22,1,0.36,1)' : 'none';
+            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        moveTo(pMid, false);
+
+        sh.ontouchstart = function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; drag = true; moved = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; };
+        sh.ontouchmove = function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) moved = true; if (moved) { e.preventDefault(); moveTo(bY + dy, false); } };
+        sh.ontouchend = function() { if (!drag) return; drag = false; if (moved) moveTo(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
+        sh.onmousedown = function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; drag = true; moved = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; };
+        window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) moved = true; if (moved) moveTo(bY + dy, false); });
+        window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (moved) moveTo(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+    }, 200);
+})();
