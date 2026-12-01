@@ -1895,66 +1895,29 @@ setInterval(function() {
         box.innerHTML = build0msHtml(nav.id === 'nav-services' ? 'services' : 'shop');
     }, true);
 })();
-(function samedayExactRootCauseFix() {
-    var c = 'https://jsdelivr.net';
-    var srvList = [
-        { img: c + 'Auto%20rickshaw/3D/auto_rickshaw_3d.png', t: '1. Instant Ride (Same-Day)', d: 'Bike, Tuk-Tuk, Mini Car AC, or 8-Seat Van across Kinniya & Trincomalee with live GPS tracking.', act: 'ride' },
-        { img: c + 'Package/3D/package_3d.png', t: '2. Island-wide Parcel & COD', d: 'Same-day local delivery in Kinniya & fast Cash-on-Delivery courier to Colombo, Kandy & island-wide.', act: 'courier' },
-        { img: c + 'Delivery%20truck/3D/delivery_truck_3d.png', t: '3. Mini Lorry & Cargo Truck', d: 'Move furniture, shop stock, or building materials up to 1 ton with open-bed lorries or covered vans.', act: 'truck' },
-        { img: c + 'Hamburger/3D/hamburger_3d.png', t: '4. SameDay Eats (Hot Food)', d: 'Order from Thavakkal, KBC, Mansoorah, Al Salam, Al Matham & Ceylon Darbar. Pay cash at your door.', act: 'food' },
-        { img: c + 'Automobile/3D/automobile_3d.png', t: '5. Self-Drive Car Rental', d: 'Rent cars, vans, or scooters by the day (up to 30 days) from verified local rental shops.', act: 'rental' },
-        { img: c + 'Airplane/3D/airplane_3d.png', t: '6. Book Ahead (Airport & Wedding)', d: 'Pre-book Katunayake (BIA) airport transfers, wedding car fleets, or full-day drivers.', act: 'ahead' }
-    ];
-    var shopList = [
-        { img: c + 'Watch/3D/watch_3d.png', t: 'Smart Watch Ultra Series 9', p: 'LKR 6,500' },
-        { img: c + 'Headphone/3D/headphone_3d.png', t: 'Wireless Noise-Cancel Earbuds', p: 'LKR 3,800' },
-        { img: c + 'Dress/3D/dress_3d.png', t: 'Eid & Party Designer Abaya / Saree', p: 'LKR 5,900' },
-        { img: c + 'Running%20shoe/3D/running_shoe_3d.png', t: 'Men Sports Running Sneakers', p: 'LKR 7,200' },
-        { img: c + 'Battery/3D/battery_3d.png', t: 'Mini UPS Power Backup for Wi-Fi', p: 'LKR 8,500' },
-        { img: c + 'Wrapped%20gift/3D/wrapped_gift_3d.png', t: 'Family Gift & Grocery Pack (Kinniya)', p: 'LKR 4,500' }
-    ];
-
-    function renderInstantTab(tabId) {
-        var box = document.querySelector('.app-box');
-        if (!box) return;
-        document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
-        var navEl = document.getElementById(tabId);
-        if (navEl) navEl.classList.add('active');
-
-        if (tabId === 'nav-services') {
-            box.innerHTML = '<div style="font-size:0.75rem;font-weight:800;color:#ea580c;margin-bottom:4px;">ALL SERVICES</div><h2 style="margin-bottom:14px;">Six everyday services, one super app.</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">' + srvList.map(function(x) {
-                return '<div class="info-card" data-sd-act="' + x.act + '" style="cursor:pointer;padding:14px;border-radius:16px;"><img data-sd-valid="1" src="' + x.img + '" style="width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;"><h3 style="margin-bottom:6px;font-size:1rem;">' + x.t + '</h3><p style="font-size:0.82rem;opacity:0.82;">' + x.d + '</p></div>';
-            }).join('') + '</div>';
-        } else if (tabId === 'nav-shop') {
-            box.innerHTML = '<div style="font-size:0.75rem;font-weight:800;color:#ea580c;margin-bottom:4px;">SAMEDAY ONLINE MALL • ISLAND-WIDE COD</div><h2 style="margin-bottom:14px;">Flash Deals & Same-Day Delivery in Sri Lanka.</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">' + shopList.map(function(x) {
-                return '<div class="prod-card" style="padding:14px;border-radius:16px;"><img data-sd-valid="1" src="' + x.img + '" style="width:54px;height:54px;object-fit:contain;margin-bottom:8px;display:block;"><h4 style="margin-bottom:4px;font-size:0.98rem;">' + x.t + '</h4><div style="font-weight:800;color:#16a34a;margin-bottom:8px;">' + x.p + '</div><button onclick="window.sdGoWA(\'Order: ' + x.t + ' (' + x.p + ')\')" style="width:100%;padding:9px;border-radius:10px;background:#16a34a;color:#fff;border:none;font-weight:700;cursor:pointer;">Buy Now (Same-Day COD)</button></div>';
-            }).join('') + '</div>';
+(function samedayKeepHomeOnlyOnHomeTab() {
+    // 1. Make all 6 cards inside All Services open their service page in ALL languages
+    var acts = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
+    document.addEventListener('click', function(e) {
+        var card = e.target.closest('.info-card');
+        if (!card || typeof window.openServiceFullScreen !== 'function') return;
+        var list = Array.prototype.slice.call(document.querySelectorAll('.info-card'));
+        var idx = list.indexOf(card);
+        if (idx >= 0) {
+            e.preventDefault();
+            window.openServiceFullScreen(acts[idx % 6]);
         }
-    }
+    }, true);
 
-    // 0ms Instant Touch & Mouse Switch (Fires on first finger touch before any delay!)
-    ['pointerdown', 'touchstart', 'click'].forEach(function(evtName) {
-        document.addEventListener(evtName, function(e) {
-            var nav = e.target.closest('#nav-services, #nav-shop');
-            if (nav) {
-                e.preventDefault(); e.stopImmediatePropagation();
-                renderInstantTab(nav.id);
-                return;
-            }
-            if (evtName === 'click') {
-                var card = e.target.closest('.info-card[data-sd-act]');
-                if (card && typeof window.openServiceFullScreen === 'function') {
-                    e.preventDefault(); e.stopImmediatePropagation();
-                    window.openServiceFullScreen(card.getAttribute('data-sd-act'));
-                }
-            }
-        }, true);
-    });
-
-    // Continuously delete any duplicate/broken <img> injected by old loops!
-    setInterval(function() {
-        document.querySelectorAll('.info-card img:not([data-sd-valid]), .prod-card img:not([data-sd-valid])').forEach(function(bad) {
-            bad.remove();
-        });
-    }, 80);
+    // 2. When All Services or SameDay Shop is clicked, let app.js render its REAL page & prevent Home overwrite
+    document.addEventListener('click', function(e) {
+        var nav = e.target.closest('.nav-item');
+        if (!nav || nav.id === 'nav-home') return;
+        var box = document.querySelector('.app-box');
+        if (box) {
+            box.dataset.sdPainted = '1';
+            box.dataset.v8Cards = '1';
+            box.dataset.big4kNeon = '1';
+        }
+    }, true);
 })();
