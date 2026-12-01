@@ -1856,33 +1856,23 @@ setInterval(function() {
         document.body.style.overflow = open ? 'hidden' : '';
     }, 150);
 })();
-(function samedayCleanDropdownAndAIFix() {
+(function samedayCleanDropdownAIAndAllServices() {
     var optLabels = {
-        en: ['Tuk-Tuk / Auto Driver', 'Delivery Rider', 'Car / Van Driver', 'Mini Lorry Owner', 'Restaurant / Shop Partner'],
-        ta: ['ஆட்டோ டிரைவர்', 'டெலிவரி ரைடர்', 'கார் / வேன் டிரைவர்', 'மினி லாரி உரிமையாளர்', 'உணவகம் / கடை பார்ட்னர்'],
-        si: ['ත්‍රිරෝද රථ රියදුරු', 'බෙදාහැරීමේ රියදුරු', 'කාර් / වෑන් රියදුරු', 'මිනි ලොරි හිමිකරු', 'අවන්හල් / වෙළඳසැල් හවුල්කරු']
+        en: ['🛺 Tuk-Tuk / Auto Driver', '🏍️ Delivery Rider', '🚗 Car / Van Driver', '🚚 Mini Lorry Owner', '🍔 Restaurant / Shop Partner'],
+        ta: ['🛺 ஆட்டோ டிரைவர்', '🏍️ டெலிவரி ரைடர்', '🚗 கார் / வேன் டிரைவர்', '🚚 மினி லாரி உரிமையாளர்', '🍔 உணவகம் / கடை பார்ட்னர்'],
+        si: ['🛺 ත්‍රිරෝද රථ රියදුරු', '🏍️ බෙදාහැරීමේ රියදුරු', '🚗 කාර් / වෑන් රියදුරු', '🚚 මිනි ලොරි හිමිකරු', '🍔 අවන්හල් / වෙළඳසැල් හවුල්කරු']
     };
     var aiWelcome = {
-        en: 'Welcome to SameDay AI! How can I help you today?',
-        ta: 'SameDay AI-க்கு நல்வரவு! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?',
-        si: 'SameDay AI වෙත සාදරයෙන් පිළිගනිමු! අද මට ඔබට කෙසේ උදව් කළ හැකිද?'
+        en: 'Welcome to SameDay AI! Ask about rides, parcels, food, or rentals across Sri Lanka.',
+        ta: 'SameDay AI-க்கு நல்வரவு! இலங்கை முழுவதும் சவாரி, பார்சல், உணவு அல்லது வாடகை கார் பற்றி எதையும் கேளுங்கள்.',
+        si: 'SameDay AI වෙත සාදරයෙන් පිළිගනිමු! දිවයින පුරා ගමන්, පාර්සල්, ආහාර හෝ වාහන කුලියට ගැනීම ගැන අසන්න.'
     };
-
-    document.addEventListener('click', function(e) {
-        var card = e.target.closest('.info-card');
-        if (!card || typeof window.openServiceFullScreen !== 'function') return;
-        var list = Array.prototype.slice.call(document.querySelectorAll('.info-card'));
-        var idx = list.indexOf(card);
-        var pages = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
-        if (idx >= 0 && idx < 6) {
-            e.preventDefault();
-            e.stopPropagation();
-            window.openServiceFullScreen(pages[idx]);
-        }
-    }, true);
+    var srvPages = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
 
     setInterval(function() {
         var lang = window.SD_LANG || 'en';
+
+        // 1. Partner Dropdown with Icons in all 3 languages
         var ptSelect = document.getElementById('ptT');
         if (ptSelect && ptSelect.options.length >= 5) {
             var arr = optLabels[lang] || optLabels.en;
@@ -1890,10 +1880,34 @@ setInterval(function() {
                 if (ptSelect.options[i].textContent !== arr[i]) ptSelect.options[i].textContent = arr[i];
             }
         }
+
+        // 2. Clean Single-Line SameDay AI Welcome Message in all 3 languages
         var aiBox = document.getElementById('aiOut');
-        if (aiBox && (aiBox.textContent.indexOf('Vanakkam') !== -1 || aiBox.dataset.sdLang !== lang)) {
+        if (aiBox && aiBox.dataset.sdLang !== lang) {
             aiBox.dataset.sdLang = lang;
             aiBox.textContent = aiWelcome[lang] || aiWelcome.en;
+            if (aiBox.previousElementSibling && aiBox.previousElementSibling.tagName === 'P') {
+                aiBox.previousElementSibling.style.display = 'none';
+            }
         }
-    }, 250);
+
+        // 3. Bind direct onclick on all 6 cards inside All Services for English, Tamil & Sinhala
+        var cards = document.querySelectorAll('.info-card');
+        if (cards.length >= 6) {
+            for (var j = 0; j < 6; j++) {
+                (function(cEl, targetPage) {
+                    if (!cEl || cEl.dataset.sdAllLangClick) return;
+                    cEl.dataset.sdAllLangClick = '1';
+                    cEl.style.cursor = 'pointer';
+                    cEl.addEventListener('click', function(ev) {
+                        ev.preventDefault();
+                        ev.stopImmediatePropagation();
+                        if (typeof window.openServiceFullScreen === 'function') {
+                            window.openServiceFullScreen(targetPage);
+                        }
+                    }, true);
+                })(cards[j], srvPages[j]);
+            }
+        }
+    }, 200);
 })();
