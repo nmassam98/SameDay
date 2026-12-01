@@ -1369,3 +1369,71 @@ setInterval(function() {
         }
     }, 120);
 })();
+(function unifiedRestore3DIconsThemeAndLang() {
+    var st = document.createElement('style');
+    st.textContent = 'body.light-mode .info-card h3, body.light-mode .prod-card h4 { color: #ea580c !important; }';
+    document.head.appendChild(st);
+
+    var c = 'https://raw.githubusercontent.' + 'com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/';
+    var subIcons = {
+        'Instant Ride': c + 'Travel%20and%20places/Auto%20Rickshaw.png',
+        'Parcel & COD': c + 'Objects/Package.png',
+        'Mini Lorry': c + 'Travel%20and%20places/Delivery%20Truck.png',
+        'SameDay Eats': c + 'Food/Hamburger.png',
+        'Self-Drive': c + 'Travel%20and%20places/Automobile.png',
+        'Book Ahead': c + 'Travel%20and%20places/Airplane.png',
+        'Smart Watch': c + 'Objects/Watch.png',
+        'Wireless': c + 'Objects/Headphone.png',
+        'Eid & Party': c + 'Objects/Dress.png',
+        'Men Sports': c + 'Objects/Running%20Shoe.png',
+        'Mini UPS': c + 'Objects/Battery.png',
+        'Family Gift': c + 'Activities/Wrapped%20Gift.png'
+    };
+
+    setInterval(function() {
+        // 1. Restore Light / Dark Mode Toggle Button in Navbar
+        var nb = document.querySelector('.nav-btns');
+        if (nb && !document.getElementById('sdUnifiedThemeBtn')) {
+            var b = document.createElement('button'); b.id = 'sdUnifiedThemeBtn';
+            b.style.cssText = 'padding:5px 11px;border-radius:16px;font-size:0.75rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;white-space:nowrap;';
+            b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
+            b.onclick = function() { document.body.classList.toggle('light-mode'); var x = document.body.classList.contains('light-mode'); localStorage.setItem('sd_theme', x ? 'light' : 'dark'); b.textContent = x ? '🌙 Dark' : '☀️ Light'; };
+            nb.prepend(b);
+        }
+
+        // 2. Restore Zero-Blink Hero Subtitle on Home
+        var h1 = document.querySelector('.hero-left h1');
+        if (h1 && !document.getElementById('sdStaticHeroSub')) {
+            var sub = document.createElement('div'); sub.id = 'sdStaticHeroSub';
+            sub.style.cssText = 'display:block;font-size:0.95rem;margin-bottom:16px;line-height:1.55;';
+            sub.textContent = 'Sri Lanka’s Fastest Everyday Super App • Book Same-Day Rides, order hot food to your doorstep, send island-wide COD parcels, or hire mini lorries — all in one app!';
+            h1.insertAdjacentElement('afterend', sub);
+        }
+
+        // 3. Inject 4K 3D Icons onto All Services & SameDay Shop Cards
+        document.querySelectorAll('.info-card, .prod-card').forEach(function(card) {
+            if (card.dataset.has3d) return;
+            var txt = card.textContent;
+            for (var key in subIcons) {
+                if (txt.indexOf(key) !== -1) {
+                    card.dataset.has3d = '1';
+                    var img = document.createElement('img');
+                    img.src = subIcons[key];
+                    img.style.cssText = 'width:56px;height:56px;object-fit:contain;margin-bottom:8px;display:block;';
+                    card.prepend(img);
+                    break;
+                }
+            }
+        });
+
+        // 4. Sync Language Selector with Dictionary
+        var sel = document.getElementById('langSelectBox') || document.querySelector('.nav-btns select');
+        if (sel && !sel.dataset.unifiedLang) {
+            sel.dataset.unifiedLang = '1';
+            sel.onchange = function() {
+                window.SD_LANG = sel.value;
+                if (typeof window.runSDUpgrade === 'function') window.runSDUpgrade();
+            };
+        }
+    }, 250);
+})();
