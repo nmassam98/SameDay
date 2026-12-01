@@ -1183,3 +1183,52 @@ setInterval(function() {
         window.addEventListener('mouseup', up);
     }, 200);
 })();
+(function mobileZeroLag120HzDirectGPU() {
+    setInterval(function() {
+        var sh = document.getElementById('sdFreshAndroidSheet');
+        if (!sh || sh.dataset.zeroLagDone) return;
+        sh.dataset.zeroLagDone = '1';
+
+        // Clone once to stop old frameLoop() from fighting direct finger position
+        var cleanSh = sh.cloneNode(true);
+        cleanSh.id = 'sdZeroLagSheet';
+        cleanSh.style.cssText += ';will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;';
+        sh.parentNode.replaceChild(cleanSh, sh);
+
+        var fullH = cleanSh.offsetHeight || 420;
+        var pTop = 0, pMid = Math.round(fullH * 0.34), pBot = Math.max(220, fullH - 148);
+        var curY = pMid, startY = 0, baseY = pMid, active = false, moved = false;
+
+        function setDirectY(y, snapAnim) {
+            curY = Math.max(pTop, Math.min(pBot, y));
+            cleanSh.style.transition = snapAnim ? 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+            cleanSh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        setDirectY(pMid, false);
+
+        // Re-wire chips, vehicles & confirm button
+        var km = 3.0, bRate = 150, kRate = 90, vName = 'Tuk-Tuk';
+        var dMap = { 'Kinniya Hospital': 2.5, 'Kinniya Bridge': 3.8, 'Trincomalee Town': 18.5 };
+        cleanSh.querySelectorAll('#fsChips span').forEach(function(ch) {
+            ch.onclick = function() { var p = ch.textContent.replace('📍 ', ''); cleanSh.querySelector('#fsTo').value = p; km = dMap[p] || 3.0; upd(); setDirectY(pTop, true); };
+        });
+        cleanSh.querySelectorAll('.sd-veh-card').forEach(function(card, idx) {
+            var rates = [[150,90,'Tuk-Tuk'],[100,60,'Moto Bike'],[300,140,'Mini Car AC'],[650,200,'Family Van']];
+            card.onclick = function() { if (moved) return; cleanSh.querySelectorAll('.sd-veh-card').forEach(function(z){z.classList.remove('active');}); card.classList.add('active'); bRate=rates[idx]; kRate=rates[idx]; vName=rates[idx]; upd(); };
+        });
+        function upd() { var tot = Math.round(bRate + km * kRate); cleanSh.querySelector('#fsFare').textContent = km + ' km • LKR ' + tot; cleanSh.querySelector('#fsGo').textContent = 'Request ' + vName + ' (LKR ' + tot + ')'; }
+        cleanSh.querySelector('#fsGo').onclick = function() { window.sdGoWA('Same-Day Ride: ' + vName + ' | ' + cleanSh.querySelector('#fsFrom').value + ' -> ' + cleanSh.querySelector('#fsTo').value); };
+
+        // 1:1 Zero-Lag Direct Finger & Mouse Tracking
+        function down(y, t) { if (t.tagName === 'INPUT' || t.tagName === 'SELECT') return; active = true; moved = false; startY = y; baseY = curY; cleanSh.style.boxShadow = 'none'; }
+        function move(y, e) { if (!active) return; var dy = y - startY; if (Math.abs(dy) > 3) moved = true; if (moved) { if (e && e.cancelable) e.preventDefault(); setDirectY(baseY + dy, false); } }
+        function up() { if (!active) return; active = false; cleanSh.style.boxShadow = '0 -10px 30px rgba(0,0,0,0.32)'; if (moved) setDirectY(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); }
+
+        cleanSh.addEventListener('touchstart', function(e) { down(e.touches.item(0).clientY, e.target); }, { passive: true });
+        cleanSh.addEventListener('touchmove', function(e) { move(e.touches.item(0).clientY, e); }, { passive: false });
+        cleanSh.addEventListener('touchend', up);
+        cleanSh.addEventListener('mousedown', function(e) { down(e.clientY, e.target); });
+        window.addEventListener('mousemove', function(e) { move(e.clientY, e); });
+        window.addEventListener('mouseup', up);
+    }, 250);
+})();
