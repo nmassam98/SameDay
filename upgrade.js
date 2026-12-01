@@ -1856,3 +1856,29 @@ setInterval(function() {
         document.body.style.overflow = open ? 'hidden' : '';
     }, 150);
 })();
+(function samedayCleanAllServicesClickAndWatch() {
+    var watch3D = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 64 64"><rect x="22" y="4" width="20" height="56" rx="6" fill="#334155"/><rect x="14" y="14" width="36" height="36" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2.5"/><rect x="18" y="18" width="28" height="28" rx="7" fill="#1e293b"/><circle cx="32" cy="32" r="9" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M32 27v5l3 3" stroke="#ff914d" stroke-width="2.5" stroke-linecap="round"/></svg>');
+
+    // 1. Open exact service page when clicking any of the 6 cards inside All Services (All Languages)
+    document.addEventListener('click', function(e) {
+        var card = e.target.closest('.info-card');
+        if (!card || typeof window.openServiceFullScreen !== 'function') return;
+        var parent = card.parentElement;
+        if (!parent) return;
+        var idx = Array.prototype.indexOf.call(parent.children, card);
+        var targets = ['ride', 'courier', 'truck', 'food', 'rental', 'ahead'];
+        if (idx >= 0 && idx < 6) {
+            e.preventDefault();
+            window.openServiceFullScreen(targets[idx]);
+        }
+    });
+
+    // 2. Fix Smart Watch icon cleanly without touching any other card
+    setInterval(function() {
+        document.querySelectorAll('.prod-card').forEach(function(pc) {
+            if (pc.textContent.indexOf('Smart Watch') === -1) return;
+            var im = pc.querySelector('img');
+            if (im && im.src !== watch3D) im.src = watch3D;
+        });
+    }, 300);
+})();
