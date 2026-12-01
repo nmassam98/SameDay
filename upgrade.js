@@ -1936,3 +1936,23 @@ setInterval(function() {
         else if (txt.indexOf('6.') !== -1) window.openServiceFullScreen('ahead');
     }, true);
 })();
+setInterval(function() {
+    var cards = document.querySelectorAll('.info-card');
+    if (cards.length < 6) return;
+    cards.forEach(function(card, index) {
+        if (card.dataset.sdBound) return;
+        card.dataset.sdBound = '1';
+        card.style.cursor = 'pointer';
+        card.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof window.openServiceFullScreen !== 'function') return;
+            if (index === 0) window.openServiceFullScreen('ride');
+            else if (index === 1) window.openServiceFullScreen('courier');
+            else if (index === 2) window.openServiceFullScreen('truck');
+            else if (index === 3) window.openServiceFullScreen('food');
+            else if (index === 4) window.openServiceFullScreen('rental');
+            else if (index === 5) window.openServiceFullScreen('ahead');
+        };
+    });
+}, 200);
