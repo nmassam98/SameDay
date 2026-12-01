@@ -1816,3 +1816,43 @@ setInterval(function() {
         window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (moved) moveTo(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
     }, 200);
 })();
+(function fixZoomTopNavHomeBtnAndFontScale() {
+    var st = document.createElement('style');
+    st.textContent = `
+        html, body { zoom: 1 !important; overflow-x: hidden !important; width: 100% !important; margin: 0 !important; }
+        .top-nav { position: sticky !important; top: 0 !important; z-index: 9999 !important; width: 100% !important; }
+        html[data-sd-lang="ta"] body, html[data-sd-lang="si"] body { font-size: 13.5px !important; }
+        html[data-sd-lang="ta"] h1, html[data-sd-lang="si"] h1 { font-size: 2.1rem !important; line-height: 1.25 !important; }
+        html[data-sd-lang="ta"] h2, html[data-sd-lang="si"] h2 { font-size: 1.55rem !important; }
+        html[data-sd-lang="ta"] h3, html[data-sd-lang="si"] h3 { font-size: 1.02rem !important; }
+        html[data-sd-lang="ta"] button, html[data-sd-lang="si"] button,
+        html[data-sd-lang="ta"] input, html[data-sd-lang="si"] input { font-size: 0.85rem !important; }
+        #sdRideHomeBtn {
+            position: fixed !important; top: 16px !important; left: 16px !important;
+            z-index: 2147483647 !important; background: #0f172a !important; color: #ffffff !important;
+            border: 2px solid #ffffff !important; padding: 9px 16px !important; border-radius: 22px !important;
+            font-weight: 800 !important; font-size: 0.85rem !important; cursor: pointer !important;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.35) !important; display: none;
+        }
+    `;
+    document.head.appendChild(st);
+
+    var homeBtn = document.createElement('button');
+    homeBtn.id = 'sdRideHomeBtn';
+    homeBtn.textContent = '← Home';
+    homeBtn.onclick = function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (ov) ov.style.display = 'none';
+        homeBtn.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+    document.body.appendChild(homeBtn);
+
+    setInterval(function() {
+        document.documentElement.setAttribute('data-sd-lang', window.SD_LANG || 'en');
+        var ov = document.getElementById('sdFullScreenOverlay');
+        var open = ov && ov.style.display === 'block';
+        homeBtn.style.display = open ? 'block' : 'none';
+        document.body.style.overflow = open ? 'hidden' : '';
+    }, 150);
+})();
