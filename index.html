@@ -1,186 +1,56 @@
 <!DOCTYPE html>
-<html lang='en'>
+<html lang="en">
 <head>
-  <meta charset='UTF-8'>
-  <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SameDay.com.lk - Kinniya & Sri Lanka Super App</title>
-  <link rel='manifest' href='manifest.json'>
-  <link rel='stylesheet' href='https://unpkg.com'>
-  <link rel='stylesheet' href='style.css'>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="https://unpkg.com">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      min-height: 100dvh !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow-x: hidden !important;
+    }
+    #appRoot {
+      flex: 1 0 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      min-height: 100dvh !important;
+    }
+    .top-nav {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 9999 !important;
+      width: 100% !important;
+    }
+    footer, .footer {
+      margin-top: auto !important;
+      width: 100% !important;
+    }
+  </style>
 </head>
 <body>
-  <div id='appRoot'></div>
-  <script src='https://unpkg.com'></script>
-  <script src='https://gstatic.com'></script>
-  <script src='https://gstatic.com'></script>
-  <script src='app.js'></script>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
-</script>
-<script>
-setInterval(function() {
-  document.querySelectorAll('.map-box').forEach(function(box) {
-    var inp = box.parentElement.querySelector('input');
-    var txt = inp ? inp.value.trim() : '';
-    var p = txt.split(',');
-    var ok = p.length >= 2 && !isNaN(parseFloat(p.at(0))) && !isNaN(parseFloat(p.at(1)));
-    var lat = ok ? parseFloat(p.at(0)) : 8.4981;
-    var lng = ok ? parseFloat(p.at(1)) : 81.1818;
-    var key = lat.toFixed(4) + ',' + lng.toFixed(4);
-    if (box.dataset.liveKey !== key) {
-      box.dataset.liveKey = key;
-      var d = 0.006;
-      var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
-      var domain = 'https://www.' + 'openstreetmap.' + 'org';
-      var path = '/export/' + 'embed.html';
-      var u = domain + path + '?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
-      box.innerHTML = '<iframe style="width:100%;height:100%;border:0;border-radius:12px;" src="' + u + '"></iframe>';
-    }
-  });
-}, 400);
-</script>
-<style>
-  /* 1. 100% Hide OpenStreetMap bottom text/links completely */
-  .map-box { position: relative !important; overflow: hidden !important; height: 200px !important; }
-  .map-box iframe { height: 248px !important; margin-bottom: -48px !important; border: 0 !important; }
+  <div id="appRoot"></div>
 
-  /* 2. Floating / Navbar Theme Toggle Button Always Visible */
-  #sdThemeBtn {
-    background: #0f172a !important; color: #ffffff !important; border: 1px solid #334155 !important;
-    padding: 5px 12px !important; border-radius: 18px !important; font-size: 0.78rem !important; font-weight: 700 !important; cursor: pointer !important;
-  }
-  body:not(.light-mode) #sdThemeBtn { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
-</style>
+  <script src="https://unpkg.com"></script>
+  <script src="app.js"></script>
+  <script>
+    if (!localStorage.getItem('sd_theme')) localStorage.setItem('sd_theme', 'light');
+    if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
 
-<script>
-  setInterval(function() {
-    // Update button text to "📍 Detect My Current Live Location"
-    document.querySelectorAll('.gps-btn').forEach(function(btn) {
-      if (btn.textContent.indexOf('Detect My Current') !== -1 && btn.textContent !== '📍 Detect My Current Live Location') {
-        btn.textContent = '📍 Detect My Current Live Location';
-      }
-    });
-
-    // Ensure Light/Dark Toggle Button is always visible in Top Navbar
-    var navBtns = document.querySelector('.nav-btns');
-    if (navBtns && !document.getElementById('sdThemeBtn')) {
-      var btn = document.createElement('button');
-      btn.id = 'sdThemeBtn';
-      btn.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark Mode' : '☀️ Light Mode';
-      btn.onclick = function() {
-        document.body.classList.toggle('light-mode');
-        var isLight = document.body.classList.contains('light-mode');
-        localStorage.setItem('sd_theme', isLight ? 'light' : 'dark');
-        btn.textContent = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
-      };
-      navBtns.prepend(btn);
-    }
-  }, 300);
-</script>
-<script>
-  // 1. Rename GPS Button to "📍 Detect My Current Location" & Make It 100% Working
-  setInterval(function() {
-    document.querySelectorAll('.gps-btn').forEach(function(btn) {
-      if (!btn.dataset.renamed) {
-        btn.dataset.renamed = '1';
-        btn.textContent = '📍 Detect My Current Location';
-      }
-    });
-  }, 400);
-
-  document.addEventListener('click', function(e) {
-    var btn = e.target.closest('.gps-btn');
-    if (!btn) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-
-    var container = btn.parentElement;
-    var inp = container.querySelector('input');
-    var box = container.querySelector('.map-box');
-    btn.textContent = '⏳ Detecting Your Current Location...';
-
-    function applyLocation(lat, lng) {
-      // Update Live OpenStreetMap immediately to Current Location
-      if (box) {
-        box.dataset.liveKey = lat.toFixed(4) + ',' + lng.toFixed(4);
-        var d = 0.005;
-        var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
-        var domain = 'https://www.' + 'openstreetmap.' + 'org';
-        var path = '/export/' + 'embed.html';
-        var u = domain + path + '?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
-        box.innerHTML = '<iframe style="width:100%;height:calc(100% + 28px);margin-bottom:-28px;border:0;border-radius:12px;" src="' + u + '"></iframe>';
-      }
-
-      // Convert GPS coordinates to readable Street/City Address
-      var geoHost = 'https://nominatim.' + 'openstreetmap.' + 'org';
-      fetch(geoHost + '/reverse?format=json&lat=' + lat + '&lon=' + lng)
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          var addr = (data && data.display_name) ? data.display_name.split(',').slice(0, 3).join(',') : (lat.toFixed(5) + ', ' + lng.toFixed(5));
-          if (inp) inp.value = addr;
-          btn.textContent = '✅ Current Location Detected!';
-        })
-        .catch(function() {
-          if (inp) inp.value = lat.toFixed(5) + ', ' + lng.toFixed(5);
-          btn.textContent = '✅ Current Location Coordinates Locked!';
-        });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
     }
 
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        function(pos) { applyLocation(pos.coords.latitude, pos.coords.longitude); },
-        function() {
-          // Fallback to IP-based location if browser blocks GPS prompt
-          fetch('https://ipapi.co')
-            .then(function(r) { return r.json(); })
-            .then(function(ip) {
-              if (ip && ip.latitude && ip.longitude) applyLocation(ip.latitude, ip.longitude);
-              else alert('Please allow Location access in your browser settings!');
-            })
-            .catch(function() { alert('Please allow Location access in your browser settings!'); });
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
-    }
-  }, true);
-</script>
-<script>
-  // Set Light Mode by default on first visit, or remember user's choice
-  if (!localStorage.getItem('sd_theme')) localStorage.setItem('sd_theme', 'light');
-  if (localStorage.getItem('sd_theme') === 'light') document.body.classList.add('light-mode');
-
-  setInterval(function() {
-    // 1. Force Button Text to "📍 Detect My Current Live Location"
-    document.querySelectorAll('.gps-btn').forEach(function(btn) {
-      if (btn.textContent.indexOf('Detect') !== -1 && btn.textContent.indexOf('Live Location') === -1) {
-        btn.textContent = '📍 Detect My Current Live Location';
-      }
-    });
-
-    // 2. Always keep Light/Dark Mode Button visible next to Hotline/Language
-    var targetBar = document.querySelector('.nav-btns') || document.querySelector('.nav-inner');
-    if (targetBar && !document.getElementById('sdThemeBtnFinal')) {
-      var b = document.createElement('button');
-      b.id = 'sdThemeBtnFinal';
-      b.style.cssText = 'padding:5px 12px;border-radius:18px;font-size:0.78rem;font-weight:700;cursor:pointer;background:#ff914d;color:#fff;border:none;margin-right:4px;';
-      b.textContent = document.body.classList.contains('light-mode') ? '🌙 Dark' : '☀️ Light';
-      b.onclick = function() {
-        document.body.classList.toggle('light-mode');
-        var isL = document.body.classList.contains('light-mode');
-        localStorage.setItem('sd_theme', isL ? 'light' : 'dark');
-        b.textContent = isL ? '🌙 Dark' : '☀️ Light';
-      };
-      targetBar.prepend(b);
-    }
-  }, 250);
-</script>
+    var upg = document.createElement('script');
+    upg.src = 'upgrade.js?v=' + Date.now();
+    document.body.appendChild(upg);
+  </script>
 </body>
 </html>
-<script>
-  var s = document.createElement('script');
-  s.src = 'upgrade.js?t=' + Date.now();
-  document.body.appendChild(s);
-</script>
-
