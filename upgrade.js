@@ -2117,12 +2117,70 @@ setInterval(function() {
         };
     };
 })();
-setInterval(function() {
-    var oldOv = document.getElementById('sdFullScreenOverlay');
-    if (oldOv && oldOv.style.display === 'block' && oldOv.textContent.indexOf('Tuk-Tuk') !== -1) {
-        oldOv.style.display = 'none';
-        if (typeof window.openServiceFullScreen === 'function') {
-            window.openServiceFullScreen('ride');
+(function samedayFloatingCompactRideCard() {
+    var st = document.createElement('style');
+    st.textContent = `
+        #sdIsoSheet {
+            left: 12px !important; right: 12px !important; bottom: 12px !important;
+            max-width: 460px !important; margin: 0 auto !important;
+            border-radius: 24px !important; padding: 10px 14px 14px !important;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.32) !important;
+            max-height: 78dvh !important; overflow: hidden !important;
+            transition: height 0.24s cubic-bezier(0.22,1,0.36,1) !important;
         }
-    }
-}, 100);
+        #sdIsoSheet[data-snap="low"] { height: 132px !important; }
+        #sdIsoSheet[data-snap="mid"] { height: 228px !important; }
+        #sdIsoSheet[data-snap="high"] { height: 295px !important; }
+    `;
+    document.head.appendChild(st);
+
+    setInterval(function() {
+        var oldOv = document.getElementById('sdFullScreenOverlay');
+        if (oldOv && oldOv.style.display === 'block' && oldOv.textContent.indexOf('Tuk-Tuk') !== -1) {
+            oldOv.style.display = 'none';
+            if (typeof window.openServiceFullScreen === 'function') window.openServiceFullScreen('ride');
+        }
+
+        var sh = document.getElementById('sdIsoSheet');
+        if (!sh || sh.dataset.floatCardReady) return;
+        sh.dataset.floatCardReady = '1';
+        sh.style.transform = 'none';
+        sh.setAttribute('data-snap', 'mid');
+
+        var stages = ['low', 'mid', 'high'];
+        var idx = 1, startY = 0, moving = false;
+
+        function setStage(newIdx) {
+            idx = Math.max(0, Math.min(2, newIdx));
+            sh.setAttribute('data-snap', stages[idx]);
+        }
+
+        // Tap top handle bar to cycle Low -> Mid -> High, or Drag up/down smoothly!
+        var handle = sh.firstElementChild;
+        if (handle) {
+            handle.style.cssText = 'width:52px;height:6px;border-radius:4px;background:#64748b;margin:0 auto 10px;cursor:pointer;';
+            handle.onclick = function() { setStage((idx + 1) % 3); };
+        }
+
+        sh.addEventListener('touchstart', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
+            startY = e.touches[0].clientY; moving = true;
+        }, { passive: true });
+        sh.addEventListener('touchend', function(e) {
+            if (!moving) return; moving = false;
+            var dy = e.changedTouches[0].clientY - startY;
+            if (dy < -25) setStage(idx + 1);
+            else if (dy > 25) setStage(idx - 1);
+        });
+        sh.addEventListener('mousedown', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
+            startY = e.clientY; moving = true;
+        });
+        window.addEventListener('mouseup', function(e) {
+            if (!moving) return; moving = false;
+            var dy = e.clientY - startY;
+            if (dy < -25) setStage(idx + 1);
+            else if (dy > 25) setStage(idx - 1);
+        });
+    }, 100);
+})();
