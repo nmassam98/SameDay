@@ -2033,96 +2033,88 @@ setInterval(function() {
         paintEats();
     };
 })();
-(function samedayCleanRideMapDragAndPinV60() {
-    var animCss = document.createElement('style');
-    animCss.textContent = '@keyframes sdPinFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}.sd-pin-3d{animation:sdPinFloat 1.6s ease-in-out infinite;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.4))}';
-    document.head.appendChild(animCss);
-
+(function samedayCleanMapAndSheetV70() {
     var smallPin = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-    var big3DPin = '<svg class="sd-pin-3d" viewBox="0 0 64 64" width="46" height="46" style="display:block;margin:0 auto;"><ellipse cx="32" cy="59" rx="10" ry="3" fill="rgba(0,0,0,0.3)"/><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
-
+    var bigPin = '<svg viewBox="0 0 64 64" width="46" height="46" style="display:block;margin:0 auto;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.4));"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
     var activeInp = null;
+
     setInterval(function() {
         var ov = document.getElementById('sdFullScreenOverlay');
         if (!ov || ov.style.display !== 'block') return;
-        ov.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;z-index:999999;display:block;';
-        window.scrollTo(0, 0);
-
         var inputs = ov.querySelectorAll('input');
-        if (inputs.length < 2 || inputs.item(0).dataset.sdRideV60) return;
-        inputs.item(0).dataset.sdRideV60 = '1';
+        if (inputs.length < 2 || ov.dataset.v70Done) return;
+        ov.dataset.v70Done = '1';
 
-        // 1. Mount 100% Draggable Leaflet Map + Visible Top-Center Blue Dot
-        var mapEl = ov.querySelector('#sdMapCanvas, #sdRealMap') || ov.firstElementChild;
-        var mapObj = null, blueDot = null;
-        if (mapEl && typeof L !== 'undefined') {
-            mapEl.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:auto;pointer-events:auto;';
-            mapEl.innerHTML = ''; if (mapEl._leaflet_id) mapEl._leaflet_id = null;
-            mapObj = L.map(mapEl.id || mapEl, { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
-            L.tileLayer('https://a.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapObj);
-            mapObj.dragging.enable();
-            blueDot = L.circleMarker([8.4981, 81.1818], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(mapObj);
-            window.sdActiveLeafletMap = mapObj;
-            setTimeout(function() { mapObj.invalidateSize(); mapObj.panBy(new Array(0, 95)); }, 100);
-        }
+        // 1. Create a fresh, unobstructed Full-Screen Map Layer (z-index: 1)
+        var oldMaps = ov.querySelectorAll('#sdMapCanvas, #sdRealMap, .leaflet-container');
+        oldMaps.forEach(function(m) { m.remove(); });
+        var mapBox = document.createElement('div');
+        mapBox.id = 'sdCleanLiveMap';
+        mapBox.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;z-index:1;touch-action:none;';
+        ov.prepend(mapBox);
 
-        // 2. Always-Visible "← Home" & "🎯" Current Location Buttons
+        var mapObj = L.map('sdCleanLiveMap', { zoomControl: false, dragging: true, touchZoom: true, scrollWheelZoom: true }).setView([8.4981, 81.1818], 16);
+        L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapObj);
+        var blueDot = L.circleMarker([8.4981, 81.1818], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(mapObj);
+        setTimeout(function() { mapObj.invalidateSize(); mapObj.panBy([0, 95]); }, 120);
+
+        // 2. Always-Visible "← Home" & "🎯" Current Location Buttons (z-index: 30)
         var hBtn = document.createElement('button');
         hBtn.textContent = '← Home';
-        hBtn.style.cssText = 'position:fixed;top:14px;left:14px;z-index:2147483647;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;box-shadow:0 4px 12px rgba(0,0,0,0.35);cursor:pointer;';
-        hBtn.onclick = function() { ov.style.display = 'none'; };
+        hBtn.style.cssText = 'position:fixed;top:14px;left:14px;z-index:30;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;cursor:pointer;';
+        hBtn.onclick = function() { ov.style.display = 'none'; delete ov.dataset.v70Done; };
         ov.appendChild(hBtn);
 
         var gBtn = document.createElement('button');
         gBtn.textContent = '🎯';
-        gBtn.style.cssText = 'position:fixed;right:16px;top:72px;z-index:2147483645;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.2rem;box-shadow:0 4px 14px rgba(0,0,0,0.25);cursor:pointer;';
+        gBtn.style.cssText = 'position:fixed;right:16px;top:72px;z-index:30;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.2rem;box-shadow:0 4px 12px rgba(0,0,0,0.25);cursor:pointer;';
         gBtn.onclick = function() {
             gBtn.textContent = '⏳';
             navigator.geolocation.getCurrentPosition(function(p) {
                 var la = p.coords.latitude, ln = p.coords.longitude;
-                inputs.item(0).value = la.toFixed(5) + ', ' + ln.toFixed(5);
-                if (mapObj && blueDot) { blueDot.setLatLng([la, ln]); mapObj.setView([la, ln], 17); setTimeout(function() { mapObj.panBy(new Array(0, 95)); }, 80); }
+                inputs[0].value = la.toFixed(5) + ', ' + ln.toFixed(5);
+                blueDot.setLatLng([la, ln]); mapObj.setView([la, ln], 17);
+                setTimeout(function() { mapObj.panBy([0, 95]); }, 80);
                 gBtn.textContent = '🎯';
             }, function() { gBtn.textContent = '🎯'; });
         };
         ov.appendChild(gBtn);
 
-        // 3. Find True Outer Bottom Sheet & Enable Smooth 3-Stage Drag (Mobile App & PC)
-        var sh = inputs.item(0);
+        // 3. Find Bottom Sheet & Enable Clean 3-Stage Drag (z-index: 20)
+        var sh = inputs[0];
         while (sh && sh.parentElement !== ov) { sh = sh.parentElement; }
         if (!sh) return;
+        sh.style.position = 'fixed'; sh.style.left = '0'; sh.style.right = '0'; sh.style.bottom = '0';
+        sh.style.zIndex = '20'; sh.style.overflow = 'hidden'; sh.style.touchAction = 'none';
 
-        sh.style.cssText += ';position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;overflow:hidden!important;touch-action:none!important;z-index:20!important;';
         var h = sh.offsetHeight || 390, pTop = 0, pMid = Math.round(h * 0.32), pBot = Math.max(180, h - 140);
         var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
-
         function snap(y, anim) {
             curY = Math.max(pTop, Math.min(pBot, y));
-            sh.style.setProperty('transition', anim ? 'transform 0.22s ease-out' : 'none', 'important');
-            sh.style.setProperty('transform', 'translate3d(0,' + curY + 'px,0)', 'important');
+            sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none';
+            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
         }
         snap(pMid, false);
 
-        sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.setProperty('transition', 'none', 'important'); }, { passive: true });
-        sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
+        sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches[0].clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
+        sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches[0].clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
         sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
-        sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.setProperty('transition', 'none', 'important'); });
+        sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; });
         window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); });
         window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
 
-        // 4. 3D Pin Spot Picker inside Pickup & Dropoff Inputs
+        // 4. Pin Spot Picker inside Pickup & Dropoff Inputs
         var pinWrap = document.createElement('div');
-        pinWrap.style.cssText = 'position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:2147483644;display:none;pointer-events:none;text-align:center;';
-        pinWrap.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;">Drag map to set pin</div>' + big3DPin;
+        pinWrap.style.cssText = 'position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:25;display:none;pointer-events:none;text-align:center;';
+        pinWrap.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;">Drag map to set pin</div>' + bigPin;
         var okBtn = document.createElement('button');
         okBtn.textContent = '✅ Confirm Spot';
-        okBtn.style.cssText = 'position:fixed;bottom:150px;left:50%;transform:translateX(-50%);z-index:2147483645;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,0.3);cursor:pointer;';
+        okBtn.style.cssText = 'position:fixed;bottom:150px;left:50%;transform:translateX(-50%);z-index:26;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;cursor:pointer;';
         ov.appendChild(pinWrap); ov.appendChild(okBtn);
 
         okBtn.onclick = function() {
-            if (activeInp) activeInp.value = mapObj ? (mapObj.getCenter().lat.toFixed(5) + ', ' + mapObj.getCenter().lng.toFixed(5)) : '8.49810, 81.18180';
-            pinWrap.style.display = 'none'; okBtn.style.display = 'none';
-            snap(pMid, true);
+            if (activeInp) { var c = mapObj.getCenter(); activeInp.value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5); }
+            pinWrap.style.display = 'none'; okBtn.style.display = 'none'; snap(pMid, true);
         };
 
         for (var i = 0; i < 2; i++) {
@@ -2131,10 +2123,10 @@ setInterval(function() {
                 inp.style.marginBottom = '0'; inp.style.paddingRight = '42px';
                 inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
                 var b = document.createElement('button'); b.type = 'button'; b.innerHTML = smallPin;
-                b.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;';
+                b.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;';
                 b.onclick = function(e) { e.stopPropagation(); activeInp = inp; pinWrap.style.display = 'block'; okBtn.style.display = 'block'; snap(pBot, true); };
                 w.appendChild(b);
-            })(inputs.item(i));
+            })(inputs[i]);
         }
-    }, 150);
+    }, 200);
 })();
