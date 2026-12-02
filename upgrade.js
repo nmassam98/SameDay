@@ -2033,154 +2033,96 @@ setInterval(function() {
         paintEats();
     };
 })();
-(function samedayBrandNewIsolatedRideOverlay() {
-    var pinSm = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-    var pinLg = '<svg viewBox="0 0 64 64" width="46" height="46" style="display:block;margin:0 auto;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.45));"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
+(function samedayAllInOneCleanPinAndRideFix() {
+    var animCss = document.createElement('style');
+    animCss.textContent = '@keyframes sdPinFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}.sd-pin-3d{animation:sdPinFloat 1.6s ease-in-out infinite;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.4))}.sd-ride-lock{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important;z-index:999999!important}';
+    document.head.appendChild(animCss);
 
-    var prevOpen = window.openServiceFullScreen;
-    window.openServiceFullScreen = function(tab) {
-        if (tab !== 'ride') { if (prevOpen) prevOpen(tab); return; }
+    var smallPin = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+    var big3DPin = '<svg class="sd-pin-3d" viewBox="0 0 64 64" width="46" height="46" style="display:block;margin:0 auto;"><ellipse cx="32" cy="59" rx="10" ry="3" fill="rgba(0,0,0,0.3)"/><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
 
-        var oldOv = document.getElementById('sdFullScreenOverlay');
-        if (oldOv) oldOv.style.display = 'none';
-        var oldRoot = document.getElementById('sdIsolatedRideRoot');
-        if (oldRoot) oldRoot.remove();
-
-        var dark = !document.body.classList.contains('light-mode');
-        var bg = dark ? '#0f172a' : '#ffffff', fg = dark ? '#f8fafc' : '#0f172a', ibg = dark ? '#1e293b' : '#f1f5f9';
-
-        var root = document.createElement('div');
-        root.id = 'sdIsolatedRideRoot';
-        root.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;z-index:2147483645;background:#e2e8f0;';
-        root.innerHTML = '<div id="sdIsoMap" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;"></div>' +
-            '<button id="sdIsoHome" style="position:fixed;top:16px;left:16px;z-index:50;background:#0f172a;color:#fff;border:2px solid #fff;padding:9px 16px;border-radius:20px;font-weight:800;font-size:0.85rem;cursor:pointer;">← Home</button>' +
-            '<button id="sdIsoGps" style="position:fixed;top:16px;right:16px;z-index:50;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.2rem;cursor:pointer;">🎯</button>' +
-            '<div id="sdIsoPin" style="position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:45;display:none;pointer-events:none;text-align:center;"><div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;">Drag map to set pin</div>' + pinLg + '</div>' +
-            '<button id="sdIsoOk" style="position:fixed;bottom:170px;left:50%;transform:translateX(-50%);z-index:46;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;cursor:pointer;">✅ Confirm Spot</button>' +
-            '<div id="sdIsoSheet" style="position:fixed;left:0;right:0;bottom:0;z-index:30;background:' + bg + ';color:' + fg + ';border-radius:22px 22px 0 0;padding:12px 16px 20px;box-shadow:0 -8px 28px rgba(0,0,0,0.3);touch-action:none;">' +
-            '<div style="width:44px;height:5px;border-radius:4px;background:#94a3b8;margin:0 auto 12px;"></div>' +
-            '<div style="position:relative;margin-bottom:10px;"><input id="sdIsoFrom" value="Kinniya Town Center" placeholder="Pickup Location" style="all:unset;box-sizing:border-box;display:block;width:100%;height:44px;padding:10px 44px 10px 12px;border-radius:12px;border:1.5px solid #cbd5e1;background:' + ibg + ';color:' + fg + ';font-size:0.9rem;"><button id="sdIsoP1" type="button" style="position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;">' + pinSm + '</button></div>' +
-            '<div style="position:relative;margin-bottom:12px;"><input id="sdIsoTo" placeholder="Where to? (Drop-off)" style="all:unset;box-sizing:border-box;display:block;width:100%;height:44px;padding:10px 44px 10px 12px;border-radius:12px;border:1.5px solid #cbd5e1;background:' + ibg + ';color:' + fg + ';font-size:0.9rem;"><button id="sdIsoP2" type="button" style="position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;">' + pinSm + '</button></div>' +
-            '<div id="sdIsoVeh" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;text-align:center;font-size:0.78rem;font-weight:800;">' +
-            '<div data-v="Tuk-Tuk (LKR 150)" style="padding:8px 4px;border-radius:12px;border:2px solid #16a34a;background:rgba(22,163,74,0.12);cursor:pointer;">🛺<br>Tuk-Tuk<br><span style="color:#16a34a;">LKR 150</span></div>' +
-            '<div data-v="Moto Bike (LKR 100)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;cursor:pointer;">🏍️<br>Bike<br><span style="color:#16a34a;">LKR 100</span></div>' +
-            '<div data-v="Mini Car AC (LKR 350)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;cursor:pointer;">🚗<br>Mini Car<br><span style="color:#16a34a;">LKR 350</span></div>' +
-            '<div data-v="Family Van (LKR 600)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;cursor:pointer;">🚐<br>Van<br><span style="color:#16a34a;">LKR 600</span></div></div>' +
-            '<button id="sdIsoBook" style="width:100%;height:46px;border-radius:14px;border:none;background:#16a34a;color:#fff;font-weight:800;font-size:0.95rem;cursor:pointer;">Request Same-Day Ride</button></div>';
-        document.body.appendChild(root);
-
-        var map = null, dot = null, selVeh = 'Tuk-Tuk (LKR 150)', targetInp = null;
-        if (typeof L !== 'undefined') {
-            map = L.map('sdIsoMap', { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
-            L.tileLayer('https://{s}.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19 }).addTo(map);
-            dot = L.circleMarker([8.4981, 81.1818], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map);
-            setTimeout(function() { map.invalidateSize(); map.panBy(new Array(0, 95)); }, 100);
-        }
-
-        var sh = document.getElementById('sdIsoSheet');
-        var h = sh.offsetHeight || 340, pTop = 0, pMid = Math.round(h * 0.22), pBot = Math.max(155, h - 140);
-        var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
-        function snap(y, anim) { curY = Math.max(pTop, Math.min(pBot, y)); sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none'; sh.style.transform = 'translate3d(0,' + curY + 'px,0)'; }
-        snap(pMid, false);
-
-        sh.ontouchstart = function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; };
-        sh.ontouchmove = function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } };
-        sh.ontouchend = function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
-        sh.onmousedown = function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; };
-        window.onmousemove = function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); };
-        window.onmouseup = function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
-
-        document.getElementById('sdIsoHome').onclick = function() { root.remove(); };
-        document.getElementById('sdIsoGps').onclick = function() {
-            var gb = this; gb.textContent = '⏳';
-            navigator.geolocation.getCurrentPosition(function(p) {
-                var la = p.coords.latitude, ln = p.coords.longitude;
-                document.getElementById('sdIsoFrom').value = la.toFixed(5) + ', ' + ln.toFixed(5);
-                if (map && dot) { dot.setLatLng([la, ln]); map.setView([la, ln], 17); setTimeout(function() { map.panBy(new Array(0, 95)); }, 80); }
-                gb.textContent = '🎯';
-            }, function() { gb.textContent = '🎯'; });
-        };
-        document.getElementById('sdIsoP1').onclick = function() { targetInp = document.getElementById('sdIsoFrom'); document.getElementById('sdIsoPin').style.display = 'block'; document.getElementById('sdIsoOk').style.display = 'block'; snap(pBot, true); };
-        document.getElementById('sdIsoP2').onclick = function() { targetInp = document.getElementById('sdIsoTo'); document.getElementById('sdIsoPin').style.display = 'block'; document.getElementById('sdIsoOk').style.display = 'block'; snap(pBot, true); };
-        document.getElementById('sdIsoOk').onclick = function() {
-            if (targetInp) targetInp.value = map ? (map.getCenter().lat.toFixed(5) + ', ' + map.getCenter().lng.toFixed(5)) : '8.49810, 81.18180';
-            document.getElementById('sdIsoPin').style.display = 'none'; document.getElementById('sdIsoOk').style.display = 'none'; snap(pMid, true);
-        };
-        document.querySelectorAll('#sdIsoVeh > div').forEach(function(vc) {
-            vc.onclick = function() {
-                document.querySelectorAll('#sdIsoVeh > div').forEach(function(x) { x.style.border = '1px solid #cbd5e1'; x.style.background = 'transparent'; });
-                vc.style.border = '2px solid #16a34a'; vc.style.background = 'rgba(22,163,74,0.12)'; selVeh = vc.getAttribute('data-v');
-            };
-        });
-        document.getElementById('sdIsoBook').onclick = function() {
-            window.sdGoWA('Same-Day Ride: ' + selVeh + ' | From: ' + document.getElementById('sdIsoFrom').value + ' | To: ' + document.getElementById('sdIsoTo').value);
-        };
-    };
-})();
-(function samedayFloatingCompactRideCard() {
-    var st = document.createElement('style');
-    st.textContent = `
-        #sdIsoSheet {
-            left: 12px !important; right: 12px !important; bottom: 12px !important;
-            max-width: 460px !important; margin: 0 auto !important;
-            border-radius: 24px !important; padding: 10px 14px 14px !important;
-            box-shadow: 0 12px 32px rgba(0,0,0,0.32) !important;
-            max-height: 78dvh !important; overflow: hidden !important;
-            transition: height 0.24s cubic-bezier(0.22,1,0.36,1) !important;
-        }
-        #sdIsoSheet[data-snap="low"] { height: 132px !important; }
-        #sdIsoSheet[data-snap="mid"] { height: 228px !important; }
-        #sdIsoSheet[data-snap="high"] { height: 295px !important; }
-    `;
-    document.head.appendChild(st);
-
+    var activeInp = null;
     setInterval(function() {
-        var oldOv = document.getElementById('sdFullScreenOverlay');
-        if (oldOv && oldOv.style.display === 'block' && oldOv.textContent.indexOf('Tuk-Tuk') !== -1) {
-            oldOv.style.display = 'none';
-            if (typeof window.openServiceFullScreen === 'function') window.openServiceFullScreen('ride');
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (!ov || ov.style.display !== 'block') return;
+        ov.classList.add('sd-ride-lock');
+        window.scrollTo(0, 0);
+
+        var inputs = ov.querySelectorAll('input');
+        if (inputs.length < 2 || inputs.item(0).dataset.sdV35Ready) return;
+        inputs.item(0).dataset.sdV35Ready = '1';
+
+        // 1. Always-visible "← Home" & "🎯" Current Location Buttons
+        var hBtn = document.createElement('button');
+        hBtn.textContent = '← Home';
+        hBtn.style.cssText = 'position:fixed;top:14px;left:14px;z-index:2147483647;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;box-shadow:0 4px 12px rgba(0,0,0,0.35);cursor:pointer;';
+        hBtn.onclick = function() { ov.style.display = 'none'; ov.classList.remove('sd-ride-lock'); };
+        ov.appendChild(hBtn);
+
+        var gBtn = document.createElement('button');
+        gBtn.textContent = '🎯';
+        gBtn.style.cssText = 'position:fixed;right:16px;bottom:290px;z-index:2147483645;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.2rem;box-shadow:0 4px 14px rgba(0,0,0,0.25);cursor:pointer;';
+        gBtn.onclick = function() {
+            gBtn.textContent = '⏳';
+            navigator.geolocation.getCurrentPosition(function(p) {
+                inputs.item(0).value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5);
+                var m = window.sdActiveLeafletMap;
+                if (m && typeof m.setView === 'function') { m.setView([p.coords.latitude, p.coords.longitude], 17); setTimeout(function() { m.panBy(new Array(0, 95)); }, 80); }
+                gBtn.textContent = '🎯';
+            }, function() { gBtn.textContent = '🎯'; });
+        };
+        ov.appendChild(gBtn);
+
+        // 2. Fix Sheet at Bottom (No Scroll) + Smooth 3-Stage Drag (Mobile App & PC)
+        var sh = inputs.item(0).closest('div[style*="border-top-left-radius"]') || inputs.item(0).parentElement.parentElement.parentElement;
+        var h = (sh && sh.offsetHeight) || 380, pTop = 0, pMid = Math.round(h * 0.28), pBot = Math.max(165, h - 135);
+        var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
+
+        function snap(y, anim) {
+            if (!sh) return;
+            curY = Math.max(pTop, Math.min(pBot, y));
+            sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none';
+            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        if (sh) {
+            sh.style.position = 'fixed'; sh.style.left = '0'; sh.style.right = '0'; sh.style.bottom = '0';
+            sh.style.overflow = 'hidden'; sh.style.touchAction = 'none';
+            snap(pMid, false);
+            sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
+            sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
+            sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
+            sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; });
+            window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); });
+            window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
         }
 
-        var sh = document.getElementById('sdIsoSheet');
-        if (!sh || sh.dataset.floatCardReady) return;
-        sh.dataset.floatCardReady = '1';
-        sh.style.transform = 'none';
-        sh.setAttribute('data-snap', 'mid');
+        // 3. Inline 3D Animated Pin Marker (Shows ONLY when Pin icon is tapped!)
+        var pinWrap = document.createElement('div');
+        pinWrap.style.cssText = 'position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:2147483644;display:none;pointer-events:none;text-align:center;';
+        pinWrap.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;">Drag map to set pin</div>' + big3DPin;
 
-        var stages = ['low', 'mid', 'high'];
-        var idx = 1, startY = 0, moving = false;
+        var okBtn = document.createElement('button');
+        okBtn.textContent = '✅ Confirm Spot';
+        okBtn.style.cssText = 'position:fixed;bottom:145px;left:50%;transform:translateX(-50%);z-index:2147483645;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,0.3);cursor:pointer;';
+        ov.appendChild(pinWrap); ov.appendChild(okBtn);
 
-        function setStage(newIdx) {
-            idx = Math.max(0, Math.min(2, newIdx));
-            sh.setAttribute('data-snap', stages[idx]);
+        okBtn.onclick = function() {
+            var m = window.sdActiveLeafletMap;
+            if (activeInp) activeInp.value = (m && typeof m.getCenter === 'function') ? (m.getCenter().lat.toFixed(5) + ', ' + m.getCenter().lng.toFixed(5)) : '8.49810, 81.18180';
+            pinWrap.style.display = 'none'; okBtn.style.display = 'none';
+            snap(pMid, true);
+        };
+
+        for (var i = 0; i < 2; i++) {
+            (function(inp) {
+                var w = document.createElement('div'); w.style.cssText = 'position:relative;margin-bottom:8px;width:100%;';
+                inp.style.marginBottom = '0'; inp.style.paddingRight = '42px';
+                inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+                var b = document.createElement('button'); b.type = 'button'; b.innerHTML = smallPin;
+                b.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;';
+                b.onclick = function(e) { e.stopPropagation(); activeInp = inp; pinWrap.style.display = 'block'; okBtn.style.display = 'block'; snap(pBot, true); };
+                w.appendChild(b);
+            })(inputs.item(i));
         }
-
-        // Tap top handle bar to cycle Low -> Mid -> High, or Drag up/down smoothly!
-        var handle = sh.firstElementChild;
-        if (handle) {
-            handle.style.cssText = 'width:52px;height:6px;border-radius:4px;background:#64748b;margin:0 auto 10px;cursor:pointer;';
-            handle.onclick = function() { setStage((idx + 1) % 3); };
-        }
-
-        sh.addEventListener('touchstart', function(e) {
-            if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
-            startY = e.touches[0].clientY; moving = true;
-        }, { passive: true });
-        sh.addEventListener('touchend', function(e) {
-            if (!moving) return; moving = false;
-            var dy = e.changedTouches[0].clientY - startY;
-            if (dy < -25) setStage(idx + 1);
-            else if (dy > 25) setStage(idx - 1);
-        });
-        sh.addEventListener('mousedown', function(e) {
-            if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
-            startY = e.clientY; moving = true;
-        });
-        window.addEventListener('mouseup', function(e) {
-            if (!moving) return; moving = false;
-            var dy = e.clientY - startY;
-            if (dy < -25) setStage(idx + 1);
-            else if (dy > 25) setStage(idx - 1);
-        });
-    }, 100);
+    }, 150);
 })();
