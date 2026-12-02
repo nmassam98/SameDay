@@ -2033,76 +2033,98 @@ setInterval(function() {
         paintEats();
     };
 })();
-(function sdRideCleanPart1() {
-    window.SD_V96_PIN_SM = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-    window.SD_V96_PIN_LG = '<svg viewBox="0 0 64 64" width="46" height="46" style="display:block;margin:0 auto;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.45));"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
-
-    var st = document.createElement('style');
-    st.textContent = '#sdV96Sheet input{display:block!important;width:100%!important;height:44px!important;padding:10px 44px 10px 12px!important;border-radius:12px!important;border:1.5px solid #cbd5e1!important;font-size:0.9rem!important;box-sizing:border-box!important}#sdV96Home{position:fixed!important;top:14px!important;left:14px!important;z-index:2147483647!important;background:#0f172a!important;color:#fff!important;border:2px solid #fff!important;padding:9px 16px!important;border-radius:20px!important;font-weight:800!important;font-size:0.85rem!important;cursor:pointer!important}#sdV96Gps{position:fixed!important;top:14px!important;right:14px!important;z-index:2147483647!important;width:42px!important;height:42px!important;border-radius:50%!important;background:#fff!important;border:1px solid #cbd5e1!important;font-size:1.2rem!important;cursor:pointer!important}';
-    document.head.appendChild(st);
-})();
-(function sdRideCleanPart2() {
-    var prevOpen = window.openServiceFullScreen;
+(function sdV99PartA() {
+    var prev = window.openServiceFullScreen;
     window.openServiceFullScreen = function(tab) {
-        if (tab !== 'ride') { if (prevOpen) prevOpen(tab); return; }
-
+        if (tab !== 'ride') { if (prev) prev(tab); return; }
         var maxId = window.setInterval(function() {}, 9999);
-        for (var i = 1; i <= maxId; i++) { window.clearInterval(i); }
+        for (var i = 1; i <= maxId; i++) window.clearInterval(i);
 
         var ov = document.getElementById('sdFullScreenOverlay');
         if (!ov) { ov = document.createElement('div'); ov.id = 'sdFullScreenOverlay'; document.body.appendChild(ov); }
-        var isDark = !document.body.classList.contains('light-mode');
-        var bg = isDark ? '#0f172a' : '#ffffff', fg = isDark ? '#f8fafc' : '#0f172a', inpBg = isDark ? '#1e293b' : '#f1f5f9';
-
         ov.style.cssText = 'position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;overflow:hidden!important;z-index:2147483640!important;display:block!important;background:#e2e8f0!important;';
-        ov.innerHTML = '<div id="sdV96Map" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;"></div><button id="sdV96Home">← Home</button><button id="sdV96Gps">🎯</button><div id="sdV96Pin" style="position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:2147483646;display:none;pointer-events:none;text-align:center;"><div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;">Drag map to set pin</div>' + window.SD_V96_PIN_LG + '</div><button id="sdV96OkPin" style="position:fixed;bottom:165px;left:50%;transform:translateX(-50%);z-index:2147483646;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;cursor:pointer;">✅ Confirm Spot</button><div id="sdV96Sheet" style="position:fixed;left:0;right:0;bottom:0;z-index:2147483645;background:' + bg + ';color:' + fg + ';border-radius:22px 22px 0 0;padding:10px 16px 18px;box-shadow:0 -8px 28px rgba(0,0,0,0.28);touch-action:none;user-select:none;"><div style="width:44px;height:5px;border-radius:4px;background:#94a3b8;margin:0 auto 10px;"></div><div style="position:relative;margin-bottom:8px;"><input id="sdV96From" value="Kinniya Town Center" placeholder="Pickup Location" style="background:' + inpBg + ';color:' + fg + ';"><button id="sdV96PinFrom" type="button" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;">' + window.SD_V96_PIN_SM + '</button></div><div style="position:relative;margin-bottom:10px;"><input id="sdV96To" placeholder="Where to? (Drop-off)" style="background:' + inpBg + ';color:' + fg + ';"><button id="sdV96PinTo" type="button" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;">' + window.SD_V96_PIN_SM + '</button></div><div id="sdV96VehRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;text-align:center;font-size:0.78rem;font-weight:800;"><div data-v="Tuk-Tuk (LKR 150)" style="padding:8px 4px;border-radius:12px;border:2px solid #16a34a;background:rgba(22,163,74,0.12);cursor:pointer;">🛺<br>Tuk-Tuk<br><span style="color:#16a34a;">LKR 150</span></div><div data-v="Moto Bike (LKR 100)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;cursor:pointer;">🏍️<br>Bike<br><span style="color:#16a34a;">LKR 100</span></div><div data-v="Mini Car AC (LKR 350)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;cursor:pointer;">🚗<br>Mini Car<br><span style="color:#16a34a;">LKR 350</span></div><div data-v="Family Van (LKR 600)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;cursor:pointer;">🚐<br>Van<br><span style="color:#16a34a;">LKR 600</span></div></div><button id="sdV96BookBtn" style="width:100%;padding:13px;border-radius:14px;border:none;background:#16a34a;color:#fff;font-weight:800;font-size:0.95rem;cursor:pointer;">Request Same-Day Ride</button></div>';
+        ov.innerHTML = '<div id="sd99Map" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;"></div>';
 
-        var map = null, dot = null, selVeh = 'Tuk-Tuk (LKR 150)', pinTarget = null;
-        if (typeof L !== 'undefined') {
-            map = L.map('sdV96Map', { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
-            L.tileLayer('https://{s}.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19 }).addTo(map);
-            dot = L.circleMarker([8.4981, 81.1818], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map);
-            setTimeout(function() { map.invalidateSize(); map.panBy(new Array(0, 95)); }, 100);
-        }
+        var hb = document.createElement('button'); hb.textContent = '← Home';
+        hb.style.cssText = 'position:fixed!important;top:16px!important;left:16px!important;z-index:2147483647!important;background:#0f172a!important;color:#fff!important;border:2px solid #fff!important;padding:9px 16px!important;border-radius:20px!important;font-weight:800!important;font-size:0.85rem!important;cursor:pointer!important;';
+        hb.onclick = function() { ov.style.display = 'none'; };
+        ov.appendChild(hb);
 
-        var sh = document.getElementById('sdV96Sheet');
-        var h = sh.offsetHeight || 340, pTop = 0, pMid = Math.round(h * 0.22), pBot = Math.max(155, h - 135);
-        var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
-        function snap(y, anim) { curY = Math.max(pTop, Math.min(pBot, y)); sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none'; sh.style.transform = 'translate3d(0,' + curY + 'px,0)'; }
-        snap(pMid, false);
-
-        sh.ontouchstart = function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; };
-        sh.ontouchmove = function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } };
-        sh.ontouchend = function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
-        sh.onmousedown = function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; };
-        window.onmousemove = function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); };
-        window.onmouseup = function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
-
-        document.getElementById('sdV96Home').onclick = function() { ov.style.display = 'none'; };
-        document.getElementById('sdV96Gps').onclick = function() {
-            var gb = this; gb.textContent = '⏳';
-            navigator.geolocation.getCurrentPosition(function(p) {
-                var la = p.coords.latitude, ln = p.coords.longitude;
-                document.getElementById('sdV96From').value = la.toFixed(5) + ', ' + ln.toFixed(5);
-                if (map && dot) { dot.setLatLng([la, ln]); map.setView([la, ln], 17); setTimeout(function() { map.panBy(new Array(0, 95)); }, 80); }
-                gb.textContent = '🎯';
-            }, function() { gb.textContent = '🎯'; });
-        };
-        function openPin(id) { pinTarget = document.getElementById(id); document.getElementById('sdV96Pin').style.display = 'block'; document.getElementById('sdV96OkPin').style.display = 'block'; snap(pBot, true); }
-        document.getElementById('sdV96PinFrom').onclick = function() { openPin('sdV96From'); };
-        document.getElementById('sdV96PinTo').onclick = function() { openPin('sdV96To'); };
-        document.getElementById('sdV96OkPin').onclick = function() {
-            if (pinTarget) pinTarget.value = map ? (map.getCenter().lat.toFixed(5) + ', ' + map.getCenter().lng.toFixed(5)) : '8.49810, 81.18180';
-            document.getElementById('sdV96Pin').style.display = 'none'; document.getElementById('sdV96OkPin').style.display = 'none'; snap(pMid, true);
-        };
-        document.querySelectorAll('#sdV96VehRow > div').forEach(function(vc) {
-            vc.onclick = function() {
-                document.querySelectorAll('#sdV96VehRow > div').forEach(function(x) { x.style.border = '1px solid #cbd5e1'; x.style.background = 'transparent'; });
-                vc.style.border = '2px solid #16a34a'; vc.style.background = 'rgba(22,163,74,0.12)'; selVeh = vc.getAttribute('data-v');
-            };
-        });
-        document.getElementById('sdV96BookBtn').onclick = function() {
-            window.sdGoWA('Same-Day Ride: ' + selVeh + ' | From: ' + document.getElementById('sdV96From').value + ' | To: ' + document.getElementById('sdV96To').value);
-        };
+        var gb = document.createElement('button'); gb.id = 'sd99Gps'; gb.textContent = '🎯';
+        gb.style.cssText = 'position:fixed!important;top:16px!important;right:16px!important;z-index:2147483647!important;width:44px!important;height:44px!important;border-radius:50%!important;background:#fff!important;border:1px solid #cbd5e1!important;font-size:1.2rem!important;cursor:pointer!important;';
+        ov.appendChild(gb);
+        if (typeof window._sdBuild99Sheet === 'function') window._sdBuild99Sheet(ov);
     };
 })();
+window._sdBuild99Sheet = function(ov) {
+    var dark = !document.body.classList.contains('light-mode');
+    var bg = dark ? '#0f172a' : '#ffffff', fg = dark ? '#f8fafc' : '#0f172a', ibg = dark ? '#1e293b' : '#f1f5f9';
+    var pin = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+
+    var sh = document.createElement('div'); sh.id = 'sd99Sheet';
+    sh.style.cssText = 'position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:2147483645!important;background:' + bg + '!important;color:' + fg + '!important;border-radius:22px 22px 0 0!important;padding:12px 16px 20px!important;box-shadow:0 -8px 28px rgba(0,0,0,0.3)!important;touch-action:none!important;';
+    sh.innerHTML = '<div style="width:44px;height:5px;border-radius:4px;background:#94a3b8;margin:0 auto 12px;"></div>' +
+        '<div style="position:relative;margin-bottom:10px;"><input id="sd99From" value="Kinniya Town Center" placeholder="Pickup Location" style="display:block!important;width:100%!important;height:44px!important;padding:10px 44px 10px 12px!important;border-radius:12px!important;border:1.5px solid #cbd5e1!important;background:' + ibg + '!important;color:' + fg + '!important;font-size:0.9rem!important;box-sizing:border-box!important;"><button id="sd99P1" type="button" style="position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;">' + pin + '</button></div>' +
+        '<div style="position:relative;margin-bottom:12px;"><input id="sd99To" placeholder="Where to? (Drop-off)" style="display:block!important;width:100%!important;height:44px!important;padding:10px 44px 10px 12px!important;border-radius:12px!important;border:1.5px solid #cbd5e1!important;background:' + ibg + '!important;color:' + fg + '!important;font-size:0.9rem!important;box-sizing:border-box!important;"><button id="sd99P2" type="button" style="position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;">' + pin + '</button></div>' +
+        '<div id="sd99Veh" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;text-align:center;font-size:0.78rem;font-weight:800;">' +
+        '<div data-v="Tuk-Tuk (LKR 150)" style="padding:8px 4px;border-radius:12px;border:2px solid #16a34a;background:rgba(22,163,74,0.12);">🛺<br>Tuk-Tuk<br><span style="color:#16a34a;">LKR 150</span></div>' +
+        '<div data-v="Moto Bike (LKR 100)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;">🏍️<br>Bike<br><span style="color:#16a34a;">LKR 100</span></div>' +
+        '<div data-v="Mini Car AC (LKR 350)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;">🚗<br>Mini Car<br><span style="color:#16a34a;">LKR 350</span></div>' +
+        '<div data-v="Family Van (LKR 600)" style="padding:8px 4px;border-radius:12px;border:1px solid #cbd5e1;">🚐<br>Van<br><span style="color:#16a34a;">LKR 600</span></div></div>' +
+        '<button id="sd99Book" style="width:100%;height:46px;border-radius:14px;border:none;background:#16a34a;color:#fff;font-weight:800;font-size:0.95rem;">Request Same-Day Ride</button>';
+    ov.appendChild(sh);
+    if (typeof window._sdWire99Events === 'function') window._sdWire99Events(ov, sh);
+};
+window._sdWire99Events = function(ov, sh) {
+    var map = null, dot = null, selVeh = 'Tuk-Tuk (LKR 150)', pinTarget = null;
+    if (typeof L !== 'undefined') {
+        map = L.map('sd99Map', { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
+        L.tileLayer('https://{s}.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19 }).addTo(map);
+        dot = L.circleMarker([8.4981, 81.1818], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map);
+        setTimeout(function() { map.invalidateSize(); map.panBy(new Array(0, 95)); }, 100);
+    }
+
+    var pinDiv = document.createElement('div');
+    pinDiv.style.cssText = 'position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:2147483646;display:none;pointer-events:none;text-align:center;';
+    pinDiv.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;">Drag map to set pin</div><svg viewBox="0 0 64 64" width="46" height="46"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
+    var okBtn = document.createElement('button'); okBtn.textContent = '✅ Confirm Spot';
+    okBtn.style.cssText = 'position:fixed;bottom:175px;left:50%;transform:translateX(-50%);z-index:2147483646;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;';
+    ov.appendChild(pinDiv); ov.appendChild(okBtn);
+
+    var h = sh.offsetHeight || 340, pTop = 0, pMid = Math.round(h * 0.22), pBot = Math.max(155, h - 140);
+    var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
+    function snap(y, anim) { curY = Math.max(pTop, Math.min(pBot, y)); sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none'; sh.style.transform = 'translate3d(0,' + curY + 'px,0)'; }
+    snap(pMid, false);
+
+    sh.ontouchstart = function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; };
+    sh.ontouchmove = function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } };
+    sh.ontouchend = function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
+    sh.onmousedown = function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; };
+    window.onmousemove = function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); };
+    window.onmouseup = function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); };
+
+    document.getElementById('sd99Gps').onclick = function() {
+        var gb = this; gb.textContent = '⏳';
+        navigator.geolocation.getCurrentPosition(function(p) {
+            var la = p.coords.latitude, ln = p.coords.longitude;
+            document.getElementById('sd99From').value = la.toFixed(5) + ', ' + ln.toFixed(5);
+            if (map && dot) { dot.setLatLng([la, ln]); map.setView([la, ln], 17); setTimeout(function() { map.panBy(new Array(0, 95)); }, 80); }
+            gb.textContent = '🎯';
+        }, function() { gb.textContent = '🎯'; });
+    };
+    document.getElementById('sd99P1').onclick = function() { pinTarget = document.getElementById('sd99From'); pinDiv.style.display = 'block'; okBtn.style.display = 'block'; snap(pBot, true); };
+    document.getElementById('sd99P2').onclick = function() { pinTarget = document.getElementById('sd99To'); pinDiv.style.display = 'block'; okBtn.style.display = 'block'; snap(pBot, true); };
+    okBtn.onclick = function() {
+        if (pinTarget) pinTarget.value = map ? (map.getCenter().lat.toFixed(5) + ', ' + map.getCenter().lng.toFixed(5)) : '8.49810, 81.18180';
+        pinDiv.style.display = 'none'; okBtn.style.display = 'none'; snap(pMid, true);
+    };
+    document.querySelectorAll('#sd99Veh > div').forEach(function(vc) {
+        vc.onclick = function() {
+            document.querySelectorAll('#sd99Veh > div').forEach(function(x) { x.style.border = '1px solid #cbd5e1'; x.style.background = 'transparent'; });
+            vc.style.border = '2px solid #16a34a'; vc.style.background = 'rgba(22,163,74,0.12)'; selVeh = vc.getAttribute('data-v');
+        };
+    });
+    document.getElementById('sd99Book').onclick = function() {
+        window.sdGoWA('Same-Day Ride: ' + selVeh + ' | From: ' + document.getElementById('sd99From').value + ' | To: ' + document.getElementById('sd99To').value);
+    };
+};
