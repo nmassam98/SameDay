@@ -2117,3 +2117,12 @@ setInterval(function() {
         };
     };
 })();
+setInterval(function() {
+    var oldOv = document.getElementById('sdFullScreenOverlay');
+    if (oldOv && oldOv.style.display === 'block' && oldOv.textContent.indexOf('Tuk-Tuk') !== -1) {
+        oldOv.style.display = 'none';
+        if (typeof window.openServiceFullScreen === 'function') {
+            window.openServiceFullScreen('ride');
+        }
+    }
+}, 100);
