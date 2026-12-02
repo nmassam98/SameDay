@@ -2126,3 +2126,49 @@ setInterval(function() {
         }
     }, 150);
 })();
+(function fixAndroidAppSheetDragSafely() {
+    setInterval(function() {
+        var ov = document.getElementById('sdFullScreenOverlay');
+        if (!ov || ov.style.display !== 'block') return;
+        var inp = ov.querySelector('input');
+        if (!inp) return;
+
+        // Find the EXACT Bottom Sheet box (holds inputs + Tuk-Tuk, NOT the full screen!)
+        var realSh = inp.parentElement;
+        while (realSh && realSh !== ov && realSh.textContent.indexOf('Tuk-Tuk') === -1) {
+            realSh = realSh.parentElement;
+        }
+        if (!realSh || realSh === ov || realSh.dataset.androidDragFixed) return;
+        realSh.dataset.androidDragFixed = '1';
+
+        realSh.style.position = 'fixed';
+        realSh.style.left = '0'; realSh.style.right = '0'; realSh.style.bottom = '0';
+        realSh.style.overflow = 'hidden'; realSh.style.touchAction = 'none';
+
+        var h = realSh.offsetHeight || 390;
+        var pTop = 0, pMid = Math.round(h * 0.30), pBot = Math.max(175, h - 135);
+        var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
+
+        function moveSh(y, anim) {
+            curY = Math.max(pTop, Math.min(pBot, y));
+            realSh.style.transition = anim ? 'transform 0.22s ease-out' : 'none';
+            realSh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        }
+        moveSh(pMid, false);
+
+        realSh.addEventListener('touchstart', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return;
+            drag = true; mv = false; sY = e.touches[0].clientY; bY = curY; realSh.style.transition = 'none';
+        }, { passive: true });
+        realSh.addEventListener('touchmove', function(e) {
+            if (!drag) return;
+            var dy = e.touches[0].clientY - sY;
+            if (Math.abs(dy) > 4) mv = true;
+            if (mv) { e.preventDefault(); e.stopPropagation(); moveSh(bY + dy, false); }
+        }, { passive: false });
+        realSh.addEventListener('touchend', function() {
+            if (!drag) return; drag = false;
+            if (mv) moveSh(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true);
+        });
+    }, 200);
+})();
