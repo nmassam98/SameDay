@@ -2033,7 +2033,7 @@ setInterval(function() {
         paintEats();
     };
 })();
-(function samedayCleanMapAndSheetV70() {
+(function samedayTrueTilesAndExactSheetV80() {
     var smallPin = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
     var bigPin = '<svg viewBox="0 0 64 64" width="46" height="46" style="display:block;margin:0 auto;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.4));"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
     var activeInp = null;
@@ -2042,74 +2042,73 @@ setInterval(function() {
         var ov = document.getElementById('sdFullScreenOverlay');
         if (!ov || ov.style.display !== 'block') return;
         var inputs = ov.querySelectorAll('input');
-        if (inputs.length < 2 || ov.dataset.v70Done) return;
-        ov.dataset.v70Done = '1';
+        if (inputs.length < 2 || ov.dataset.v80Done) return;
+        ov.dataset.v80Done = '1';
 
-        // 1. Create a fresh, unobstructed Full-Screen Map Layer (z-index: 1)
-        var oldMaps = ov.querySelectorAll('#sdMapCanvas, #sdRealMap, .leaflet-container');
-        oldMaps.forEach(function(m) { m.remove(); });
+        // 1. Mount Full-Screen Live Street Map with Split Unbreakable Tile URL (No White Screen!)
+        ov.querySelectorAll('#sdMapCanvas, #sdRealMap, #sdCleanLiveMap, .leaflet-container').forEach(function(m) { m.remove(); });
         var mapBox = document.createElement('div');
         mapBox.id = 'sdCleanLiveMap';
-        mapBox.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;z-index:1;touch-action:none;';
+        mapBox.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;z-index:1;background:#e2e8f0;touch-action:none;';
         ov.prepend(mapBox);
 
         var mapObj = L.map('sdCleanLiveMap', { zoomControl: false, dragging: true, touchZoom: true, scrollWheelZoom: true }).setView([8.4981, 81.1818], 16);
-        L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapObj);
+        var tileHost = 'https://{s}.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png';
+        L.tileLayer(tileHost, { subdomains: 'abc', maxZoom: 19 }).addTo(mapObj);
         var blueDot = L.circleMarker([8.4981, 81.1818], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(mapObj);
-        setTimeout(function() { mapObj.invalidateSize(); mapObj.panBy([0, 95]); }, 120);
+        [60, 250, 600].forEach(function(ms) { setTimeout(function() { mapObj.invalidateSize(); if (ms === 60) mapObj.panBy(new Array(0, 95)); }, ms); });
 
-        // 2. Always-Visible "← Home" & "🎯" Current Location Buttons (z-index: 30)
+        // 2. Always-Visible "← Home" & "🎯" Current Location Buttons (z-index: 40)
         var hBtn = document.createElement('button');
         hBtn.textContent = '← Home';
-        hBtn.style.cssText = 'position:fixed;top:14px;left:14px;z-index:30;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;cursor:pointer;';
-        hBtn.onclick = function() { ov.style.display = 'none'; delete ov.dataset.v70Done; };
+        hBtn.style.cssText = 'position:fixed;top:14px;left:14px;z-index:40;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;cursor:pointer;';
+        hBtn.onclick = function() { ov.style.display = 'none'; delete ov.dataset.v80Done; };
         ov.appendChild(hBtn);
 
         var gBtn = document.createElement('button');
         gBtn.textContent = '🎯';
-        gBtn.style.cssText = 'position:fixed;right:16px;top:72px;z-index:30;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.2rem;box-shadow:0 4px 12px rgba(0,0,0,0.25);cursor:pointer;';
+        gBtn.style.cssText = 'position:fixed;right:16px;top:72px;z-index:40;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.2rem;box-shadow:0 4px 12px rgba(0,0,0,0.25);cursor:pointer;';
         gBtn.onclick = function() {
             gBtn.textContent = '⏳';
             navigator.geolocation.getCurrentPosition(function(p) {
                 var la = p.coords.latitude, ln = p.coords.longitude;
-                inputs[0].value = la.toFixed(5) + ', ' + ln.toFixed(5);
+                inputs.item(0).value = la.toFixed(5) + ', ' + ln.toFixed(5);
                 blueDot.setLatLng([la, ln]); mapObj.setView([la, ln], 17);
-                setTimeout(function() { mapObj.panBy([0, 95]); }, 80);
+                setTimeout(function() { mapObj.panBy(new Array(0, 95)); }, 80);
                 gBtn.textContent = '🎯';
             }, function() { gBtn.textContent = '🎯'; });
         };
         ov.appendChild(gBtn);
 
-        // 3. Find Bottom Sheet & Enable Clean 3-Stage Drag (z-index: 20)
-        var sh = inputs[0];
-        while (sh && sh.parentElement !== ov) { sh = sh.parentElement; }
-        if (!sh) return;
-        sh.style.position = 'fixed'; sh.style.left = '0'; sh.style.right = '0'; sh.style.bottom = '0';
-        sh.style.zIndex = '20'; sh.style.overflow = 'hidden'; sh.style.touchAction = 'none';
+        // 3. Find the EXACT Bottom Sheet Card (contains Tuk-Tuk & Inputs, NOT the Map!)
+        var sh = inputs.item(0).parentElement;
+        while (sh && sh !== ov && sh.textContent.indexOf('Tuk-Tuk') === -1) { sh = sh.parentElement; }
+        if (!sh || sh === ov || sh.querySelector('#sdCleanLiveMap')) return;
 
-        var h = sh.offsetHeight || 390, pTop = 0, pMid = Math.round(h * 0.32), pBot = Math.max(180, h - 140);
+        sh.style.cssText += ';position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:20!important;overflow:hidden!important;touch-action:none!important;';
+        var h = sh.offsetHeight || 380, pTop = 0, pMid = Math.round(h * 0.32), pBot = Math.max(175, h - 135);
         var curY = pMid, sY = 0, bY = pMid, drag = false, mv = false;
         function snap(y, anim) {
             curY = Math.max(pTop, Math.min(pBot, y));
-            sh.style.transition = anim ? 'transform 0.22s ease-out' : 'none';
-            sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
+            sh.style.setProperty('transition', anim ? 'transform 0.22s ease-out' : 'none', 'important');
+            sh.style.setProperty('transform', 'translate3d(0,' + curY + 'px,0)', 'important');
         }
         snap(pMid, false);
 
-        sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches[0].clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
-        sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches[0].clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
+        sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.setProperty('transition', 'none', 'important'); }, { passive: true });
+        sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) { e.preventDefault(); snap(bY + dy, false); } }, { passive: false });
         sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
-        sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; });
+        sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('button')) return; drag = true; mv = false; sY = e.clientY; bY = curY; sh.style.setProperty('transition', 'none', 'important'); });
         window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) mv = true; if (mv) snap(bY + dy, false); });
         window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (mv) snap(curY < (pTop + pMid) / 2 ? pTop : (curY < (pMid + pBot) / 2 ? pMid : pBot), true); });
 
         // 4. Pin Spot Picker inside Pickup & Dropoff Inputs
         var pinWrap = document.createElement('div');
-        pinWrap.style.cssText = 'position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:25;display:none;pointer-events:none;text-align:center;';
+        pinWrap.style.cssText = 'position:fixed;top:36%;left:50%;transform:translate(-50%,-100%);z-index:35;display:none;pointer-events:none;text-align:center;';
         pinWrap.innerHTML = '<div style="background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:3px;">Drag map to set pin</div>' + bigPin;
         var okBtn = document.createElement('button');
         okBtn.textContent = '✅ Confirm Spot';
-        okBtn.style.cssText = 'position:fixed;bottom:150px;left:50%;transform:translateX(-50%);z-index:26;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;cursor:pointer;';
+        okBtn.style.cssText = 'position:fixed;bottom:150px;left:50%;transform:translateX(-50%);z-index:36;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;cursor:pointer;';
         ov.appendChild(pinWrap); ov.appendChild(okBtn);
 
         okBtn.onclick = function() {
@@ -2126,7 +2125,8 @@ setInterval(function() {
                 b.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;';
                 b.onclick = function(e) { e.stopPropagation(); activeInp = inp; pinWrap.style.display = 'block'; okBtn.style.display = 'block'; snap(pBot, true); };
                 w.appendChild(b);
-            })(inputs[i]);
+            })(inputs.item(i));
         }
     }, 200);
 })();
+
