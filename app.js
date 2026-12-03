@@ -981,3 +981,17 @@ window.SD.openService = function(type) {
     }
   }, 150);
 })();
+(function sdSyncPuckOnGpsMove() {
+  setInterval(function() {
+    var m = window.SD && window.SD.activeMap;
+    if (!m || m._sdPuckMoveHooked) return;
+    m._sdPuckMoveHooked = true;
+    m.on('moveend', function() {
+      var puckEl = document.querySelector('.sd-gps-puck');
+      if (!puckEl) return;
+      m.eachLayer(function(l) {
+        if (l instanceof window.L.Marker) l.setLatLng(m.getCenter());
+      });
+    });
+  }, 200);
+})();
