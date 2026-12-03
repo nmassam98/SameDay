@@ -571,3 +571,123 @@ window.SD.buildHome = function(main) {
 };
 
 window.SD.render();
+window.SD.calcKm = function(a, b) {
+  var p1 = a.split(','), p2 = b.split(',');
+  if (p1.length < 2 || p2.length < 2) return 2.5;
+  var lat1 = parseFloat(p1[0]), lon1 = parseFloat(p1[1]), lat2 = parseFloat(p2[0]), lon2 = parseFloat(p2[1]);
+  if (isNaN(lat1) || isNaN(lon1) || isNaN(lat2) || isNaN(lon2)) return 2.5;
+  var R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+  var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return Math.max(1.0, +(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x))).toFixed(1));
+};
+
+window.SD.openService = function(type) {
+  var old = document.getElementById('sdFullOv');
+  if (old) old.remove();
+  var ov = this.el('div', 'position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;background:var(--bg);color:var(--text);overflow:hidden;');
+  ov.id = 'sdFullOv';
+
+  var homeBtn = this.el('button', 'position:fixed;top:14px;left:14px;z-index:99;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;', '← Home');
+  homeBtn.onclick = function() { ov.remove(); };
+  ov.appendChild(homeBtn);
+  document.body.appendChild(ov);
+
+  if (type !== 'ride') {
+    if (window.SD.openOtherService) window.SD.openOtherService(ov, type);
+    return;
+  }
+
+  var mapDiv = this.el('div', 'position:absolute;inset:0;width:100%;height:100%;z-index:1;');
+  mapDiv.id = 'sdRideMap'; ov.appendChild(mapDiv);
+
+  var gpsBtn = this.el('button', 'position:fixed;top:14px;right:14px;z-index:99;width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.2rem;box-shadow:0 4px 12px rgba(0,0,0,0.25);cursor:pointer;', '🎯');
+  ov.appendChild(gpsBtn);
+
+  var pinDiv = this.el('div', 'position:fixed;top:35%;left:50%;transform:translate(-50%,-100%);z-index:80;display:none;pointer-events:none;text-align:center;');
+  pinDiv.appendChild(this.el('div', 'background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:2px;', 'Drag map to set pin'));
+  var pinArt = this.el('div', ''); pinArt.innerHTML = this.svg('pin', 46); pinDiv.appendChild(pinArt);
+  ov.appendChild(pinDiv);
+
+  var okPin = this.el('button', 'position:fixed;bottom:165px;left:50%;transform:translateX(-50%);z-index:85;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,0.3);cursor:pointer;', '✅ Confirm Spot');
+  ov.appendChild(okPin);
+
+  var sh = this.el('div', 'position:fixed;left:12px;right:12px;bottom:12px;max-width:480px;margin:0 auto;z-index:50;background:var(--card);color:var(--text);border:1.5px solid var(--border);border-radius:24px;padding:10px 14px 14px;box-shadow:0 12px 32px rgba(0,0,0,0.32);overflow:hidden;touch-action:none;user-select:none;transition:height 0.24s cubic-bezier(0.22,1,0.36,1);');
+  var handle = this.el('div', 'width:48px;height:5px;border-radius:4px;background:#94a3b8;margin:0 auto 10px;cursor:pointer;');
+  sh.appendChild(handle);
+
+  function makePinInp(val, ph) {
+    var w = window.SD.el('div', 'position:relative;margin-bottom:8px;');
+    var inp = window.SD.el('input', 'padding-right:42px;margin-bottom:0;'); inp.className = 'sd-inp'; inp.value = val; inp.placeholder = ph;
+    var pb = window.SD.el('button', 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;');
+    pb.innerHTML = window.SD.svg('pin', 20);
+    w.appendChild(inp); w.appendChild(pb);
+    return { wrap: w, inp: inp, btn: pb };
+  }
+  var fRow = makePinInp('8.49810, 81.18180', 'Pickup Location');
+  var tRow = makePinInp('', 'Where to? (Drop-off)');
+  sh.appendChild(fRow.wrap); sh.appendChild(tRow.wrap);
+
+  var kmTag = this.el('div', 'font-size:0.74rem;font-weight:800;color:#2563eb;margin-bottom:6px;text-align:center;', '📍 Est. Distance: 2.5 km • Live Kinniya Rates');
+  sh.appendChild(kmTag);
+
+  var vRow = this.el('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;text-align:center;font-size:0.74rem;font-weight:800;');
+  sh.appendChild(vRow);
+
+  var selIdx = 0, selV = 'Tuk-Tuk (LKR 150)';
+  var rates = [['tuktuk', 'Tuk-Tuk', 80, 50], ['bike', 'Bike', 60, 35], ['car', 'Mini Car', 180, 110], ['van', 'Van', 300, 160]];
+  function refreshFares() {
+    var km = window.SD.calcKm(fRow.inp.value, tRow.inp.value);
+    kmTag.textContent = '📍 Est. Distance: ' + km + ' km • Live Rates';
+    vRow.innerHTML = '';
+    rates.forEach(function(v, i) {
+      var fare = Math.round(v[2] + km * v[3]);
+      if (i === selIdx) selV = v[1] + ' (LKR ' + fare + ' • ' + km + 'km)';
+      var vc = window.SD.el('div', 'padding:7px 4px;border-radius:12px;cursor:pointer;border:' + (i === selIdx ? '2px solid #16a34a;background:rgba(22,163,74,0.12);' : '1px solid rgba(148,163,184,0.35);'));
+      vc.innerHTML = window.SD.svg(v[0], 32);
+      vc.appendChild(window.SD.el('div', '', v[1]));
+      vc.appendChild(window.SD.el('div', 'color:#16a34a;', 'LKR ' + fare));
+      vc.onclick = function() { selIdx = i; refreshFares(); };
+      vRow.appendChild(vc);
+    });
+  }
+  refreshFares();
+  fRow.inp.oninput = refreshFares; tRow.inp.oninput = refreshFares;
+
+  var bBtn = this.el('button', '', 'Request Same-Day Ride'); bBtn.className = 'sd-btn-green';
+  bBtn.onclick = function() { window.SD.goWA('Same-Day Ride: ' + selV + ' | From: ' + fRow.inp.value + ' | To: ' + tRow.inp.value); };
+  sh.appendChild(bBtn); ov.appendChild(sh);
+
+  // 3-Stage Floating Card Heights: Low (128px: 2 Inputs) -> Mid (245px: 4 Vehicles) -> High (308px: Full Request)
+  var heights =, stIdx = 1, sY = 0, moving = false;
+  function setStage(i) { stIdx = Math.max(0, Math.min(2, i)); sh.style.height = heights[stIdx] + 'px'; }
+  setStage(1);
+  handle.onclick = function() { setStage((stIdx + 1) % 3); };
+  sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; sY = e.touches[0].clientY; moving = true; }, { passive: true });
+  sh.addEventListener('touchend', function(e) { if (!moving) return; moving = false; var dy = e.changedTouches[0].clientY - sY; if (dy < -25) setStage(stIdx + 1); else if (dy > 25) setStage(stIdx - 1); });
+  sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; sY = e.clientY; moving = true; });
+  window.addEventListener('mouseup', function(e) { if (!moving) return; moving = false; var dy = e.clientY - sY; if (dy < -25) setStage(stIdx + 1); else if (dy > 25) setStage(stIdx - 1); });
+
+  var map = null, dot = null, pinTarget = null;
+  if (typeof L !== 'undefined') {
+    map = L.map('sdRideMap', { zoomControl: false, dragging: true, touchZoom: true }).setView([8.4981, 81.1818], 16);
+    L.tileLayer('https://{s}.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19 }).addTo(map);
+    dot = L.circleMarker([8.4981, 81.1818], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map);
+    setTimeout(function() { map.invalidateSize(); map.panBy([0, 95]); }, 100);
+  }
+
+  gpsBtn.onclick = function() {
+    gpsBtn.textContent = '⏳';
+    navigator.geolocation.getCurrentPosition(function(p) {
+      var la = p.coords.latitude, ln = p.coords.longitude;
+      fRow.inp.value = la.toFixed(5) + ', ' + ln.toFixed(5); refreshFares();
+      if (map && dot) { dot.setLatLng([la, ln]); map.setView([la, ln], 17); setTimeout(function() { map.panBy([0, 95]); }, 80); }
+      gpsBtn.textContent = '🎯';
+    }, function() { gpsBtn.textContent = '🎯'; });
+  };
+  fRow.btn.onclick = function() { pinTarget = fRow.inp; pinDiv.style.display = 'block'; okPin.style.display = 'block'; setStage(0); };
+  tRow.btn.onclick = function() { pinTarget = tRow.inp; pinDiv.style.display = 'block'; okPin.style.display = 'block'; setStage(0); };
+  okPin.onclick = function() {
+    if (pinTarget && map) { pinTarget.value = map.getCenter().lat.toFixed(5) + ', ' + map.getCenter().lng.toFixed(5); refreshFares(); }
+    pinDiv.style.display = 'none'; okPin.style.display = 'none'; setStage(2);
+  };
+};
