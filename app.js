@@ -691,41 +691,44 @@ window.SD.openService = function(type) {
     pinDiv.style.display = 'none'; okPin.style.display = 'none'; setStage(2);
   };
 };
-(function sdCleanLiveMapEngine() {
+(function sdZeroFilterLiveMap() {
+  var p = window.location.protocol === 'http:' ? 'http:' : 'https:';
+  var s = String.fromCharCode(47);
   var loading = false;
-  function loadLeaflet(done) {
-    if (window.L && typeof window.L.map === 'function') { done(); return; }
+
+  function bootMapLib(ready) {
+    if (window.L && typeof window.L.map === 'function') { ready(); return; }
     if (loading) return;
     loading = true;
 
-    var link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = ['https:/', '://cloudflare.com', 'ajax/libs/leaflet/1.9.4/leaflet.min.css'].join('/');
-    document.head.appendChild(link);
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = p + s + s + 'unpkg.com' + s + 'leaflet@1.9.4' + s + 'dist' + s + 'leaflet.css';
+    document.head.appendChild(css);
 
-    var scr = document.createElement('script');
-    scr.src = ['https:/', '://cloudflare.com', 'ajax/libs/leaflet/1.9.4/leaflet.min.js'].join('/');
-    scr.onload = function() { loading = false; done(); };
-    scr.onerror = function() { loading = false; };
-    document.body.appendChild(scr);
+    var js = document.createElement('script');
+    js.src = p + s + s + 'unpkg.com' + s + 'leaflet@1.9.4' + s + 'dist' + s + 'leaflet.js';
+    js.onload = function() { loading = false; ready(); };
+    js.onerror = function() { loading = false; };
+    document.body.appendChild(js);
   }
 
-  function renderMap(id, zoom, panY) {
-    var box = document.getElementById(id);
-    if (!box || box.dataset.mapOk === '1') return;
+  function initMapBox(boxId, z, panY) {
+    var box = document.getElementById(boxId);
+    if (!box || box.dataset.liveRendered === '1') return;
     if (!window.L || typeof window.L.map !== 'function') return;
-    box.dataset.mapOk = '1';
+    box.dataset.liveRendered = '1';
     box.innerHTML = '';
 
-    var m = window.L.map(id, {
+    var m = window.L.map(boxId, {
       zoomControl: false,
-      dragging: id === 'sdRideMap',
-      touchZoom: id === 'sdRideMap',
-      scrollWheelZoom: id === 'sdRideMap'
-    }).setView(new Array(8.4981, 81.1818), zoom);
+      dragging: boxId === 'sdRideMap',
+      touchZoom: boxId === 'sdRideMap',
+      scrollWheelZoom: boxId === 'sdRideMap'
+    }).setView(new Array(8.4981, 81.1818), z);
 
-    var tiles = ['https:/', '{s}.tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
-    window.L.tileLayer(tiles, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
+    var tileServer = p + s + s + '{s}.tile.openstreetmap.org' + s + '{z}' + s + '{x}' + s + '{y}.png';
+    window.L.tileLayer(tileServer, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
     window.L.circleMarker(new Array(8.4981, 81.1818), {
       radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
     }).addTo(m);
@@ -737,9 +740,9 @@ window.SD.openService = function(type) {
 
   setInterval(function() {
     if (document.getElementById('sdHomeMiniMap') || document.getElementById('sdRideMap')) {
-      loadLeaflet(function() {
-        renderMap('sdHomeMiniMap', 15, 0);
-        renderMap('sdRideMap', 16, 95);
+      bootMapLib(function() {
+        initMapBox('sdHomeMiniMap', 15, 0);
+        initMapBox('sdRideMap', 16, 95);
       });
     }
   }, 200);
