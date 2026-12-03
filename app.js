@@ -766,3 +766,13 @@ window.SD.openService = function(type) {
     }
   }, 150);
 })();
+(function sdEnableFullMapDrag() {
+  var st = document.createElement('style');
+  st.textContent = '#sdRideMap,#sdRideMap .leaflet-pane,#sdRideMap .leaflet-tile-container{pointer-events:auto!important;touch-action:none!important;cursor:grab!important}#sdRideMap:active{cursor:grabbing!important}';
+  document.head.appendChild(st);
+
+  setInterval(function() {
+    var m = window.SD && window.SD.activeMap;
+    if (m && m.dragging && !m.dragging.enabled()) m.dragging.enable();
+  }, 200);
+})();
