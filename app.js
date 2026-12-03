@@ -754,17 +754,34 @@ window.SD.openService = function(type) {
 
   window.SD.render();
 })();
-(function sdTrueUnlockMapDragging() {
-  var st = document.createElement('style');
-  st.textContent = '.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-map-pane svg,.leaflet-map-pane canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute!important;left:0;top:0}.leaflet-container{overflow:hidden!important;touch-action:none!important;-ms-touch-action:none!important}.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow{-webkit-user-select:none!important;-moz-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important}.leaflet-tile{width:256px!important;height:256px!important;max-width:none!important}#sdRideMap,#sdRideMap *{pointer-events:auto!important}';
-  document.head.appendChild(st);
+(function sdDirectPointerMapPanEngine() {
+  var panning = false, lastX = 0, lastY = 0;
 
-  // Re-bind Leaflet dragging cleanly whenever Ride screen opens
-  setInterval(function() {
+  document.addEventListener('pointerdown', function(e) {
+    var mapEl = e.target.closest('#sdRideMap');
+    if (!mapEl) return;
+    panning = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    mapEl.style.cursor = 'grabbing';
+  }, true);
+
+  document.addEventListener('pointermove', function(e) {
+    if (!panning) return;
     var m = window.SD && window.SD.activeMap;
-    if (m && m._container && document.body.contains(m._container)) {
-      if (m.dragging && !m.dragging.enabled()) m.dragging.enable();
-      if (m.touchZoom && !m.touchZoom.enabled()) m.touchZoom.enable();
-    }
-  }, 200);
+    if (!m || typeof m.panBy !== 'function') return;
+    var dx = e.clientX - lastX;
+    var dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    m.panBy(new Array(-dx, -dy), { animate: false });
+  }, true);
+
+  document.addEventListener('pointerup', function() {
+    if (!panning) return;
+    panning = false;
+    var mapEl = document.getElementById('sdRideMap');
+    if (mapEl) mapEl.style.cursor = 'grab';
+  }, true);
 })();
+
