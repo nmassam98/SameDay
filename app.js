@@ -784,22 +784,21 @@ window.SD.openService = function(type) {
     if (mapEl) mapEl.style.cursor = 'grab';
   }, true);
 })();
-(function sdPerfect120FpsDragAddressPinAndGps() {
+(function sdPickMeGradeRideEngine() {
   var p = window.location.protocol === 'http:' ? 'http:' : 'https:';
   var s = String.fromCharCode(47);
-  var geoBase = p + s + s + 'nominatim.openstreetmap.org' + s + 'reverse?format=json';
+  var geoApi = p + s + s + 'nominatim.openstreetmap.org' + s + 'reverse?format=json&zoom=18';
 
-  function lookupPlaceName(lat, lng, inpEl) {
-    inpEl.dataset.coords = lat.toFixed(5) + ', ' + lng.toFixed(5);
-    inpEl.value = '📍 ' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ' (Finding street...)';
-    inpEl.dispatchEvent(new Event('input'));
-    fetch(geoBase + '&lat=' + lat + '&lon=' + lng)
+  function setSpotText(lat, lng, inp) {
+    var cStr = lat.toFixed(5) + ', ' + lng.toFixed(5);
+    inp.dataset.coords = cStr;
+    inp.value = '📍 ' + cStr;
+    inp.dispatchEvent(new Event('input'));
+    fetch(geoApi + '&lat=' + lat + '&lon=' + lng)
       .then(function(r) { return r.json(); })
       .then(function(d) {
-        if (d && d.display_name) inpEl.value = d.display_name.split(',').slice(0, 3).join(',');
-        else inpEl.value = inpEl.dataset.coords;
-      })
-      .catch(function() { inpEl.value = inpEl.dataset.coords; });
+        if (d && d.display_name) inp.value = '📍 ' + d.display_name.split(',').slice(0, 2).join(', ');
+      }).catch(function() {});
   }
 
   var origCalc = window.SD.calcKm;
@@ -807,10 +806,7 @@ window.SD.openService = function(type) {
     var ov = document.getElementById('sdFullOv');
     if (ov) {
       var ins = ov.querySelectorAll('input');
-      if (ins.length >= 2) {
-        a = ins.item(0).dataset.coords || a;
-        b = ins.item(1).dataset.coords || b;
-      }
+      if (ins.length >= 2) { a = ins.item(0).dataset.coords || a; b = ins.item(1).dataset.coords || b; }
     }
     return origCalc.call(this, a, b);
   };
@@ -823,84 +819,89 @@ window.SD.openService = function(type) {
     var ov = document.getElementById('sdFullOv');
     if (!ov) return;
     var sh = ov.querySelector('div[style*="border-radius:24px"]');
-    var inputs = ov.querySelectorAll('input');
+    var ins = ov.querySelectorAll('input');
     var btns = ov.querySelectorAll('button');
-    var gpsBtn = btns.item(1), pinBtn1 = btns.item(2), pinBtn2 = btns.item(3), okPin = btns.item(4);
+    var gpsBtn = btns.item(1), pBtn1 = btns.item(2), pBtn2 = btns.item(3), okBtn = btns.item(4);
     var pinDiv = ov.querySelector('div[style*="translate(-50%,-100%)"]');
-    var pinTarget = null, gpsDot = null;
+    var pinTarget = null, gpsMarker = null;
 
-    inputs.item(0).dataset.coords = '8.49810, 81.18180';
+    ins.item(0).dataset.coords = '8.49810, 81.18180';
 
-    // 1. True 120fps Finger & Mouse Drag (Even when dragging directly on Pickup & Dropoff inputs!)
-    var minH = 128, midH = 245, maxH = 308, curH = midH, drag = false, sY = 0, bH = midH, moved = false;
-    function setH(h, smooth) {
-      curH = Math.max(minH, Math.min(maxH, h));
-      sh.style.transition = smooth ? 'height 0.18s cubic-bezier(0.22,1,0.36,1)' : 'none';
-      sh.style.height = curH + 'px';
+    // 1. PickMe / Bolt 120fps GPU Transform Drag (Zero Delay on Phone App & Mobile Web!)
+    sh.style.height = 'auto';
+    sh.style.willChange = 'transform';
+    var fullH = sh.offsetHeight || 310;
+    var yTop = 0, yMid = Math.round(fullH * 0.22), yLow = Math.max(145, fullH - 135);
+    var curY = yMid, sY = 0, bY = yMid, drag = false, moved = false;
+
+    function gpuSnap(y, anim) {
+      curY = Math.max(yTop, Math.min(yLow, y));
+      sh.style.transition = anim ? 'transform 0.2s cubic-bezier(0.22,1,0.36,1)' : 'none';
+      sh.style.transform = 'translate3d(0,' + curY + 'px,0)';
     }
-    setH(midH, false);
+    gpuSnap(yMid, false);
 
-    function startDrag(clientY, target) {
-      if (target && target.closest('button')) return;
-      drag = true; moved = false; sY = clientY; bH = curH;
-      sh.style.transition = 'none';
-    }
-    function moveDrag(clientY, ev) {
+    sh.addEventListener('touchstart', function(e) {
+      if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
+      drag = true; moved = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none';
+    }, { passive: true });
+    sh.addEventListener('touchmove', function(e) {
       if (!drag) return;
-      var dy = sY - clientY;
-      if (Math.abs(dy) > 5) {
-        moved = true;
-        if (ev && ev.cancelable) ev.preventDefault();
-        if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
-        setH(bH + dy, false);
-      }
-    }
-    function endDrag() {
+      var dy = e.touches.item(0).clientY - sY;
+      if (Math.abs(dy) > 4) moved = true;
+      if (moved) { e.preventDefault(); gpuSnap(bY + dy, false); }
+    }, { passive: false });
+    sh.addEventListener('touchend', function() {
+      if (!drag) return; drag = false;
+      if (moved) gpuSnap(curY < (yTop + yMid) / 2 ? yTop : (curY < (yMid + yLow) / 2 ? yMid : yLow), true);
+    });
+    sh.addEventListener('mousedown', function(e) {
+      if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
+      drag = true; moved = false; sY = e.clientY; bY = curY; sh.style.transition = 'none';
+    });
+    window.addEventListener('mousemove', function(e) {
       if (!drag) return;
-      drag = false;
-      if (moved) setH(curH < (minH + midH) / 2 ? minH : (curH < (midH + maxH) / 2 ? midH : maxH), true);
-    }
+      var dy = e.clientY - sY;
+      if (Math.abs(dy) > 4) moved = true;
+      if (moved) gpuSnap(bY + dy, false);
+    });
+    window.addEventListener('mouseup', function() {
+      if (!drag) return; drag = false;
+      if (moved) gpuSnap(curY < (yTop + yMid) / 2 ? yTop : (curY < (yMid + yLow) / 2 ? yMid : yLow), true);
+    });
 
-    sh.addEventListener('touchstart', function(e) { startDrag(e.touches.item(0).clientY, e.target); }, { capture: true, passive: true });
-    window.addEventListener('touchmove', function(e) { if (drag) moveDrag(e.touches.item(0).clientY, e); }, { capture: true, passive: false });
-    window.addEventListener('touchend', endDrag, true);
-    sh.addEventListener('mousedown', function(e) { startDrag(e.clientY, e.target); }, true);
-    window.addEventListener('mousemove', function(e) { if (drag) moveDrag(e.clientY, e); }, true);
-    window.addEventListener('mouseup', endDrag, true);
-
-    // 2. Pin Spot Picker -> Shows Real Street Name + Calculates Accurate Distance & Fares!
-    function openSpot(inp) {
-      pinTarget = inp;
+    // 2. Independent Pickup & Drop-off Spot Picker (Never repeats same location!)
+    function startPick(target) {
+      pinTarget = target;
       if (pinDiv) pinDiv.style.display = 'block';
-      if (okPin) okPin.style.display = 'block';
-      setH(minH, true);
+      if (okBtn) okBtn.style.display = 'block';
+      gpuSnap(yLow, true);
     }
-    if (pinBtn1) pinBtn1.onclick = function(e) { e.stopPropagation(); openSpot(inputs.item(0)); };
-    if (pinBtn2) pinBtn2.onclick = function(e) { e.stopPropagation(); openSpot(inputs.item(1)); };
+    if (pBtn1) pBtn1.onclick = function(e) { e.stopPropagation(); startPick(ins.item(0)); };
+    if (pBtn2) pBtn2.onclick = function(e) { e.stopPropagation(); startPick(ins.item(1)); };
 
-    if (okPin) okPin.onclick = function() {
+    if (okBtn) okBtn.onclick = function() {
       var m = window.SD.activeMap;
-      if (pinTarget && m && typeof m.getCenter === 'function') {
-        var c = m.getCenter();
-        lookupPlaceName(c.lat, c.lng, pinTarget);
+      if (pinTarget && m) {
+        var pt = m.containerPointToLatLng(new Array(Math.round(window.innerWidth * 0.5), Math.round(window.innerHeight * 0.35)));
+        setSpotText(pt.lat, pt.lng, pinTarget);
       }
       if (pinDiv) pinDiv.style.display = 'none';
-      okPin.style.display = 'none';
-      setH(maxH, true);
+      okBtn.style.display = 'none';
+      gpuSnap(yTop, true);
     };
 
-    // 3. 🎯 Live GPS Location -> Actually Moves Map + Shows Green Dot + Street Name!
+    // 3. 🎯 Live GPS Button -> Moves Map Center Directly + Green Dot + Street Name!
     if (gpsBtn) gpsBtn.onclick = function() {
       gpsBtn.textContent = '⏳';
       navigator.geolocation.getCurrentPosition(function(pos) {
         var la = pos.coords.latitude, ln = pos.coords.longitude;
-        lookupPlaceName(la, ln, inputs.item(0));
+        setSpotText(la, ln, ins.item(0));
         var m = window.SD.activeMap;
-        if (m && typeof m.setView === 'function') {
-          m.invalidateSize();
+        if (m) {
           m.setView(new Array(la, ln), 17, { animate: false });
-          if (gpsDot) gpsDot.remove();
-          gpsDot = window.L.circleMarker(new Array(la, ln), { radius: 9, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
+          if (gpsMarker) gpsMarker.remove();
+          gpsMarker = window.L.circleMarker(new Array(la, ln), { radius: 9, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
         }
         gpsBtn.textContent = '🎯';
       }, function() { gpsBtn.textContent = '🎯'; }, { enableHighAccuracy: true, timeout: 8000 });
