@@ -784,56 +784,114 @@ window.SD.openService = function(type) {
     if (mapEl) mapEl.style.cursor = 'grab';
   }, true);
 })();
-(function sdPickMeGradeRideEngine() {
+(function sdTrueDirectRideEngine() {
   var p = window.location.protocol === 'http:' ? 'http:' : 'https:';
   var s = String.fromCharCode(47);
-  var geoApi = p + s + s + 'nominatim.openstreetmap.org' + s + 'reverse?format=json&zoom=18';
+  var tileUrl = p + s + s + '{s}.tile.openstreetmap.org' + s + '{z}' + s + '{x}' + s + '{y}.png';
+  var geoUrl = p + s + s + 'nominatim.openstreetmap.org' + s + 'reverse?format=json&zoom=18';
 
-  function setSpotText(lat, lng, inp) {
+  function getPlaceName(lat, lng, inpEl, cb) {
     var cStr = lat.toFixed(5) + ', ' + lng.toFixed(5);
-    inp.dataset.coords = cStr;
-    inp.value = '📍 ' + cStr;
-    inp.dispatchEvent(new Event('input'));
-    fetch(geoApi + '&lat=' + lat + '&lon=' + lng)
+    inpEl.dataset.coords = cStr;
+    inpEl.value = '📍 ' + cStr;
+    if (cb) cb();
+    fetch(geoUrl + '&lat=' + lat + '&lon=' + lng)
       .then(function(r) { return r.json(); })
       .then(function(d) {
-        if (d && d.display_name) inp.value = '📍 ' + d.display_name.split(',').slice(0, 2).join(', ');
+        if (d && d.display_name) inpEl.value = '📍 ' + d.display_name.split(',').slice(0, 2).join(', ');
       }).catch(function() {});
   }
 
-  var origCalc = window.SD.calcKm;
-  window.SD.calcKm = function(a, b) {
-    var ov = document.getElementById('sdFullOv');
-    if (ov) {
-      var ins = ov.querySelectorAll('input');
-      if (ins.length >= 2) { a = ins.item(0).dataset.coords || a; b = ins.item(1).dataset.coords || b; }
-    }
-    return origCalc.call(this, a, b);
-  };
-
-  var origRide = window.SD.openService;
+  var prevOpen = window.SD.openService;
   window.SD.openService = function(type) {
-    origRide.call(this, type);
-    if (type !== 'ride') return;
+    if (type !== 'ride') { prevOpen.call(this, type); return; }
 
-    var ov = document.getElementById('sdFullOv');
-    if (!ov) return;
-    var sh = ov.querySelector('div[style*="border-radius:24px"]');
-    var ins = ov.querySelectorAll('input');
-    var btns = ov.querySelectorAll('button');
-    var gpsBtn = btns.item(1), pBtn1 = btns.item(2), pBtn2 = btns.item(3), okBtn = btns.item(4);
-    var pinDiv = ov.querySelector('div[style*="translate(-50%,-100%)"]');
-    var pinTarget = null, gpsMarker = null;
+    var old = document.getElementById('sdFullOv');
+    if (old) old.remove();
+    var ov = this.el('div', 'position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;background:#e2e8f0;color:var(--text);overflow:hidden;');
+    ov.id = 'sdFullOv';
 
-    ins.item(0).dataset.coords = '8.49810, 81.18180';
+    var mapDiv = this.el('div', 'position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;');
+    mapDiv.id = 'sdRideMap';
+    ov.appendChild(mapDiv);
 
-    // 1. PickMe / Bolt 120fps GPU Transform Drag (Zero Delay on Phone App & Mobile Web!)
-    sh.style.height = 'auto';
-    sh.style.willChange = 'transform';
-    var fullH = sh.offsetHeight || 310;
-    var yTop = 0, yMid = Math.round(fullH * 0.22), yLow = Math.max(145, fullH - 135);
+    var homeBtn = this.el('button', 'position:fixed;top:14px;left:14px;z-index:99;background:#0f172a;color:#fff;border:2px solid #fff;padding:8px 15px;border-radius:20px;font-weight:800;font-size:0.84rem;cursor:pointer;', '← Home');
+    homeBtn.onclick = function() { ov.remove(); };
+    ov.appendChild(homeBtn);
+
+    var gpsBtn = this.el('button', 'position:fixed;top:14px;right:14px;z-index:99;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;font-size:1.25rem;box-shadow:0 4px 12px rgba(0,0,0,0.25);cursor:pointer;', '🎯');
+    ov.appendChild(gpsBtn);
+
+    var pinDiv = this.el('div', 'position:fixed;top:35%;left:50%;transform:translate(-50%,-100%);z-index:80;display:none;pointer-events:none;text-align:center;');
+    pinDiv.appendChild(this.el('div', 'background:#0f172a;color:#fff;padding:4px 10px;border-radius:10px;font-size:0.74rem;font-weight:800;margin-bottom:2px;', 'Drag map to set pin'));
+    var pinArt = this.el('div', ''); pinArt.innerHTML = this.svg('pin', 46); pinDiv.appendChild(pinArt);
+    ov.appendChild(pinDiv);
+
+    var okBtn = this.el('button', 'position:fixed;bottom:160px;left:50%;transform:translateX(-50%);z-index:85;display:none;background:#16a34a;color:#fff;border:none;padding:11px 22px;border-radius:20px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,0.3);cursor:pointer;', '✅ Confirm Spot');
+    ov.appendChild(okBtn);
+
+    // Floating Bottom Sheet with Direct References
+    var sh = this.el('div', 'position:fixed;left:12px;right:12px;bottom:12px;max-width:480px;margin:0 auto;z-index:50;background:var(--card);color:var(--text);border:1.5px solid var(--border);border-radius:24px;padding:10px 14px 14px;box-shadow:0 12px 32px rgba(0,0,0,0.32);touch-action:none;user-select:none;will-change:transform;');
+    var handle = this.el('div', 'width:50px;height:5px;border-radius:4px;background:#94a3b8;margin:0 auto 10px;cursor:pointer;');
+    sh.appendChild(handle);
+
+    function makeRow(val, ph) {
+      var w = window.SD.el('div', 'position:relative;margin-bottom:8px;');
+      var inp = window.SD.el('input', 'padding-right:42px;margin-bottom:0;'); inp.className = 'sd-inp'; inp.value = val; inp.placeholder = ph;
+      var pb = window.SD.el('button', 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;');
+      pb.innerHTML = window.SD.svg('pin', 20);
+      w.appendChild(inp); w.appendChild(pb);
+      return { wrap: w, inp: inp, btn: pb };
+    }
+    var fromRow = makeRow('📍 Kinniya Town Center', 'Pickup Location');
+    fromRow.inp.dataset.coords = '8.49810, 81.18180';
+    var toRow = makeRow('', 'Where to? (Drop-off)');
+    sh.appendChild(fromRow.wrap); sh.appendChild(toRow.wrap);
+
+    var kmTag = this.el('div', 'font-size:0.74rem;font-weight:800;color:#2563eb;margin-bottom:6px;text-align:center;', '📍 Est. Distance: 2.5 km • Live Rates');
+    sh.appendChild(kmTag);
+
+    var vRow = this.el('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;text-align:center;font-size:0.74rem;font-weight:800;');
+    sh.appendChild(vRow);
+
+    var selIdx = 0, selV = 'Tuk-Tuk (LKR 205)';
+    var rates = [['tuktuk', 'Tuk-Tuk', 80, 50], ['bike', 'Bike', 60, 35], ['car', 'Mini Car', 180, 110], ['van', 'Van', 300, 160]];
+    function updateFares() {
+      var km = window.SD.calcKm(fromRow.inp.dataset.coords || '', toRow.inp.dataset.coords || '');
+      kmTag.textContent = '📍 Est. Distance: ' + km + ' km • Live Rates';
+      vRow.innerHTML = '';
+      rates.forEach(function(v, i) {
+        var fare = Math.round(v[2] + km * v[3]);
+        if (i === selIdx) selV = v[1] + ' (LKR ' + fare + ' • ' + km + 'km)';
+        var vc = window.SD.el('div', 'padding:7px 4px;border-radius:12px;cursor:pointer;border:' + (i === selIdx ? '2px solid #16a34a;background:rgba(22,163,74,0.12);' : '1px solid rgba(148,163,184,0.35);'));
+        vc.innerHTML = window.SD.svg(v[0], 32);
+        vc.appendChild(window.SD.el('div', '', v[1]));
+        vc.appendChild(window.SD.el('div', 'color:#16a34a;', 'LKR ' + fare));
+        vc.onclick = function() { selIdx = i; updateFares(); };
+        vRow.appendChild(vc);
+      });
+    }
+    updateFares();
+
+    var bookBtn = this.el('button', '', 'Request Same-Day Ride'); bookBtn.className = 'sd-btn-green';
+    bookBtn.onclick = function() { window.SD.goWA('Same-Day Ride: ' + selV + ' | From: ' + fromRow.inp.value + ' | To: ' + toRow.inp.value); };
+    sh.appendChild(bookBtn);
+    ov.appendChild(sh);
+    document.body.appendChild(ov);
+
+    // Mount Live Map Directly
+    var rm = null, gpsDot = null, pinTarget = null;
+    if (window.L && typeof window.L.map === 'function') {
+      rm = window.L.map('sdRideMap', { zoomControl: false, attributionControl: false, dragging: true, touchZoom: true }).setView(new Array(8.4981, 81.1818), 16);
+      window.L.tileLayer(tileUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(rm);
+      gpsDot = window.L.circleMarker(new Array(8.4981, 81.1818), { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(rm);
+      window.SD.activeMap = rm;
+      setTimeout(function() { rm.invalidateSize(); rm.panBy(new Array(0, 80)); }, 60);
+    }
+
+    // 120fps GPU Transform Drag (Mobile App & PC)
+    var fullH = sh.offsetHeight || 310, yTop = 0, yMid = Math.round(fullH * 0.22), yLow = Math.max(145, fullH - 135);
     var curY = yMid, sY = 0, bY = yMid, drag = false, moved = false;
-
     function gpuSnap(y, anim) {
       curY = Math.max(yTop, Math.min(yLow, y));
       sh.style.transition = anim ? 'transform 0.2s cubic-bezier(0.22,1,0.36,1)' : 'none';
@@ -841,67 +899,34 @@ window.SD.openService = function(type) {
     }
     gpuSnap(yMid, false);
 
-    sh.addEventListener('touchstart', function(e) {
-      if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
-      drag = true; moved = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none';
-    }, { passive: true });
-    sh.addEventListener('touchmove', function(e) {
-      if (!drag) return;
-      var dy = e.touches.item(0).clientY - sY;
-      if (Math.abs(dy) > 4) moved = true;
-      if (moved) { e.preventDefault(); gpuSnap(bY + dy, false); }
-    }, { passive: false });
-    sh.addEventListener('touchend', function() {
-      if (!drag) return; drag = false;
-      if (moved) gpuSnap(curY < (yTop + yMid) / 2 ? yTop : (curY < (yMid + yLow) / 2 ? yMid : yLow), true);
-    });
-    sh.addEventListener('mousedown', function(e) {
-      if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
-      drag = true; moved = false; sY = e.clientY; bY = curY; sh.style.transition = 'none';
-    });
-    window.addEventListener('mousemove', function(e) {
-      if (!drag) return;
-      var dy = e.clientY - sY;
-      if (Math.abs(dy) > 4) moved = true;
-      if (moved) gpuSnap(bY + dy, false);
-    });
-    window.addEventListener('mouseup', function() {
-      if (!drag) return; drag = false;
-      if (moved) gpuSnap(curY < (yTop + yMid) / 2 ? yTop : (curY < (yMid + yLow) / 2 ? yMid : yLow), true);
-    });
+    handle.onclick = function() { gpuSnap(curY > yMid - 10 ? yTop : (curY < yMid + 10 ? yLow : yMid), true); };
+    sh.addEventListener('touchstart', function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; drag = true; moved = false; sY = e.touches.item(0).clientY; bY = curY; sh.style.transition = 'none'; }, { passive: true });
+    sh.addEventListener('touchmove', function(e) { if (!drag) return; var dy = e.touches.item(0).clientY - sY; if (Math.abs(dy) > 4) moved = true; if (moved) { e.preventDefault(); gpuSnap(bY + dy, false); } }, { passive: false });
+    sh.addEventListener('touchend', function() { if (!drag) return; drag = false; if (moved) gpuSnap(curY < (yTop + yMid) / 2 ? yTop : (curY < (yMid + yLow) / 2 ? yMid : yLow), true); });
+    sh.addEventListener('mousedown', function(e) { if (e.target.tagName === 'INPUT' || e.target.closest('button')) return; drag = true; moved = false; sY = e.clientY; bY = curY; sh.style.transition = 'none'; });
+    window.addEventListener('mousemove', function(e) { if (!drag) return; var dy = e.clientY - sY; if (Math.abs(dy) > 4) moved = true; if (moved) gpuSnap(bY + dy, false); });
+    window.addEventListener('mouseup', function() { if (!drag) return; drag = false; if (moved) gpuSnap(curY < (yTop + yMid) / 2 ? yTop : (curY < (yMid + yLow) / 2 ? yMid : yLow), true); });
 
-    // 2. Independent Pickup & Drop-off Spot Picker (Never repeats same location!)
-    function startPick(target) {
-      pinTarget = target;
-      if (pinDiv) pinDiv.style.display = 'block';
-      if (okBtn) okBtn.style.display = 'block';
-      gpuSnap(yLow, true);
-    }
-    if (pBtn1) pBtn1.onclick = function(e) { e.stopPropagation(); startPick(ins.item(0)); };
-    if (pBtn2) pBtn2.onclick = function(e) { e.stopPropagation(); startPick(ins.item(1)); };
-
-    if (okBtn) okBtn.onclick = function() {
-      var m = window.SD.activeMap;
+    // Direct Pin Spot Picker & Live GPS Handlers
+    fromRow.btn.onclick = function() { pinTarget = fromRow.inp; pinDiv.style.display = 'block'; okBtn.style.display = 'block'; gpuSnap(yLow, true); };
+    toRow.btn.onclick = function() { pinTarget = toRow.inp; pinDiv.style.display = 'block'; okBtn.style.display = 'block'; gpuSnap(yLow, true); };
+    okBtn.onclick = function() {
+      var m = window.SD.activeMap || rm;
       if (pinTarget && m) {
         var pt = m.containerPointToLatLng(new Array(Math.round(window.innerWidth * 0.5), Math.round(window.innerHeight * 0.35)));
-        setSpotText(pt.lat, pt.lng, pinTarget);
+        getPlaceName(pt.lat, pt.lng, pinTarget, updateFares);
       }
-      if (pinDiv) pinDiv.style.display = 'none';
-      okBtn.style.display = 'none';
-      gpuSnap(yTop, true);
+      pinDiv.style.display = 'none'; okBtn.style.display = 'none'; gpuSnap(yTop, true);
     };
-
-    // 3. 🎯 Live GPS Button -> Moves Map Center Directly + Green Dot + Street Name!
-    if (gpsBtn) gpsBtn.onclick = function() {
+    gpsBtn.onclick = function() {
       gpsBtn.textContent = '⏳';
       navigator.geolocation.getCurrentPosition(function(pos) {
         var la = pos.coords.latitude, ln = pos.coords.longitude;
-        setSpotText(la, ln, ins.item(0));
-        var m = window.SD.activeMap;
+        getPlaceName(la, ln, fromRow.inp, updateFares);
+        var m = window.SD.activeMap || rm;
         if (m) {
           m.setView(new Array(la, ln), 17, { animate: false });
-          if (gpsMarker) gpsMarker.remove();
-          gpsMarker = window.L.circleMarker(new Array(la, ln), { radius: 9, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
+          if (gpsDot) gpsDot.setLatLng(new Array(la, ln));
         }
         gpsBtn.textContent = '🎯';
       }, function() { gpsBtn.textContent = '🎯'; }, { enableHighAccuracy: true, timeout: 8000 });
