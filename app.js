@@ -933,3 +933,44 @@ window.SD.openService = function(type) {
     };
   };
 })();
+(function sdPinpointCompassGpsMarker() {
+  var st = document.createElement('style');
+  st.textContent = '.sd-gps-puck{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none}.sd-gps-cone{position:absolute;top:0;left:50%;width:36px;height:24px;margin-left:-18px;background:linear-gradient(to top,rgba(37,99,235,0.45),rgba(37,99,235,0));clip-path:polygon(50% 100%,0% 0%,100% 0%);transform-origin:50% 22px;transition:transform 0.1s linear}.sd-gps-core{width:16px;height:16px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px rgba(37,99,235,0.9);z-index:2}';
+  document.head.appendChild(st);
+
+  var puckMarker = null, headingDeg = 0;
+  function makePuckIcon() {
+    return window.L.divIcon({
+      className: '',
+      html: '<div class="sd-gps-puck"><div class="sd-gps-cone" style="transform:rotate(' + headingDeg + 'deg)"></div><div class="sd-gps-core"></div></div>',
+      iconSize: new Array(44, 44),
+      iconAnchor: new Array(22, 22)
+    });
+  }
+
+  window.addEventListener('deviceorientation', function(e) {
+    var deg = e.webkitCompassHeading || (e.alpha !== null ? 360 - e.alpha : null);
+    if (deg === null) return;
+    headingDeg = Math.round(deg);
+    var cone = document.querySelector('.sd-gps-cone');
+    if (cone) cone.style.transform = 'rotate(' + headingDeg + 'deg)';
+  }, true);
+
+  setInterval(function() {
+    var m = window.SD && window.SD.activeMap;
+    if (!m || !window.L || !document.getElementById('sdRideMap')) return;
+    if (!puckMarker || !m.hasLayer(puckMarker)) {
+      var c = m.getCenter();
+      puckMarker = window.L.marker(new Array(c.lat, c.lng), { icon: makePuckIcon(), interactive: false }).addTo(m);
+    }
+    var gBtn = document.querySelector('#sdFullOv button[style*="right:14px"]');
+    if (gBtn && !gBtn.dataset.puckWired) {
+      gBtn.dataset.puckWired = '1';
+      gBtn.addEventListener('click', function() {
+        navigator.geolocation.getCurrentPosition(function(p) {
+          if (puckMarker) puckMarker.setLatLng(new Array(p.coords.latitude, p.coords.longitude));
+        });
+      });
+    }
+  }, 250);
+})();
