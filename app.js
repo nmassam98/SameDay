@@ -766,3 +766,21 @@ window.SD.openService = function(type) {
   st.textContent = '.leaflet-container{overflow:hidden!important;background:#e2e8f0!important;font:12px/1.5 sans-serif!important}.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-tile-container,.leaflet-map-pane svg,.leaflet-map-pane canvas{position:absolute!important;left:0;top:0}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-marker-pane{z-index:600}.leaflet-tile{filter:inherit;visibility:inherit!important;width:256px!important;height:256px!important;max-width:none!important}';
   document.head.appendChild(st);
 })();
+(function sdOneTapMiniMapAndSmoothPan() {
+  var st = document.createElement('style');
+  st.textContent = '#sdRideMap,#sdHomeMiniMap{touch-action:none!important;cursor:grab!important}#sdRideMap:active{cursor:grabbing!important}';
+  document.head.appendChild(st);
+
+  // Instant 1-Tap on Home Mini Map opens SameDay Rides immediately (0ms, no multi-taps!)
+  var downX = 0, downY = 0;
+  document.addEventListener('pointerdown', function(e) {
+    if (e.target.closest('#sdHomeMiniMap')) { downX = e.clientX; downY = e.clientY; }
+  }, true);
+  document.addEventListener('pointerup', function(e) {
+    if (!e.target.closest('#sdHomeMiniMap')) return;
+    if (Math.abs(e.clientX - downX) < 10 && Math.abs(e.clientY - downY) < 10) {
+      e.preventDefault(); e.stopPropagation();
+      window.SD.openService('ride');
+    }
+  }, true);
+})();
