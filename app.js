@@ -784,7 +784,37 @@ window.SD.openService = function(type) {
     if (mapEl) mapEl.style.cursor = 'grab';
   }, true);
 })();
-(function sdUpgradeRideDragSpotAndGps120Fps() {
+(function sdPerfect120FpsDragAddressPinAndGps() {
+  var p = window.location.protocol === 'http:' ? 'http:' : 'https:';
+  var s = String.fromCharCode(47);
+  var geoBase = p + s + s + 'nominatim.openstreetmap.org' + s + 'reverse?format=json';
+
+  function lookupPlaceName(lat, lng, inpEl) {
+    inpEl.dataset.coords = lat.toFixed(5) + ', ' + lng.toFixed(5);
+    inpEl.value = '📍 ' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ' (Finding street...)';
+    inpEl.dispatchEvent(new Event('input'));
+    fetch(geoBase + '&lat=' + lat + '&lon=' + lng)
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (d && d.display_name) inpEl.value = d.display_name.split(',').slice(0, 3).join(',');
+        else inpEl.value = inpEl.dataset.coords;
+      })
+      .catch(function() { inpEl.value = inpEl.dataset.coords; });
+  }
+
+  var origCalc = window.SD.calcKm;
+  window.SD.calcKm = function(a, b) {
+    var ov = document.getElementById('sdFullOv');
+    if (ov) {
+      var ins = ov.querySelectorAll('input');
+      if (ins.length >= 2) {
+        a = ins.item(0).dataset.coords || a;
+        b = ins.item(1).dataset.coords || b;
+      }
+    }
+    return origCalc.call(this, a, b);
+  };
+
   var origRide = window.SD.openService;
   window.SD.openService = function(type) {
     origRide.call(this, type);
@@ -797,82 +827,83 @@ window.SD.openService = function(type) {
     var btns = ov.querySelectorAll('button');
     var gpsBtn = btns.item(1), pinBtn1 = btns.item(2), pinBtn2 = btns.item(3), okPin = btns.item(4);
     var pinDiv = ov.querySelector('div[style*="translate(-50%,-100%)"]');
-    var kmTag = ov.querySelector('div[style*="color:#2563eb"]');
-    var pinTarget = null, userDot = null;
+    var pinTarget = null, gpsDot = null;
 
-    // 1. Live 120fps Finger-Following Sheet Drag (Works even when dragging on Pickup/Dropoff boxes!)
-    var minH = 128, midH = 245, maxH = 308, curH = midH, dragging = false, sY = 0, bH = midH, moved = false;
-    function setSheetH(h, smooth) {
+    inputs.item(0).dataset.coords = '8.49810, 81.18180';
+
+    // 1. True 120fps Finger & Mouse Drag (Even when dragging directly on Pickup & Dropoff inputs!)
+    var minH = 128, midH = 245, maxH = 308, curH = midH, drag = false, sY = 0, bH = midH, moved = false;
+    function setH(h, smooth) {
       curH = Math.max(minH, Math.min(maxH, h));
       sh.style.transition = smooth ? 'height 0.18s cubic-bezier(0.22,1,0.36,1)' : 'none';
       sh.style.height = curH + 'px';
     }
-    setSheetH(midH, false);
+    setH(midH, false);
 
-    sh.addEventListener('pointerdown', function(e) {
-      if (e.target.closest('button')) return;
-      dragging = true; moved = false; sY = e.clientY; bH = curH;
+    function startDrag(clientY, target) {
+      if (target && target.closest('button')) return;
+      drag = true; moved = false; sY = clientY; bH = curH;
       sh.style.transition = 'none';
-    }, true);
-    window.addEventListener('pointermove', function(e) {
-      if (!dragging) return;
-      var dy = sY - e.clientY;
-      if (Math.abs(dy) > 6) moved = true;
-      if (moved) {
-        if (document.activeElement) document.activeElement.blur();
-        setSheetH(bH + dy, false);
+    }
+    function moveDrag(clientY, ev) {
+      if (!drag) return;
+      var dy = sY - clientY;
+      if (Math.abs(dy) > 5) {
+        moved = true;
+        if (ev && ev.cancelable) ev.preventDefault();
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
+        setH(bH + dy, false);
       }
-    }, true);
-    window.addEventListener('pointerup', function() {
-      if (!dragging) return;
-      dragging = false;
-      if (moved) {
-        var snapTo = curH < (minH + midH) / 2 ? minH : (curH < (midH + maxH) / 2 ? midH : maxH);
-        setSheetH(snapTo, true);
-      }
-    }, true);
+    }
+    function endDrag() {
+      if (!drag) return;
+      drag = false;
+      if (moved) setH(curH < (minH + midH) / 2 ? minH : (curH < (midH + maxH) / 2 ? midH : maxH), true);
+    }
 
-    // 2. Fixed Map-Pin Spot Picker -> Updates Input + Recalculates Distance (km) & Fares (LKR)!
-    function openSpotPicker(targetInput) {
-      pinTarget = targetInput;
+    sh.addEventListener('touchstart', function(e) { startDrag(e.touches.item(0).clientY, e.target); }, { capture: true, passive: true });
+    window.addEventListener('touchmove', function(e) { if (drag) moveDrag(e.touches.item(0).clientY, e); }, { capture: true, passive: false });
+    window.addEventListener('touchend', endDrag, true);
+    sh.addEventListener('mousedown', function(e) { startDrag(e.clientY, e.target); }, true);
+    window.addEventListener('mousemove', function(e) { if (drag) moveDrag(e.clientY, e); }, true);
+    window.addEventListener('mouseup', endDrag, true);
+
+    // 2. Pin Spot Picker -> Shows Real Street Name + Calculates Accurate Distance & Fares!
+    function openSpot(inp) {
+      pinTarget = inp;
       if (pinDiv) pinDiv.style.display = 'block';
       if (okPin) okPin.style.display = 'block';
-      setSheetH(minH, true);
+      setH(minH, true);
     }
-    if (pinBtn1) pinBtn1.onclick = function(e) { e.stopPropagation(); openSpotPicker(inputs.item(0)); };
-    if (pinBtn2) pinBtn2.onclick = function(e) { e.stopPropagation(); openSpotPicker(inputs.item(1)); };
+    if (pinBtn1) pinBtn1.onclick = function(e) { e.stopPropagation(); openSpot(inputs.item(0)); };
+    if (pinBtn2) pinBtn2.onclick = function(e) { e.stopPropagation(); openSpot(inputs.item(1)); };
 
     if (okPin) okPin.onclick = function() {
       var m = window.SD.activeMap;
       if (pinTarget && m && typeof m.getCenter === 'function') {
         var c = m.getCenter();
-        pinTarget.value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
-        pinTarget.dispatchEvent(new Event('input'));
+        lookupPlaceName(c.lat, c.lng, pinTarget);
       }
       if (pinDiv) pinDiv.style.display = 'none';
       okPin.style.display = 'none';
-      setSheetH(maxH, true);
+      setH(maxH, true);
     };
 
-    // 3. Fixed 🎯 Live Current GPS Location -> Moves Map + Blue Dot + Updates Pickup & Fare!
+    // 3. 🎯 Live GPS Location -> Actually Moves Map + Shows Green Dot + Street Name!
     if (gpsBtn) gpsBtn.onclick = function() {
       gpsBtn.textContent = '⏳';
       navigator.geolocation.getCurrentPosition(function(pos) {
         var la = pos.coords.latitude, ln = pos.coords.longitude;
-        inputs.item(0).value = la.toFixed(5) + ', ' + ln.toFixed(5);
-        inputs.item(0).dispatchEvent(new Event('input'));
+        lookupPlaceName(la, ln, inputs.item(0));
         var m = window.SD.activeMap;
         if (m && typeof m.setView === 'function') {
-          m.setView(new Array(la, ln), 17);
-          if (userDot) userDot.remove();
-          userDot = window.L.circleMarker(new Array(la, ln), { radius: 9, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
-          setTimeout(function() { m.invalidateSize(); m.panBy(new Array(0, 95)); }, 80);
+          m.invalidateSize();
+          m.setView(new Array(la, ln), 17, { animate: false });
+          if (gpsDot) gpsDot.remove();
+          gpsDot = window.L.circleMarker(new Array(la, ln), { radius: 9, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
         }
         gpsBtn.textContent = '🎯';
-      }, function() {
-        gpsBtn.textContent = '🎯';
-        if (kmTag) kmTag.textContent = '⚠️ Enable Location / GPS permission in browser';
-      }, { enableHighAccuracy: true, timeout: 8000 });
+      }, function() { gpsBtn.textContent = '🎯'; }, { enableHighAccuracy: true, timeout: 8000 });
     };
   };
 })();
