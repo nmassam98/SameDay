@@ -691,3 +691,38 @@ window.SD.openService = function(type) {
     pinDiv.style.display = 'none'; okPin.style.display = 'none'; setStage(2);
   };
 };
+(function sdEnsureUnbreakableLiveMap() {
+  function bootLeaflet(cb) {
+    if (typeof window.L !== 'undefined') { cb(); return; }
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://' + '://unpkg.com' + 'leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(css);
+
+    var js = document.createElement('script');
+    js.src = 'https://' + '://unpkg.com' + 'leaflet@1.9.4/dist/leaflet.js';
+    js.onload = cb;
+    document.body.appendChild(js);
+  }
+
+  function mountMapIn(elId, zoomLvl, panDown) {
+    var el = document.getElementById(elId);
+    if (!el || el.dataset.sdMapReady) return;
+    el.dataset.sdMapReady = '1';
+    var m = L.map(elId, { zoomControl: false, dragging: elId === 'sdRideMap', touchZoom: elId === 'sdRideMap' }).setView(new Array(8.4981, 81.1818), zoomLvl);
+    var tileUrl = 'https://' + '{s}.tile.' + 'openstreetmap.org/' + '{z}/{x}/{y}.png';
+    L.tileLayer(tileUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
+    L.circleMarker(new Array(8.4981, 81.1818), { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(m);
+    window.SD.activeMap = m;
+    setTimeout(function() { m.invalidateSize(); if (panDown) m.panBy(new Array(0, panDown)); }, 120);
+  }
+
+  setInterval(function() {
+    if (document.getElementById('sdHomeMiniMap') || document.getElementById('sdRideMap')) {
+      bootLeaflet(function() {
+        mountMapIn('sdHomeMiniMap', 15, 0);
+        mountMapIn('sdRideMap', 16, 95);
+      });
+    }
+  }, 250);
+})();
