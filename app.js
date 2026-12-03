@@ -658,7 +658,7 @@ window.SD.openService = function(type) {
   sh.appendChild(bBtn); ov.appendChild(sh);
 
   // 3-Stage Floating Card Heights: Low (128px: 2 Inputs) -> Mid (245px: 4 Vehicles) -> High (308px: Full Request)
-  var heights =, stIdx = 1, sY = 0, moving = false;
+  var heights = new Array(128, 245, 308), stIdx = 1, sY = 0, moving = false;
   function setStage(i) { stIdx = Math.max(0, Math.min(2, i)); sh.style.height = heights[stIdx] + 'px'; }
   setStage(1);
   handle.onclick = function() { setStage((stIdx + 1) % 3); };
