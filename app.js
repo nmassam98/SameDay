@@ -996,3 +996,108 @@ window.SD.openService = function(type) {
     }, err, opts);
   };
 })();
+window.SD.openOtherService = function(ov, type) {
+  ov.style.overflowY = 'auto';
+  ov.style.padding = '58px 14px 100px';
+  var wrap = this.el('div', 'max-width:620px;margin:0 auto;');
+
+  if (type === 'food') {
+    var stores = [
+      { id: 'thavakkal', n: 'Thavakkal Hotel', cat: 'Biriyani', tag: 'Biriyani • South Indian • Family Meals', rate: '4.9', time: '20 min', items: [['Special Chicken Dum Biriyani', 850], ['Mutton Royal Dum Biriyani', 1300], ['Ghee Roast Masala Dosa', 450], ['Chicken 65 (8 Pcs)', 750]] },
+      { id: 'kbc', n: 'KBC Fried Chicken', cat: 'Chicken', tag: 'Crispy Chicken • Burgers • Wraps', rate: '4.8', time: '15 min', items: [['Crispy Bucket Chicken (4 Pcs)', 1200], ['Zinger Crispy Chicken Burger', 780], ['Spicy Chicken Twister Wrap', 650], ['French Fries (Large)', 450]] },
+      { id: 'mansoorah', n: 'Mansoorah Restaurant', cat: 'Kottu', tag: 'Cheese Kottu • Nasigoreng • Grill', rate: '4.8', time: '25 min', items: [['Beef Cheese Kottu Parotta', 950], ['Chicken Masala Kottu', 750], ['Seafood Nasigoreng', 1100], ['BBQ Tandoori Half Chicken', 1250]] },
+      { id: 'alsalam', n: 'Al Salam & Al Matham', cat: 'Arabic', tag: 'Arabic Mandi • Shawarma • Juices', rate: '4.9', time: '20 min', items: [['Arabic Chicken Mandi (Full)', 1600], ['Lebanese Chicken Shawarma', 550], ['Fresh Avocado Milkshake', 420], ['Falooda Royal Glass', 380]] }
+    ];
+    var active = null, cart = {}, search = '', cat = 'All';
+    var bar = this.el('div', 'position:fixed;bottom:14px;left:14px;right:14px;max-width:592px;margin:0 auto;background:#16a34a;color:#fff;padding:13px 18px;border-radius:18px;display:none;justify-content:space-between;align-items:center;font-weight:800;box-shadow:0 8px 24px rgba(22,163,74,0.4);cursor:pointer;z-index:90;');
+    ov.appendChild(bar);
+
+    function paintEats() {
+      wrap.innerHTML = '';
+      if (!active) {
+        var banner = window.SD.el('div', 'background:linear-gradient(135deg,#ea580c,#ff5e62);color:#fff;padding:14px 16px;border-radius:18px;margin-bottom:12px;');
+        banner.appendChild(window.SD.el('div', 'font-size:0.72rem;font-weight:800;opacity:0.9;', 'KINNIYA EXPRESS DELIVERY'));
+        banner.appendChild(window.SD.el('div', 'font-size:1.05rem;font-weight:800;', '🔥 Hot Meals Delivered in 20 Mins • Cash on Delivery'));
+        wrap.appendChild(banner);
+
+        var sInp = window.SD.el('input', ''); sInp.className = 'sd-inp'; sInp.placeholder = '🔍 Search restaurants or dishes (Biriyani, Kottu, Chicken)...'; sInp.value = search;
+        sInp.oninput = function() { search = sInp.value.toLowerCase(); paintEats(); };
+        wrap.appendChild(sInp);
+
+        var catRow = window.SD.el('div', 'display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;');
+        ['All', 'Biriyani', 'Kottu', 'Chicken', 'Arabic'].forEach(function(cName) {
+          var cb = window.SD.el('button', 'padding:6px 13px;border-radius:14px;border:1px solid var(--border);font-weight:800;font-size:0.76rem;cursor:pointer;background:' + (cat === cName ? '#ea580c' : 'var(--card)') + ';color:' + (cat === cName ? '#fff' : 'var(--text)') + ';', cName);
+          cb.onclick = function() { cat = cName; paintEats(); };
+          catRow.appendChild(cb);
+        });
+        wrap.appendChild(catRow);
+
+        stores.filter(function(st) {
+          var mCat = cat === 'All' || st.cat === cat;
+          var mTxt = !search || st.n.toLowerCase().indexOf(search) !== -1 || st.tag.toLowerCase().indexOf(search) !== -1;
+          return mCat && mTxt;
+        }).forEach(function(st) {
+          var sc = window.SD.el('div', 'margin-bottom:10px;cursor:pointer;'); sc.className = 'sd-card';
+          var top = window.SD.el('div', 'display:flex;justify-content:space-between;align-items:center;');
+          top.appendChild(window.SD.el('strong', 'font-size:1.05rem;', st.n));
+          top.appendChild(window.SD.el('span', 'background:rgba(22,163,74,0.14);color:#16a34a;padding:3px 9px;border-radius:10px;font-size:0.74rem;font-weight:800;', '⭐ ' + st.rate));
+          sc.appendChild(top);
+          sc.appendChild(window.SD.el('div', 'font-size:0.8rem;color:var(--muted);margin-top:4px;', st.tag + ' • 🕒 ' + st.time));
+          sc.onclick = function() { active = st; paintEats(); };
+          wrap.appendChild(sc);
+        });
+      } else {
+        var back = window.SD.el('button', 'margin-bottom:10px;padding:7px 13px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:800;cursor:pointer;', '← All Restaurants');
+        back.onclick = function() { active = null; paintEats(); };
+        wrap.appendChild(back);
+        wrap.appendChild(window.SD.el('h2', 'margin-bottom:10px;', active.n));
+
+        active.items.forEach(function(it) {
+          var key = active.n + ' - ' + it[0], q = cart[key] ? cart[key].q : 0;
+          var row = window.SD.el('div', 'margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;'); row.className = 'sd-card';
+          var info = window.SD.el('div', '');
+          info.appendChild(window.SD.el('strong', 'display:block;', it[0]));
+          info.appendChild(window.SD.el('span', 'color:#16a34a;font-weight:800;font-size:0.85rem;', 'LKR ' + it[1]));
+          var ctrl = window.SD.el('div', 'display:flex;align-items:center;gap:8px;');
+          if (q > 0) {
+            var mB = window.SD.el('button', 'width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-weight:800;cursor:pointer;', '-');
+            mB.onclick = function() { cart[key].q--; if (cart[key].q <= 0) delete cart[key]; paintEats(); };
+            ctrl.appendChild(mB);
+            ctrl.appendChild(window.SD.el('strong', '', '' + q));
+          }
+          var pB = window.SD.el('button', 'padding:6px 12px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;', '+ Add');
+          pB.onclick = function() { if (!cart[key]) cart[key] = { q: 0, p: it[1] }; cart[key].q++; paintEats(); };
+          ctrl.appendChild(pB);
+          row.appendChild(info); row.appendChild(ctrl); wrap.appendChild(row);
+        });
+
+        var addr = window.SD.el('input', 'margin-top:10px;'); addr.id = 'sdFoodAddrInp'; addr.className = 'sd-inp'; addr.placeholder = '📍 Enter Delivery Address & Phone in Kinniya';
+        wrap.appendChild(addr);
+      }
+
+      var totQ = 0, totP = 0, lines = [];
+      for (var k in cart) { totQ += cart[k].q; totP += cart[k].q * cart[k].p; lines.push(k + ' x' + cart[k].q); }
+      if (totQ > 0) {
+        bar.style.display = 'flex';
+        bar.innerHTML = '<span>🛒 ' + totQ + ' Item(s) • LKR ' + totP + '</span><span>Confirm COD Order ➔</span>';
+        bar.onclick = function() {
+          var ad = (document.getElementById('sdFoodAddrInp') && document.getElementById('sdFoodAddrInp').value) || 'Kinniya';
+          window.SD.goWA('SameDay Eats Order: ' + lines.join(', ') + ' | Total: LKR ' + totP + ' | Address: ' + ad);
+        };
+      } else { bar.style.display = 'none'; }
+    }
+    paintEats();
+  } else {
+    var titles = { courier: '📦 Island-wide Parcel & COD', truck: '🚚 Mini Lorry & Heavy Cargo', rental: '🚗 Self-Drive Car & Van Rental', ahead: '✈️ Book Ahead (Airport & Events)' };
+    var card = this.el('div', ''); card.className = 'sd-card';
+    card.appendChild(this.el('h2', 'margin-bottom:12px;', titles[type] || 'SameDay Service'));
+    var i1 = this.el('input', ''); i1.className = 'sd-inp'; i1.placeholder = 'Pickup Location / Start Date';
+    var i2 = this.el('input', ''); i2.className = 'sd-inp'; i2.placeholder = 'Destination / Vehicle or Item Details';
+    var i3 = this.el('input', ''); i3.className = 'sd-inp'; i3.placeholder = 'Your Mobile Number (+94 7X XXX XXXX)';
+    var sb = this.el('button', '', 'Confirm Booking via WhatsApp'); sb.className = 'sd-btn-green';
+    sb.onclick = function() { window.SD.goWA((titles[type] || type) + ' | ' + i1.value + ' -> ' + i2.value + ' | Phone: ' + i3.value); };
+    card.appendChild(i1); card.appendChild(i2); card.appendChild(i3); card.appendChild(sb);
+    wrap.appendChild(card);
+  }
+  ov.appendChild(wrap);
+};
