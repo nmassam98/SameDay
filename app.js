@@ -1174,3 +1174,69 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
+(function sd100PercentGlobal4K3DIconsEverywhere() {
+  // 1. Add extra 4K 3D Icons (Search, AI Robot, Shield, Lock, Target GPS, Star) to window.SD.svg
+  var baseSvg = window.SD.svg;
+  window.SD.svg = function(key, sz) {
+    var s = sz || 22;
+    var extra = {
+      search: '<defs><linearGradient id="sG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><circle cx="34" cy="28" r="16" fill="url(#sG)" stroke="#ffffff" stroke-width="4"/><path d="M46 40l14 14" stroke="#ea580c" stroke-width="7" stroke-linecap="round"/>',
+      ai: '<defs><linearGradient id="aG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#6b21a8"/></linearGradient></defs><rect x="18" y="14" width="44" height="36" rx="12" fill="url(#aG)" stroke="#e9d5ff" stroke-width="2"/><circle cx="31" cy="31" r="4.5" fill="#38bdf8"/><circle cx="49" cy="31" r="4.5" fill="#38bdf8"/><path d="M32 41h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M40 6v8" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>',
+      shield: '<defs><linearGradient id="shG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs><path d="M40 6l24 10v16c0 15-10 24-24 28-14-4-24-13-24-28V16L40 6z" fill="url(#shG)"/><path d="M30 32l7 7 14-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>',
+      lock: '<rect x="20" y="28" width="40" height="28" rx="8" fill="#f59e0b"/><path d="M28 28v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#94a3b8" stroke-width="5"/><circle cx="40" cy="42" r="4" fill="#0f172a"/>',
+      gps: '<circle cx="40" cy="32" r="20" fill="#2563eb" fill-opacity="0.18" stroke="#2563eb" stroke-width="4"/><circle cx="40" cy="32" r="8" fill="#2563eb" stroke="#fff" stroke-width="3"/>',
+      partner: '<circle cx="30" cy="24" r="9" fill="#ea580c"/><circle cx="50" cy="24" r="9" fill="#16a34a"/><path d="M14 50c0-9 7-14 16-14s16 5 16 14M34 50c0-9 7-14 16-14s16 5 16 14" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>'
+    };
+    if (extra[key]) {
+      return '<svg class="sd-3d-icon" viewBox="0 0 80 64" width="' + s + '" height="' + Math.round(s * 0.8) + '" style="display:inline-block;vertical-align:middle;margin:0;">' + extra[key] + '</svg>';
+    }
+    return baseSvg.call(this, key, sz);
+  };
+
+  // 2. Automatically inject 4K 3D Icons inside EVERY Input Box, Heading & GPS Button across the entire App!
+  var mapIcons = [
+    ['🔍', 'search'], ['📍', 'pin'], ['🤖', 'ai'], ['🤝', 'partner'],
+    ['🛡️', 'shield'], ['🔐', 'lock'], ['🍔', 'food'], ['📦', 'parcel'],
+    ['🚚', 'truck'], ['🚗', 'car'], ['✈️', 'cal'], ['🛍️', 'parcel']
+  ];
+
+  setInterval(function() {
+    // Replace 🎯 GPS button with 4K 3D Target Icon
+    var gpsBtn = document.querySelector('#sdFullOv button[style*="right:14px"]');
+    if (gpsBtn && gpsBtn.textContent.indexOf('🎯') !== -1) {
+      gpsBtn.innerHTML = window.SD.svg('gps', 26);
+    }
+
+    // Add 4K 3D Prefix Icon inside EVERY <input> box & strip old text emojis from placeholders!
+    document.querySelectorAll('input').forEach(function(inp) {
+      var ph = inp.getAttribute('placeholder') || '';
+      var icKey = ph.toLowerCase().indexOf('search') !== -1 ? 'search' :
+                  (ph.toLowerCase().indexOf('mobile') !== -1 || ph.toLowerCase().indexOf('otp') !== -1 ? 'lock' : 'pin');
+      if (!inp.dataset.sd3dInp) {
+        inp.dataset.sd3dInp = '1';
+        var wrap = inp.parentElement;
+        if (wrap && getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+        var badge = document.createElement('span');
+        badge.style.cssText = 'position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;z-index:5;display:flex;align-items:center;';
+        badge.innerHTML = window.SD.svg(icKey, 20);
+        if (wrap) wrap.insertBefore(badge, inp);
+        inp.style.paddingLeft = '36px';
+      }
+      mapIcons.forEach(function(pair) {
+        if (ph.indexOf(pair[0]) !== -1) inp.setAttribute('placeholder', ph.replace(pair[0], '').trim());
+        if (inp.value && inp.value.indexOf(pair[0]) !== -1) inp.value = inp.value.replace(pair[0], '').trim();
+      });
+    });
+
+    // Replace old text emojis in headings (h2, h3) with crisp 4K 3D Icons!
+    document.querySelectorAll('h2, h3').forEach(function(h) {
+      if (h.dataset.sd3dH) return;
+      mapIcons.forEach(function(pair) {
+        if (h.textContent.indexOf(pair[0]) !== -1) {
+          h.dataset.sd3dH = '1';
+          h.innerHTML = window.SD.svg(pair[1], 28) + ' ' + h.textContent.replace(pair[0], '').trim();
+        }
+      });
+    });
+  }, 150);
+})();
