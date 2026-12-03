@@ -981,17 +981,18 @@ window.SD.openService = function(type) {
     }
   }, 150);
 })();
-(function sdSyncPuckOnGpsMove() {
-  setInterval(function() {
-    var m = window.SD && window.SD.activeMap;
-    if (!m || m._sdPuckMoveHooked) return;
-    m._sdPuckMoveHooked = true;
-    m.on('moveend', function() {
-      var puckEl = document.querySelector('.sd-gps-puck');
-      if (!puckEl) return;
-      m.eachLayer(function(l) {
-        if (l instanceof window.L.Marker) l.setLatLng(m.getCenter());
-      });
-    });
-  }, 200);
+(function sdPinPuckToRealGpsCoordsOnly() {
+  var origGeo = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+  navigator.geolocation.getCurrentPosition = function(ok, err, opts) {
+    origGeo(function(pos) {
+      window.SD.myGpsLatLng = new Array(pos.coords.latitude, pos.coords.longitude);
+      var m = window.SD && window.SD.activeMap;
+      if (m && window.L) {
+        m.eachLayer(function(l) {
+          if (l instanceof window.L.Marker) l.setLatLng(window.SD.myGpsLatLng);
+        });
+      }
+      if (ok) ok(pos);
+    }, err, opts);
+  };
 })();
