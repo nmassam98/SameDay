@@ -691,17 +691,15 @@ window.SD.openService = function(type) {
     pinDiv.style.display = 'none'; okPin.style.display = 'none'; setStage(2);
   };
 };
-(function sdPermanentZeroBlinkDraggableMap() {
+(function sdSingleCleanMapEngineNoBlink() {
   var p = window.location.protocol === 'http:' ? 'http:' : 'https:';
   var s = String.fromCharCode(47);
   var tileUrl = p + s + s + '{s}.tile.openstreetmap.org' + s + '{z}' + s + '{x}' + s + '{y}.png';
-  var loading = false;
 
-  // Override L.tileLayer once loaded so ALL maps (Mini & Full-Screen) use the unbreakable URL with ZERO blink!
-  function ensureLeaflet(cb) {
+  function loadLeafletOnce(cb) {
     if (window.L && typeof window.L.map === 'function') { cb(); return; }
-    if (loading) return;
-    loading = true;
+    if (window._sdLBooting) { setTimeout(function() { loadLeafletOnce(cb); }, 80); return; }
+    window._sdLBooting = true;
 
     var css = document.createElement('link');
     css.rel = 'stylesheet';
@@ -711,7 +709,7 @@ window.SD.openService = function(type) {
     var js = document.createElement('script');
     js.src = p + s + s + 'unpkg.com' + s + 'leaflet@1.9.4' + s + 'dist' + s + 'leaflet.js';
     js.onload = function() {
-      loading = false;
+      window._sdLBooting = false;
       var origTile = window.L.tileLayer;
       window.L.tileLayer = function(u, opts) { return origTile.call(window.L, tileUrl, opts); };
       cb();
@@ -719,60 +717,54 @@ window.SD.openService = function(type) {
     document.body.appendChild(js);
   }
 
-  function mountOnce(id, zoom, panY) {
-    var box = document.getElementById(id);
-    if (!box || box.dataset.sdCleanMap === '1' || !window.L) return;
-    box.dataset.sdCleanMap = '1';
-    if (box._leaflet_id) box._leaflet_id = null;
-    box.innerHTML = '';
+  // 1. Clean 1-Tap Preview Mini Map on Home Page (No accidental drag, instant 0ms open on tap!)
+  var origHome = window.SD.buildHome;
+  window.SD.buildHome = function(main) {
+    origHome.call(this, main);
+    loadLeafletOnce(function() {
+      var el = document.getElementById('sdHomeMiniMap');
+      if (!el || el.dataset.ready) return;
+      el.dataset.ready = '1';
+      el.innerHTML = '';
+      var hm = window.L.map('sdHomeMiniMap', { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false }).setView(new Array(8.4981, 81.1818), 15);
+      window.L.tileLayer(tileUrl, { subdomains: 'abc' }).addTo(hm);
+      window.L.circleMarker(new Array(8.4981, 81.1818), { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(hm);
+    });
+  };
 
-    var m = window.L.map(id, {
-      zoomControl: false,
-      attributionControl: false,
-      dragging: true,
-      touchZoom: true,
-      scrollWheelZoom: true
-    }).setView(new Array(8.4981, 81.1818), zoom);
+  // 2. Zero-Blink Full-Screen Interactive Ride Map (100% Smooth Mouse & Finger Drag!)
+  var origOpen = window.SD.openService;
+  window.SD.openService = function(type) {
+    origOpen.call(this, type);
+    if (type !== 'ride') return;
+    loadLeafletOnce(function() {
+      var el = document.getElementById('sdRideMap');
+      if (!el) return;
+      if (el._leaflet_id) el._leaflet_id = null;
+      el.innerHTML = '';
+      el.style.touchAction = 'none';
+      var rm = window.L.map('sdRideMap', { zoomControl: false, attributionControl: false, dragging: true, touchZoom: true, scrollWheelZoom: true }).setView(new Array(8.4981, 81.1818), 16);
+      window.L.tileLayer(tileUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(rm);
+      window.L.circleMarker(new Array(8.4981, 81.1818), { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(rm);
+      rm.dragging.enable();
+      window.SD.activeMap = rm;
+      setTimeout(function() { rm.invalidateSize(); rm.panBy(new Array(0, 95)); }, 60);
+    });
+  };
 
-    window.L.tileLayer(tileUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
-    window.L.circleMarker(new Array(8.4981, 81.1818), {
-      radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
-    }).addTo(m);
-
-    window.SD.activeMap = m;
-    setTimeout(function() { m.invalidateSize(); if (panY) m.panBy(new Array(0, panY)); }, 80);
-  }
-
-  // 1-Tap on Home Mini Map opens SameDay Rides instantly
-  var dx = 0, dy = 0;
-  document.addEventListener('pointerdown', function(e) {
-    if (e.target.closest('#sdHomeMiniMap')) { dx = e.clientX; dy = e.clientY; }
-  }, true);
-  document.addEventListener('pointerup', function(e) {
-    if (!e.target.closest('#sdHomeMiniMap')) return;
-    if (Math.abs(e.clientX - dx) < 10 && Math.abs(e.clientY - dy) < 10) {
-      e.preventDefault(); e.stopPropagation();
-      window.SD.openService('ride');
-    }
-  }, true);
-
-  ensureLeaflet(function() { mountOnce('sdHomeMiniMap', 15, 0); });
-  setInterval(function() {
-    if (document.getElementById('sdHomeMiniMap') || document.getElementById('sdRideMap')) {
-      ensureLeaflet(function() {
-        mountOnce('sdHomeMiniMap', 15, 0);
-        mountOnce('sdRideMap', 16, 95);
-      });
-    }
-  }, 150);
+  window.SD.render();
 })();
-(function sdEnableFullMapDrag() {
+(function sdTrueUnlockMapDragging() {
   var st = document.createElement('style');
-  st.textContent = '#sdRideMap,#sdRideMap .leaflet-pane,#sdRideMap .leaflet-tile-container{pointer-events:auto!important;touch-action:none!important;cursor:grab!important}#sdRideMap:active{cursor:grabbing!important}';
+  st.textContent = '.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-map-pane svg,.leaflet-map-pane canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute!important;left:0;top:0}.leaflet-container{overflow:hidden!important;touch-action:none!important;-ms-touch-action:none!important}.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow{-webkit-user-select:none!important;-moz-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important}.leaflet-tile{width:256px!important;height:256px!important;max-width:none!important}#sdRideMap,#sdRideMap *{pointer-events:auto!important}';
   document.head.appendChild(st);
 
+  // Re-bind Leaflet dragging cleanly whenever Ride screen opens
   setInterval(function() {
     var m = window.SD && window.SD.activeMap;
-    if (m && m.dragging && !m.dragging.enabled()) m.dragging.enable();
+    if (m && m._container && document.body.contains(m._container)) {
+      if (m.dragging && !m.dragging.enabled()) m.dragging.enable();
+      if (m.touchZoom && !m.touchZoom.enabled()) m.touchZoom.enable();
+    }
   }, 200);
 })();
