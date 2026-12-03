@@ -933,7 +933,7 @@ window.SD.openService = function(type) {
     };
   };
 })();
-(function sdPinpointCompassGpsMarker() {
+(function sdSingleCompassGpsMarkerOnly() {
   var st = document.createElement('style');
   st.textContent = '.sd-gps-puck{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none}.sd-gps-cone{position:absolute;top:0;left:50%;width:36px;height:24px;margin-left:-18px;background:linear-gradient(to top,rgba(37,99,235,0.45),rgba(37,99,235,0));clip-path:polygon(50% 100%,0% 0%,100% 0%);transform-origin:50% 22px;transition:transform 0.1s linear}.sd-gps-core{width:16px;height:16px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px rgba(37,99,235,0.9);z-index:2}';
   document.head.appendChild(st);
@@ -959,18 +959,25 @@ window.SD.openService = function(type) {
   setInterval(function() {
     var m = window.SD && window.SD.activeMap;
     if (!m || !window.L || !document.getElementById('sdRideMap')) return;
+
+    // Remove any duplicate circleMarker so ONLY ONE direction-facing blue puck ever exists!
+    m.eachLayer(function(layer) {
+      if (layer instanceof window.L.CircleMarker) m.removeLayer(layer);
+    });
+
     if (!puckMarker || !m.hasLayer(puckMarker)) {
       var c = m.getCenter();
       puckMarker = window.L.marker(new Array(c.lat, c.lng), { icon: makePuckIcon(), interactive: false }).addTo(m);
     }
+
     var gBtn = document.querySelector('#sdFullOv button[style*="right:14px"]');
-    if (gBtn && !gBtn.dataset.puckWired) {
-      gBtn.dataset.puckWired = '1';
+    if (gBtn && !gBtn.dataset.singlePuckWired) {
+      gBtn.dataset.singlePuckWired = '1';
       gBtn.addEventListener('click', function() {
         navigator.geolocation.getCurrentPosition(function(p) {
           if (puckMarker) puckMarker.setLatLng(new Array(p.coords.latitude, p.coords.longitude));
         });
       });
     }
-  }, 250);
+  }, 150);
 })();
