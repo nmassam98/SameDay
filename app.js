@@ -717,14 +717,18 @@ window.SD.openService = function(type) {
     var box = document.getElementById(boxId);
     if (!box || box.dataset.liveRendered === '1') return;
     if (!window.L || typeof window.L.map !== 'function') return;
+
     box.dataset.liveRendered = '1';
+    if (box._leaflet_id) box._leaflet_id = null;
     box.innerHTML = '';
 
+    // Allow smooth interactive panning & zooming inside BOTH Mini Map and Full-Screen Ride Map!
     var m = window.L.map(boxId, {
       zoomControl: false,
-      dragging: boxId === 'sdRideMap',
-      touchZoom: boxId === 'sdRideMap',
-      scrollWheelZoom: boxId === 'sdRideMap'
+      attributionControl: false,
+      dragging: true,
+      touchZoom: true,
+      scrollWheelZoom: true
     }).setView(new Array(8.4981, 81.1818), z);
 
     var tileServer = p + s + s + '{s}.tile.openstreetmap.org' + s + '{z}' + s + '{x}' + s + '{y}.png';
@@ -733,9 +737,19 @@ window.SD.openService = function(type) {
       radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
     }).addTo(m);
 
-    window.SD.activeMap = m;
-    setTimeout(function() { m.invalidateSize(); if (panY) m.panBy(new Array(0, panY)); }, 150);
-    setTimeout(function() { m.invalidateSize(); }, 500);
+    if (boxId === 'sdHomeMiniMap') {
+      box.onclick = null;
+      box.ondblclick = function() { window.SD.openService('ride'); };
+    } else {
+      window.SD.activeMap = m;
+    }
+
+    [80, 250, 600].forEach(function(ms) {
+      setTimeout(function() {
+        m.invalidateSize();
+        if (ms === 80 && panY) m.panBy(new Array(0, panY));
+      }, ms);
+    });
   }
 
   setInterval(function() {
@@ -746,4 +760,9 @@ window.SD.openService = function(type) {
       });
     }
   }, 200);
+})();
+(function sdFixLeafletTileGridCss() {
+  var st = document.createElement('style');
+  st.textContent = '.leaflet-container{overflow:hidden!important;background:#e2e8f0!important;font:12px/1.5 sans-serif!important}.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-tile-container,.leaflet-map-pane svg,.leaflet-map-pane canvas{position:absolute!important;left:0;top:0}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-marker-pane{z-index:600}.leaflet-tile{filter:inherit;visibility:inherit!important;width:256px!important;height:256px!important;max-width:none!important}';
+  document.head.appendChild(st);
 })();
