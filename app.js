@@ -784,4 +784,95 @@ window.SD.openService = function(type) {
     if (mapEl) mapEl.style.cursor = 'grab';
   }, true);
 })();
+(function sdUpgradeRideDragSpotAndGps120Fps() {
+  var origRide = window.SD.openService;
+  window.SD.openService = function(type) {
+    origRide.call(this, type);
+    if (type !== 'ride') return;
 
+    var ov = document.getElementById('sdFullOv');
+    if (!ov) return;
+    var sh = ov.querySelector('div[style*="border-radius:24px"]');
+    var inputs = ov.querySelectorAll('input');
+    var btns = ov.querySelectorAll('button');
+    var gpsBtn = btns.item(1), pinBtn1 = btns.item(2), pinBtn2 = btns.item(3), okPin = btns.item(4);
+    var pinDiv = ov.querySelector('div[style*="translate(-50%,-100%)"]');
+    var kmTag = ov.querySelector('div[style*="color:#2563eb"]');
+    var pinTarget = null, userDot = null;
+
+    // 1. Live 120fps Finger-Following Sheet Drag (Works even when dragging on Pickup/Dropoff boxes!)
+    var minH = 128, midH = 245, maxH = 308, curH = midH, dragging = false, sY = 0, bH = midH, moved = false;
+    function setSheetH(h, smooth) {
+      curH = Math.max(minH, Math.min(maxH, h));
+      sh.style.transition = smooth ? 'height 0.18s cubic-bezier(0.22,1,0.36,1)' : 'none';
+      sh.style.height = curH + 'px';
+    }
+    setSheetH(midH, false);
+
+    sh.addEventListener('pointerdown', function(e) {
+      if (e.target.closest('button')) return;
+      dragging = true; moved = false; sY = e.clientY; bH = curH;
+      sh.style.transition = 'none';
+    }, true);
+    window.addEventListener('pointermove', function(e) {
+      if (!dragging) return;
+      var dy = sY - e.clientY;
+      if (Math.abs(dy) > 6) moved = true;
+      if (moved) {
+        if (document.activeElement) document.activeElement.blur();
+        setSheetH(bH + dy, false);
+      }
+    }, true);
+    window.addEventListener('pointerup', function() {
+      if (!dragging) return;
+      dragging = false;
+      if (moved) {
+        var snapTo = curH < (minH + midH) / 2 ? minH : (curH < (midH + maxH) / 2 ? midH : maxH);
+        setSheetH(snapTo, true);
+      }
+    }, true);
+
+    // 2. Fixed Map-Pin Spot Picker -> Updates Input + Recalculates Distance (km) & Fares (LKR)!
+    function openSpotPicker(targetInput) {
+      pinTarget = targetInput;
+      if (pinDiv) pinDiv.style.display = 'block';
+      if (okPin) okPin.style.display = 'block';
+      setSheetH(minH, true);
+    }
+    if (pinBtn1) pinBtn1.onclick = function(e) { e.stopPropagation(); openSpotPicker(inputs.item(0)); };
+    if (pinBtn2) pinBtn2.onclick = function(e) { e.stopPropagation(); openSpotPicker(inputs.item(1)); };
+
+    if (okPin) okPin.onclick = function() {
+      var m = window.SD.activeMap;
+      if (pinTarget && m && typeof m.getCenter === 'function') {
+        var c = m.getCenter();
+        pinTarget.value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
+        pinTarget.dispatchEvent(new Event('input'));
+      }
+      if (pinDiv) pinDiv.style.display = 'none';
+      okPin.style.display = 'none';
+      setSheetH(maxH, true);
+    };
+
+    // 3. Fixed 🎯 Live Current GPS Location -> Moves Map + Blue Dot + Updates Pickup & Fare!
+    if (gpsBtn) gpsBtn.onclick = function() {
+      gpsBtn.textContent = '⏳';
+      navigator.geolocation.getCurrentPosition(function(pos) {
+        var la = pos.coords.latitude, ln = pos.coords.longitude;
+        inputs.item(0).value = la.toFixed(5) + ', ' + ln.toFixed(5);
+        inputs.item(0).dispatchEvent(new Event('input'));
+        var m = window.SD.activeMap;
+        if (m && typeof m.setView === 'function') {
+          m.setView(new Array(la, ln), 17);
+          if (userDot) userDot.remove();
+          userDot = window.L.circleMarker(new Array(la, ln), { radius: 9, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
+          setTimeout(function() { m.invalidateSize(); m.panBy(new Array(0, 95)); }, 80);
+        }
+        gpsBtn.textContent = '🎯';
+      }, function() {
+        gpsBtn.textContent = '🎯';
+        if (kmTag) kmTag.textContent = '⚠️ Enable Location / GPS permission in browser';
+      }, { enableHighAccuracy: true, timeout: 8000 });
+    };
+  };
+})();
