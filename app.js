@@ -1101,3 +1101,76 @@ window.SD.openOtherService = function(ov, type) {
   }
   ov.appendChild(wrap);
 };
+(function sdStep4Ultra4K3DIconsAndDualAccount() {
+  // 1. Add 120fps 3D Floating Glossy Animation CSS
+  var st = document.createElement('style');
+  st.textContent = '@keyframes sdFloat3D{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.04)}}.sd-3d-icon{animation:sdFloat3D 2.6s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(15,23,42,0.24));transition:transform 0.2s ease}.sd-card:hover .sd-3d-icon{transform:scale(1.1) rotate(-2deg)}';
+  document.head.appendChild(st);
+
+  // 2. Upgrade All App Icons to Multi-Layered 4K 3D Glossy Vector Art
+  window.SD.svg = function(key, sz) {
+    var s = sz || 56;
+    var defs = '<defs><linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="55%" stop-color="#16a34a"/><stop offset="100%" stop-color="#14532d"/></linearGradient><linearGradient id="oG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fdba74"/><stop offset="50%" stop-color="#ea580c"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient><linearGradient id="rG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="50%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient><linearGradient id="wG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="65%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>';
+    var art = {
+      tuktuk: '<ellipse cx="40" cy="58" rx="28" ry="5" fill="rgba(0,0,0,0.26)"/><path d="M15 44V21c0-6 5-11 11-11h26c6 0 11 5 11 11v23H15z" fill="url(#gG)"/><rect x="21" y="16" width="21" height="14" rx="4" fill="url(#gl)"/><rect x="45" y="16" width="12" height="14" rx="3" fill="#0f172a"/><path d="M13 34h52v9c0 3-2 5-5 5H18c-3 0-5-2-5-5v-9z" fill="#15803d"/><ellipse cx="32" cy="14" rx="12" ry="2.5" fill="rgba(255,255,255,0.45)"/><circle cx="24" cy="49" r="6.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/><circle cx="56" cy="49" r="6.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/>',
+      bike: '<ellipse cx="40" cy="58" rx="26" ry="5" fill="rgba(0,0,0,0.26)"/><circle cx="19" cy="45" r="10.5" fill="#0f172a" stroke="#cbd5e1" stroke-width="3"/><circle cx="61" cy="45" r="10.5" fill="#0f172a" stroke="#cbd5e1" stroke-width="3"/><path d="M19 45l15-19h14l13 19M34 26l-4-9h11" fill="none" stroke="url(#rG)" stroke-width="5.5" stroke-linecap="round"/><path d="M29 28h23l6 8H33z" fill="url(#gG)"/>',
+      car: '<ellipse cx="40" cy="58" rx="31" ry="5" fill="rgba(0,0,0,0.26)"/><path d="M11 36l6-14c2-4 6-7 11-7h24c5 0 9 3 11 7l6 14c3 1 5 4 5 7v5c0 2-2 4-4 4H10c-2 0-4-2-4-4v-5c0-3 2-6 5-7z" fill="url(#wG)" stroke="#94a3b8" stroke-width="1.5"/><path d="M20 22h40l4 12H16l4-12z" fill="url(#gl)"/><circle cx="21" cy="49" r="6.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/><circle cx="59" cy="49" r="6.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/>',
+      van: '<ellipse cx="40" cy="58" rx="31" ry="5" fill="rgba(0,0,0,0.26)"/><rect x="9" y="15" width="62" height="34" rx="10" fill="url(#wG)" stroke="#94a3b8" stroke-width="1.5"/><rect x="15" y="20" width="14" height="12" rx="3" fill="url(#gl)"/><rect x="33" y="20" width="14" height="12" rx="3" fill="url(#gl)"/><rect x="51" y="20" width="14" height="12" rx="3" fill="url(#gl)"/><circle cx="22" cy="49" r="6.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/><circle cx="58" cy="49" r="6.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/>',
+      food: '<ellipse cx="40" cy="58" rx="28" ry="5" fill="rgba(0,0,0,0.26)"/><path d="M17 28c0-11 10-17 23-17s23 6 23 17H17z" fill="url(#oG)"/><ellipse cx="34" cy="17" rx="9" ry="3" fill="rgba(255,255,255,0.4)"/><rect x="14" y="29" width="52" height="6" rx="3" fill="url(#gG)"/><rect x="15" y="36" width="50" height="7" rx="3" fill="#78350f"/><path d="M17 44h46v4c0 3-3 6-6 6H23c-3 0-6-3-6-6v-4z" fill="#d97706"/>',
+      parcel: '<ellipse cx="40" cy="58" rx="27" ry="5" fill="rgba(0,0,0,0.26)"/><rect x="17" y="13" width="46" height="40" rx="8" fill="url(#oG)"/><rect x="17" y="26" width="46" height="6" fill="#fde047"/><rect x="37" y="13" width="6" height="40" fill="#fef08a"/>',
+      truck: '<ellipse cx="40" cy="58" rx="31" ry="5" fill="rgba(0,0,0,0.26)"/><rect x="9" y="15" width="39" height="30" rx="6" fill="url(#oG)"/><path d="M48 23h15l7 11v11H48V23z" fill="url(#wG)" stroke="#94a3b8" stroke-width="1.5"/><circle cx="22" cy="49" r="6.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/><circle cx="59" cy="49" r="6.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/>',
+      cal: '<ellipse cx="40" cy="58" rx="27" ry="5" fill="rgba(0,0,0,0.26)"/><rect x="15" y="11" width="50" height="44" rx="10" fill="url(#wG)" stroke="#cbd5e1" stroke-width="1.5"/><path d="M15 21c0-5 5-10 10-10h30c5 0 10 5 10 10v5H15v-5z" fill="url(#rG)"/><circle cx="40" cy="39" r="8" fill="#2563eb"/>',
+      watch: '<rect x="30" y="5" width="20" height="54" rx="6" fill="#334155"/><rect x="21" y="13" width="38" height="38" rx="11" fill="#0f172a" stroke="#cbd5e1" stroke-width="2.5"/><circle cx="40" cy="32" r="10" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M40 26v6l4 3" stroke="#ff914d" stroke-width="2.5" stroke-linecap="round"/>',
+      pin: '<path d="M40 6C27 6 18 15 18 28c0 16 22 31 22 31s22-15 22-31C62 15 53 6 40 6z" fill="url(#rG)"/><circle cx="40" cy="27" r="8.5" fill="#ffffff"/>'
+    };
+    return '<svg class="sd-3d-icon" viewBox="0 0 80 64" width="' + s + '" height="' + Math.round(s * 0.8) + '" style="display:block;margin:0 auto 6px;">' + defs + (art[key] || art.car) + '</svg>';
+  };
+
+  // 3. Upgrade Account Tab to Full Customer & Driver/Partner Live Status Dashboard
+  window.SD.buildAccount = function(main) {
+    var box = this.el('div', 'max-width:500px;margin:0 auto;text-align:center;'); box.className = 'sd-card';
+    if (!this.user) {
+      box.appendChild(this.el('h3', 'margin-bottom:6px;', '🔐 Customer & Partner OTP Login'));
+      box.appendChild(this.el('p', 'font-size:0.82rem;color:var(--muted);margin-bottom:12px;', 'Sign in with your Sri Lankan mobile number to track rides, orders & driver status.'));
+      var ph = this.el('input', ''); ph.className = 'sd-inp'; ph.placeholder = 'Mobile Number (+94 7X XXX XXXX)';
+      var role = this.el('select', ''); role.className = 'sd-inp';
+      ['Customer Account', 'Driver / Partner Account'].forEach(function(r) { var o = document.createElement('option'); o.textContent = r; role.appendChild(o); });
+      var otp = this.el('input', 'display:none;'); otp.className = 'sd-inp'; otp.placeholder = 'Enter 4-Digit OTP (Use 1234)';
+      var btn = this.el('button', '', 'Send OTP Code'); btn.className = 'sd-btn-green';
+      var sent = false;
+      btn.onclick = function() {
+        if (!sent) {
+          if (!ph.value.trim()) return;
+          sent = true; otp.style.display = 'block'; btn.textContent = 'Verify & Login';
+        } else if (otp.value.trim() === '1234') {
+          window.SD.user = { phone: ph.value.trim(), role: role.value, online: true };
+          localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+          window.SD.render();
+        }
+      };
+      box.appendChild(ph); box.appendChild(role); box.appendChild(otp); box.appendChild(btn);
+    } else {
+      box.appendChild(this.el('div', 'display:inline-block;background:rgba(22,163,74,0.14);color:#16a34a;padding:4px 12px;border-radius:12px;font-size:0.75rem;font-weight:800;margin-bottom:8px;', '✅ VERIFIED MEMBER'));
+      box.appendChild(this.el('h3', 'margin-bottom:4px;', this.user.phone));
+      box.appendChild(this.el('div', 'color:var(--muted);font-weight:700;margin-bottom:14px;', this.user.role));
+
+      if (this.user.role.indexOf('Driver') !== -1) {
+        var stBtn = this.el('button', 'margin-bottom:10px;background:' + (this.user.online ? '#16a34a' : '#64748b') + ';', this.user.online ? '🟢 DRIVER ONLINE (Accepting Kinniya Rides)' : '⚫ DRIVER OFFLINE (Tap to Go Online)');
+        stBtn.className = 'sd-btn-green';
+        stBtn.onclick = function() {
+          window.SD.user.online = !window.SD.user.online;
+          localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+          window.SD.render();
+        };
+        box.appendChild(stBtn);
+      }
+
+      var outB = this.el('button', 'background:#ef4444;', 'Logout'); outB.className = 'sd-btn-green';
+      outB.onclick = function() { window.SD.user = null; localStorage.removeItem('sd_user'); window.SD.render(); };
+      box.appendChild(outB);
+    }
+    main.appendChild(box);
+  };
+
+  window.SD.render();
+})();
