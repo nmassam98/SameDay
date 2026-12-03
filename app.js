@@ -492,3 +492,82 @@ window.SD.openOtherService = function(ov, type) {
   }
   ov.appendChild(wrap);
 };
+window.SD.buildHome = function(main) {
+  var t = this.T[this.lang] || this.T.en;
+  var grid = this.el('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:20px;align-items:center;');
+
+  // Left Hero with 3 Stat Pills + Live Badge
+  var left = this.el('div', '');
+  left.appendChild(this.el('div', 'display:inline-flex;align-items:center;gap:6px;background:rgba(22,163,74,0.14);color:#16a34a;padding:5px 12px;border-radius:16px;font-size:0.75rem;font-weight:800;margin-bottom:10px;', '🟢 Live in Kinniya • Expanding Island-wide'));
+  left.appendChild(this.el('h1', 'font-size:2.15rem;line-height:1.18;font-weight:900;margin-bottom:10px;', "Sri Lanka's All-in-One Super App."));
+  left.appendChild(this.el('p', 'color:var(--muted);line-height:1.5;margin-bottom:16px;', t.heroSub));
+
+  var stats = this.el('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;text-align:center;');
+  [['6-in-1', 'Everyday Services'], ['0%', 'Driver Commission'], ['Same-Day', 'COD Settlement']].forEach(function(st) {
+    var b = window.SD.el('div', 'padding:10px 6px;border-radius:14px;background:var(--card);border:1.5px solid var(--border);');
+    b.appendChild(window.SD.el('strong', 'display:block;font-size:1.05rem;color:#ea580c;', st[0]));
+    b.appendChild(window.SD.el('span', 'font-size:0.7rem;color:var(--muted);font-weight:700;', st[1]));
+    stats.appendChild(b);
+  });
+  left.appendChild(stats);
+
+  var mBtn = this.el('button', '', t.mallBtn); mBtn.className = 'sd-btn-green';
+  mBtn.onclick = function() { window.SD.goTab('shop'); };
+  left.appendChild(mBtn);
+  grid.appendChild(left);
+
+  // Right Super-App Card (2 Top Big Cards + 3 Middle Cards + Mini Lorry + Live Mini Map)
+  var right = this.el('div', ''); right.className = 'sd-card';
+  right.appendChild(this.el('div', 'background:rgba(37,99,235,0.12);color:#2563eb;padding:7px 12px;border-radius:12px;font-size:0.76rem;font-weight:800;margin-bottom:10px;', t.promo));
+  right.appendChild(this.el('h3', 'margin-bottom:10px;font-size:1.05rem;', t.choose));
+
+  function makeCard(key, ic, info, big) {
+    var c = window.SD.el('div', 'border:1.5px solid var(--border);border-radius:16px;padding:' + (big ? '12px 8px' : '9px 6px') + ';text-align:center;cursor:pointer;background:var(--inp);');
+    c.innerHTML = window.SD.svg(ic, big ? 52 : 40);
+    c.appendChild(window.SD.el('strong', 'display:block;font-size:' + (big ? '0.9rem' : '0.8rem') + ';', info[0]));
+    c.appendChild(window.SD.el('span', 'font-size:0.68rem;color:#16a34a;font-weight:700;', info[1]));
+    c.onclick = function() { if (window.SD.openService) window.SD.openService(key); };
+    return c;
+  }
+
+  var top2 = this.el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;');
+  top2.appendChild(makeCard('ride', 'tuktuk', t.s1, true));
+  top2.appendChild(makeCard('food', 'food', t.s2, true));
+  right.appendChild(top2);
+
+  var mid3 = this.el('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;');
+  mid3.appendChild(makeCard('courier', 'parcel', t.s3, false));
+  mid3.appendChild(makeCard('rental', 'car', t.s4, false));
+  mid3.appendChild(makeCard('ahead', 'cal', t.s5, false));
+  right.appendChild(mid3);
+
+  var lorry = this.el('div', 'border:1.5px solid var(--border);border-radius:14px;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;background:var(--inp);margin-bottom:10px;');
+  lorry.innerHTML = this.svg('truck', 38);
+  var lTxt = this.el('div', '');
+  lTxt.appendChild(this.el('strong', 'display:block;font-size:0.84rem;', t.s6[0]));
+  lTxt.appendChild(this.el('span', 'font-size:0.7rem;color:#16a34a;font-weight:700;', t.s6[1]));
+  lorry.appendChild(lTxt);
+  lorry.onclick = function() { window.SD.openService('truck'); };
+  right.appendChild(lorry);
+
+  // Live Mini Map Preview inside Home Card (Tap to launch full-screen Ride Map!)
+  var miniMap = this.el('div', 'height:125px;border-radius:14px;overflow:hidden;border:1.5px solid var(--border);position:relative;cursor:pointer;');
+  miniMap.id = 'sdHomeMiniMap';
+  miniMap.onclick = function() { window.SD.openService('ride'); };
+  right.appendChild(miniMap);
+
+  grid.appendChild(right);
+  main.appendChild(grid);
+
+  if (typeof L !== 'undefined') {
+    setTimeout(function() {
+      var el = document.getElementById('sdHomeMiniMap');
+      if (!el) return;
+      var hm = L.map('sdHomeMiniMap', { zoomControl: false, dragging: false, scrollWheelZoom: false, attributionControl: false }).setView([8.4981, 81.1818], 15);
+      L.tileLayer('https://{s}.' + 'tile.openstreetmap.' + 'org/{z}/{x}/{y}.png', { subdomains: 'abc' }).addTo(hm);
+      L.circleMarker([8.4981, 81.1818], { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(hm);
+    }, 60);
+  }
+};
+
+window.SD.render();
