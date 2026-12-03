@@ -691,17 +691,78 @@ window.SD.openService = function(type) {
     pinDiv.style.display = 'none'; okPin.style.display = 'none'; setStage(2);
   };
 };
-(function sdOneTapMiniMapOnly() {
-  var downX = 0, downY = 0;
+(function sdPermanentZeroBlinkDraggableMap() {
+  var p = window.location.protocol === 'http:' ? 'http:' : 'https:';
+  var s = String.fromCharCode(47);
+  var tileUrl = p + s + s + '{s}.tile.openstreetmap.org' + s + '{z}' + s + '{x}' + s + '{y}.png';
+  var loading = false;
+
+  // Override L.tileLayer once loaded so ALL maps (Mini & Full-Screen) use the unbreakable URL with ZERO blink!
+  function ensureLeaflet(cb) {
+    if (window.L && typeof window.L.map === 'function') { cb(); return; }
+    if (loading) return;
+    loading = true;
+
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = p + s + s + 'unpkg.com' + s + 'leaflet@1.9.4' + s + 'dist' + s + 'leaflet.css';
+    document.head.appendChild(css);
+
+    var js = document.createElement('script');
+    js.src = p + s + s + 'unpkg.com' + s + 'leaflet@1.9.4' + s + 'dist' + s + 'leaflet.js';
+    js.onload = function() {
+      loading = false;
+      var origTile = window.L.tileLayer;
+      window.L.tileLayer = function(u, opts) { return origTile.call(window.L, tileUrl, opts); };
+      cb();
+    };
+    document.body.appendChild(js);
+  }
+
+  function mountOnce(id, zoom, panY) {
+    var box = document.getElementById(id);
+    if (!box || box.dataset.sdCleanMap === '1' || !window.L) return;
+    box.dataset.sdCleanMap = '1';
+    if (box._leaflet_id) box._leaflet_id = null;
+    box.innerHTML = '';
+
+    var m = window.L.map(id, {
+      zoomControl: false,
+      attributionControl: false,
+      dragging: true,
+      touchZoom: true,
+      scrollWheelZoom: true
+    }).setView(new Array(8.4981, 81.1818), zoom);
+
+    window.L.tileLayer(tileUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
+    window.L.circleMarker(new Array(8.4981, 81.1818), {
+      radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
+    }).addTo(m);
+
+    window.SD.activeMap = m;
+    setTimeout(function() { m.invalidateSize(); if (panY) m.panBy(new Array(0, panY)); }, 80);
+  }
+
+  // 1-Tap on Home Mini Map opens SameDay Rides instantly
+  var dx = 0, dy = 0;
   document.addEventListener('pointerdown', function(e) {
-    if (e.target.closest('#sdHomeMiniMap')) { downX = e.clientX; downY = e.clientY; }
+    if (e.target.closest('#sdHomeMiniMap')) { dx = e.clientX; dy = e.clientY; }
   }, true);
   document.addEventListener('pointerup', function(e) {
     if (!e.target.closest('#sdHomeMiniMap')) return;
-    if (Math.abs(e.clientX - downX) < 10 && Math.abs(e.clientY - downY) < 10) {
+    if (Math.abs(e.clientX - dx) < 10 && Math.abs(e.clientY - dy) < 10) {
       e.preventDefault(); e.stopPropagation();
       window.SD.openService('ride');
     }
   }, true);
-})();
 
+  ensureLeaflet(function() { mountOnce('sdHomeMiniMap', 15, 0); });
+  setInterval(function() {
+    if (document.getElementById('sdHomeMiniMap') || document.getElementById('sdRideMap')) {
+      ensureLeaflet(function() {
+        mountOnce('sdHomeMiniMap', 15, 0);
+        mountOnce('sdRideMap', 16, 95);
+      });
+    }
+  }, 150);
+})();
