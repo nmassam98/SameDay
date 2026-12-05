@@ -1484,3 +1484,97 @@ window.SD.openOtherService = function(ov, type) {
     document.body.appendChild(pop);
   }, 700);
 })();
+(function sdFounderControlSplashAndProProfile() {
+  // 1. Ultra-Fast 1.1s 3D Neon Splash Screen on App Launch
+  var st = document.createElement('style');
+  st.textContent = '@keyframes sdNeonPulse{0%{transform:scale(0.85);opacity:0}50%{transform:scale(1.05);opacity:1;filter:drop-shadow(0 0 24px #ea580c)}100%{transform:scale(1);opacity:1}}#sdSplash{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#1e293b,#090d16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.35s ease}';
+  document.head.appendChild(st);
+
+  if (!sessionStorage.getItem('sd_splashed')) {
+    sessionStorage.setItem('sd_splashed', '1');
+    var sp = window.SD.el('div', ''); sp.id = 'sdSplash';
+    var logo = window.SD.el('div', 'animation:sdNeonPulse 0.9s ease-out forwards;');
+    logo.innerHTML = window.SD.svg('tuktuk', 92);
+    sp.appendChild(logo);
+    sp.appendChild(window.SD.el('div', 'font-size:1.7rem;font-weight:900;letter-spacing:1px;margin-top:8px;background:linear-gradient(90deg,#ff914d,#ff5e62,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent;', 'SameDay.com.lk'));
+    sp.appendChild(window.SD.el('div', 'font-size:0.78rem;color:#94a3b8;margin-top:4px;font-weight:700;', 'SRI LANKA SUPER APP • LOADING LIVE GPS'));
+    document.body.appendChild(sp);
+    setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 1100);
+  }
+
+  // 2. Founder Super-Switch Bar (Test Customer <-> Driver <-> Live Dispatch in 1 Tap!)
+  function mountFounderBar() {
+    if (document.getElementById('sdFounderBar')) return;
+    var fb = window.SD.el('div', 'position:fixed;bottom:10px;left:10px;z-index:2147483646;background:#0f172a;color:#fff;border:1.5px solid #ea580c;border-radius:16px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:0.72rem;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.35);');
+    fb.id = 'sdFounderBar';
+    fb.appendChild(window.SD.el('span', 'color:#ff914d;', '👑 Founder:'));
+
+    var sw = window.SD.el('button', 'background:#2563eb;color:#fff;border:none;padding:4px 8px;border-radius:10px;font-weight:800;font-size:0.7rem;cursor:pointer;', 'Switch Role');
+    sw.onclick = function() {
+      if (!window.SD.user) return;
+      var isDrv = window.SD.user.role.indexOf('Driver') !== -1;
+      window.SD.user.role = isDrv ? 'Passenger / Customer' : 'Driver / Partner';
+      window.SD.user.online = true;
+      localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+      window.SD.render();
+    };
+    fb.appendChild(sw);
+    document.body.appendChild(fb);
+  }
+
+  // 3. Full Bolt / PickMe Style Profile Page (Wallet, Saved Places, Trip History, SOS)
+  window.SD.buildAccount = function(main) {
+    var u = this.user;
+    if (!u || !u.verified) { if (this.enforceAuthGate) this.enforceAuthGate(); return; }
+    var box = this.el('div', 'max-width:540px;margin:0 auto;'); box.className = 'sd-card';
+
+    var hdr = this.el('div', 'display:flex;align-items:center;gap:12px;margin-bottom:14px;');
+    var av = this.el('div', 'width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#ea580c,#ff5e62);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;', u.name.charAt(0).toUpperCase());
+    var inf = this.el('div', '');
+    inf.appendChild(this.el('h3', 'margin:0;', u.name + ' • ⭐ ' + (u.rating || '4.95')));
+    inf.appendChild(this.el('div', 'font-size:0.8rem;color:var(--muted);', u.phone + ' (' + u.role + ')'));
+    hdr.appendChild(av); hdr.appendChild(inf); box.appendChild(hdr);
+
+    if (u.role.indexOf('Driver') !== -1) {
+      var drvBtn = this.el('button', 'margin-bottom:12px;background:' + (u.online ? '#16a34a' : '#64748b') + ';', u.online ? '🟢 DRIVER ONLINE — Receiving Live Rides' : '⚫ DRIVER OFFLINE — Tap to Go Online');
+      drvBtn.className = 'sd-btn-green';
+      drvBtn.onclick = function() { u.online = !u.online; localStorage.setItem('sd_user', JSON.stringify(u)); window.SD.render(); };
+      box.appendChild(drvBtn);
+    }
+
+    var stats = this.el('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center;');
+    [['LKR 0.00', 'SameDay Wallet'], [(u.trips || 0) + ' Trips', 'Ride History'], ['Verified', 'Phone OTP']].forEach(function(s) {
+      var c = window.SD.el('div', 'padding:10px 6px;border-radius:12px;background:var(--inp);border:1px solid var(--border);');
+      c.appendChild(window.SD.el('strong', 'display:block;font-size:0.9rem;color:#16a34a;', s[0]));
+      c.appendChild(window.SD.el('span', 'font-size:0.7rem;color:var(--muted);', s[1]));
+      stats.appendChild(c);
+    });
+    box.appendChild(stats);
+
+    var menuItems = [
+      ['🏠 Saved Places', 'Kinniya Town, Base Hospital, Kinniya Bridge'],
+      ['📧 Verified Email', u.email || 'Add Email in Settings'],
+      ['🆘 Emergency SOS & 24/7 Safety', 'Instant Kinniya Dispatch & Live Trip Share']
+    ];
+    menuItems.forEach(function(mi) {
+      var r = window.SD.el('div', 'padding:10px 12px;border-radius:12px;background:var(--inp);margin-bottom:8px;font-size:0.84rem;');
+      r.appendChild(window.SD.el('strong', 'display:block;', mi[0]));
+      r.appendChild(window.SD.el('span', 'font-size:0.76rem;color:var(--muted);', mi[1]));
+      box.appendChild(r);
+    });
+
+    var out = this.el('button', 'background:#ef4444;margin-top:6px;', 'Sign Out'); out.className = 'sd-btn-green';
+    out.onclick = function() { window.SD.user = null; localStorage.removeItem('sd_user'); window.SD.render(); if (window.SD.enforceAuthGate) window.SD.enforceAuthGate(); };
+    box.appendChild(out);
+    main.appendChild(box);
+  };
+
+  // 4. Real Distance-Based ETA Calculation (Replaces static "2 mins")
+  window.SD.calcRealEtaMins = function(drvLatLng, pickLatLng) {
+    if (!drvLatLng || !pickLatLng) return 3;
+    var km = this.calcKm(drvLatLng.join(','), pickLatLng.join(','));
+    return Math.max(1, Math.round((km / 25) * 60));
+  };
+
+  setTimeout(mountFounderBar, 300);
+})();
