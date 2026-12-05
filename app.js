@@ -1656,3 +1656,111 @@ window.SD.openOtherService = function(ov, type) {
 
   setInterval(bindTiles, 250);
 })();
+(function sdExclusiveFounderAndAlwaysAlive3DCards() {
+  // 1. Founder Access ONLY for your 3 authorized numbers (Easy to add more anytime!)
+  var FOUNDER_NUMBERS = ['40772290466', '94752468104', '94757030467'];
+
+  function checkFounderOnly() {
+    var u = window.SD && window.SD.user;
+    var digits = u && u.phone ? u.phone.replace(/\D/g, '') : '';
+    var ok = digits && FOUNDER_NUMBERS.some(function(fn) { return digits.slice(-9) === fn.slice(-9); });
+    var bar = document.getElementById('sdFounderBar');
+    if (!ok) { if (bar) bar.remove(); return; }
+    if (bar) return;
+
+    var fb = window.SD.el('div', 'position:fixed;bottom:10px;left:10px;z-index:2147483646;background:#0f172a;color:#fff;border:1.5px solid #ea580c;border-radius:16px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:0.72rem;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.4);');
+    fb.id = 'sdFounderBar';
+    var isDrv = u.role && u.role.indexOf('Driver') !== -1;
+    var lbl = window.SD.el('span', 'color:#4ade80;', isDrv ? '👑 Mode: DRIVER' : '👑 Mode: PASSENGER');
+    var sw = window.SD.el('button', 'background:#2563eb;color:#fff;border:none;padding:4px 9px;border-radius:10px;font-weight:800;font-size:0.7rem;cursor:pointer;', 'Switch Role');
+    sw.onclick = function() {
+      var nowDrv = !(window.SD.user.role && window.SD.user.role.indexOf('Driver') !== -1);
+      window.SD.user.role = nowDrv ? 'Driver / Partner' : 'Passenger / Customer';
+      window.SD.user.online = true;
+      localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+      lbl.textContent = nowDrv ? '👑 Mode: DRIVER' : '👑 Mode: PASSENGER';
+      window.SD.render();
+    };
+    fb.appendChild(lbl); fb.appendChild(sw);
+    document.body.appendChild(fb);
+  }
+  setInterval(checkFounderOnly, 350);
+
+  // 2. Always-On 4K 3D Idle Animations (3D Road Cruise, Hot Steam, Neon Pulse) + Fast Click Drive-Off
+  var st = document.createElement('style');
+  st.textContent = `
+    .sd-card:hover .sd-3d-icon { transform: none !important; }
+    .sd-tile-box { position: relative !important; overflow: hidden !important; transition: transform 0.2s ease, border-color 0.2s ease !important; }
+    .sd-tile-box:hover { transform: translateY(-3px) scale(1.03) !important; border-color: #ea580c !important; }
+    @keyframes sdRoadCruise { 0%,100%{transform:translateX(-4px) translateY(0)} 50%{transform:translateX(5px) translateY(-1.5px)} }
+    @keyframes sdRoadDash { 0%{background-position:0 0} 100%{background-position:-36px 0} }
+    @keyframes sdBurgerIdle { 0%,100%{transform:scale(1) translateY(0)} 50%{transform:scale(1.06) translateY(-3px);filter:drop-shadow(0 0 12px rgba(245,158,11,0.6))} }
+    @keyframes sdBoxIdle { 0%,100%{transform:rotate(-2deg) scale(1)} 50%{transform:rotate(2deg) scale(1.05)} }
+    @keyframes sdFastDriveOut { 0%{transform:translateX(0) scale(1);opacity:1} 100%{transform:translateX(150px) scale(1.12);opacity:0;filter:drop-shadow(-18px 4px 12px #ea580c)} }
+    @keyframes sdSteamRise { 0%{transform:translateY(0) scale(0.5);opacity:0.9} 100%{transform:translateY(-26px) scale(1.6);opacity:0} }
+    @keyframes sdClickPop { 0%{transform:scale(1)} 50%{transform:scale(1.26) translateY(-6px);filter:drop-shadow(0 0 18px #16a34a)} 100%{transform:scale(0.95);opacity:0.2} }
+    .sd-idle-veh { animation: sdRoadCruise 1.8s ease-in-out infinite !important; }
+    .sd-idle-food { animation: sdBurgerIdle 2.1s ease-in-out infinite !important; }
+    .sd-idle-box { animation: sdBoxIdle 2.3s ease-in-out infinite !important; }
+    .sd-go-veh { animation: sdFastDriveOut 0.42s cubic-bezier(0.4,0,0.2,1) forwards !important; }
+    .sd-go-pop { animation: sdClickPop 0.38s ease-out forwards !important; }
+    .sd-3d-road { width: 68%; height: 4px; margin: -4px auto 5px; border-radius: 4px; background: repeating-linear-gradient(90deg,#ea580c 0 10px,transparent 10px 18px); animation: sdRoadDash 0.7s linear infinite; opacity: 0.85; }
+    .sd-fx-dot { position: absolute; pointer-events: none; border-radius: 50%; z-index: 12; }
+  `;
+  document.head.appendChild(st);
+
+  // 3. Attach Always-On Idle Motion + Continuous Food Steam + Click Drive-Off
+  setInterval(function() {
+    document.querySelectorAll('.sd-3d-icon').forEach(function(svg) {
+      var box = svg.parentElement;
+      if (!box || box.classList.contains('sd-card') || box.dataset.sdAlive3D) return;
+      box.dataset.sdAlive3D = '1';
+      box.classList.add('sd-tile-box');
+
+      var txt = box.textContent.toLowerCase();
+      var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
+      var isFood = txt.indexOf('food') !== -1 || txt.indexOf('உணவு') !== -1 || txt.indexOf('ආහාර') !== -1;
+
+      if (isVeh) {
+        svg.classList.add('sd-idle-veh');
+        var road = document.createElement('div'); road.className = 'sd-3d-road';
+        svg.insertAdjacentElement('afterend', road);
+      } else if (isFood) {
+        svg.classList.add('sd-idle-food');
+        setInterval(function() {
+          if (!document.body.contains(box)) return;
+          var stDot = document.createElement('span'); stDot.className = 'sd-fx-dot';
+          stDot.style.cssText = 'top:24%;left:' + (42 + Math.round(Math.random() * 16)) + '%;width:8px;height:8px;background:rgba(255,255,255,0.75);animation:sdSteamRise 0.9s ease-out forwards;';
+          box.appendChild(stDot); setTimeout(function() { stDot.remove(); }, 920);
+        }, 650);
+      } else {
+        svg.classList.add('sd-idle-box');
+      }
+
+      var origClick = box.onclick;
+      box.onclick = function(e) {
+        if (box.dataset.busy) return;
+        box.dataset.busy = '1';
+        if (isVeh) {
+          svg.classList.remove('sd-idle-veh');
+          svg.classList.add('sd-go-veh');
+          [0, 70, 140].forEach(function(ms, idx) {
+            setTimeout(function() {
+              var sm = document.createElement('span'); sm.className = 'sd-fx-dot';
+              sm.style.cssText = 'bottom:18px;left:' + (26 - idx * 5) + '%;width:13px;height:13px;background:radial-gradient(circle,#fff,#94a3b8);animation:sdSteamRise 0.4s ease-out forwards;';
+              box.appendChild(sm); setTimeout(function() { sm.remove(); }, 410);
+            }, ms);
+          });
+        } else {
+          svg.classList.add('sd-go-pop');
+        }
+        setTimeout(function() {
+          svg.classList.remove('sd-go-veh', 'sd-go-pop');
+          if (isVeh) svg.classList.add('sd-idle-veh');
+          delete box.dataset.busy;
+          if (origClick) origClick.call(box, e);
+        }, 410);
+      };
+    });
+  }, 200);
+})();
