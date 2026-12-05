@@ -1578,3 +1578,69 @@ window.SD.openOtherService = function(ov, type) {
 
   setTimeout(mountFounderBar, 300);
 })();
+(function sdBoltStudio3DIconsAndActionAnimations() {
+  // 1. Stop idle floating & add Bolt-Style Action Animations (Vehicle Drive-Off + Exhaust Smoke + Pop!)
+  var st = document.createElement('style');
+  st.textContent = `
+    .sd-3d-icon { animation: none !important; transition: transform 0.25s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes sdDriveOff {
+      0% { transform: translateX(0) scale(1); opacity: 1; }
+      30% { transform: translateX(-6px) scale(1.06); }
+      100% { transform: translateX(130px) scale(1.12); opacity: 0; filter: drop-shadow(-14px 4px 12px rgba(234,88,12,0.75)); }
+    }
+    @keyframes sdSmokePuff {
+      0% { transform: translate(0,0) scale(0.4); opacity: 0.95; }
+      100% { transform: translate(-42px,-14px) scale(1.8); opacity: 0; }
+    }
+    @keyframes sdPopAction {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.24) translateY(-6px); filter: drop-shadow(0 0 18px rgba(22,163,74,0.8)); }
+      100% { transform: scale(0.95); opacity: 0.2; }
+    }
+    .sd-anim-drive { animation: sdDriveOff 0.42s cubic-bezier(0.4,0,0.2,1) forwards !important; }
+    .sd-anim-pop { animation: sdPopAction 0.38s ease-out forwards !important; }
+    .sd-smoke-dot {
+      position: absolute; bottom: 8px; left: 18%; width: 12px; height: 12px;
+      border-radius: 50%; background: radial-gradient(circle,#ffffff,#94a3b8);
+      pointer-events: none; animation: sdSmokePuff 0.42s ease-out forwards;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Intercept Service Card Tap -> Play 4K 3D Vehicle Drive-Off + Exhaust Smoke -> Open Page!
+  document.addEventListener('click', function(e) {
+    var card = e.target.closest('.sd-card, div[style*="border-radius:16px"]');
+    if (!card || card.dataset.sdAnimating) return;
+    var svgEl = card.querySelector('.sd-3d-icon');
+    if (!svgEl) return;
+
+    var txt = card.textContent.toLowerCase();
+    var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('tuk') !== -1 || txt.indexOf('bike') !== -1 ||
+                txt.indexOf('car') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('van') !== -1;
+
+    card.dataset.sdAnimating = '1';
+    if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
+    card.style.overflow = 'hidden';
+
+    if (isVeh) {
+      svgEl.classList.add('sd-anim-drive');
+      // Spawn 3 realistic exhaust smoke puffs behind the moving vehicle
+      [0, 70, 140].forEach(function(delay, idx) {
+        setTimeout(function() {
+          var puff = document.createElement('span');
+          puff.className = 'sd-smoke-dot';
+          puff.style.left = (22 - idx * 4) + '%';
+          card.appendChild(puff);
+          setTimeout(function() { puff.remove(); }, 420);
+        }, delay);
+      });
+    } else {
+      svgEl.classList.add('sd-anim-pop');
+    }
+
+    setTimeout(function() {
+      svgEl.classList.remove('sd-anim-drive', 'sd-anim-pop');
+      delete card.dataset.sdAnimating;
+    }, 450);
+  }, true);
+})();
