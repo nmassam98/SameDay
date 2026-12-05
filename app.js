@@ -1174,72 +1174,6 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
-(function sd100PercentGlobal4K3DIconsEverywhere() {
-  // 1. Add extra 4K 3D Icons (Search, AI Robot, Shield, Lock, Target GPS, Star) to window.SD.svg
-  var baseSvg = window.SD.svg;
-  window.SD.svg = function(key, sz) {
-    var s = sz || 22;
-    var extra = {
-      search: '<defs><linearGradient id="sG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><circle cx="34" cy="28" r="16" fill="url(#sG)" stroke="#ffffff" stroke-width="4"/><path d="M46 40l14 14" stroke="#ea580c" stroke-width="7" stroke-linecap="round"/>',
-      ai: '<defs><linearGradient id="aG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#6b21a8"/></linearGradient></defs><rect x="18" y="14" width="44" height="36" rx="12" fill="url(#aG)" stroke="#e9d5ff" stroke-width="2"/><circle cx="31" cy="31" r="4.5" fill="#38bdf8"/><circle cx="49" cy="31" r="4.5" fill="#38bdf8"/><path d="M32 41h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M40 6v8" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>',
-      shield: '<defs><linearGradient id="shG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs><path d="M40 6l24 10v16c0 15-10 24-24 28-14-4-24-13-24-28V16L40 6z" fill="url(#shG)"/><path d="M30 32l7 7 14-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>',
-      lock: '<rect x="20" y="28" width="40" height="28" rx="8" fill="#f59e0b"/><path d="M28 28v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#94a3b8" stroke-width="5"/><circle cx="40" cy="42" r="4" fill="#0f172a"/>',
-      gps: '<circle cx="40" cy="32" r="20" fill="#2563eb" fill-opacity="0.18" stroke="#2563eb" stroke-width="4"/><circle cx="40" cy="32" r="8" fill="#2563eb" stroke="#fff" stroke-width="3"/>',
-      partner: '<circle cx="30" cy="24" r="9" fill="#ea580c"/><circle cx="50" cy="24" r="9" fill="#16a34a"/><path d="M14 50c0-9 7-14 16-14s16 5 16 14M34 50c0-9 7-14 16-14s16 5 16 14" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>'
-    };
-    if (extra[key]) {
-      return '<svg class="sd-3d-icon" viewBox="0 0 80 64" width="' + s + '" height="' + Math.round(s * 0.8) + '" style="display:inline-block;vertical-align:middle;margin:0;">' + extra[key] + '</svg>';
-    }
-    return baseSvg.call(this, key, sz);
-  };
-
-  // 2. Automatically inject 4K 3D Icons inside EVERY Input Box, Heading & GPS Button across the entire App!
-  var mapIcons = [
-    ['🔍', 'search'], ['📍', 'pin'], ['🤖', 'ai'], ['🤝', 'partner'],
-    ['🛡️', 'shield'], ['🔐', 'lock'], ['🍔', 'food'], ['📦', 'parcel'],
-    ['🚚', 'truck'], ['🚗', 'car'], ['✈️', 'cal'], ['🛍️', 'parcel']
-  ];
-
-  setInterval(function() {
-    // Replace 🎯 GPS button with 4K 3D Target Icon
-    var gpsBtn = document.querySelector('#sdFullOv button[style*="right:14px"]');
-    if (gpsBtn && gpsBtn.textContent.indexOf('🎯') !== -1) {
-      gpsBtn.innerHTML = window.SD.svg('gps', 26);
-    }
-
-    // Add 4K 3D Prefix Icon inside EVERY <input> box & strip old text emojis from placeholders!
-    document.querySelectorAll('input').forEach(function(inp) {
-      var ph = inp.getAttribute('placeholder') || '';
-      var icKey = ph.toLowerCase().indexOf('search') !== -1 ? 'search' :
-                  (ph.toLowerCase().indexOf('mobile') !== -1 || ph.toLowerCase().indexOf('otp') !== -1 ? 'lock' : 'pin');
-      if (!inp.dataset.sd3dInp) {
-        inp.dataset.sd3dInp = '1';
-        var wrap = inp.parentElement;
-        if (wrap && getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
-        var badge = document.createElement('span');
-        badge.style.cssText = 'position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;z-index:5;display:flex;align-items:center;';
-        badge.innerHTML = window.SD.svg(icKey, 20);
-        if (wrap) wrap.insertBefore(badge, inp);
-        inp.style.paddingLeft = '36px';
-      }
-      mapIcons.forEach(function(pair) {
-        if (ph.indexOf(pair[0]) !== -1) inp.setAttribute('placeholder', ph.replace(pair[0], '').trim());
-        if (inp.value && inp.value.indexOf(pair[0]) !== -1) inp.value = inp.value.replace(pair[0], '').trim();
-      });
-    });
-
-    // Replace old text emojis in headings (h2, h3) with crisp 4K 3D Icons!
-    document.querySelectorAll('h2, h3').forEach(function(h) {
-      if (h.dataset.sd3dH) return;
-      mapIcons.forEach(function(pair) {
-        if (h.textContent.indexOf(pair[0]) !== -1) {
-          h.dataset.sd3dH = '1';
-          h.innerHTML = window.SD.svg(pair[1], 28) + ' ' + h.textContent.replace(pair[0], '').trim();
-        }
-      });
-    });
-  }, 150);
-})();
 (function sdRealOnlinePartnersAndTrueLiveGps() {
   var st = document.createElement('style');
   st.textContent = '.sd-map-veh-pin{animation:none!important;transform:none!important;width:36px;height:36px;background:#0f172a;border:2.5px solid #16a34a;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.35)}.sd-map-veh-pin svg{animation:none!important;margin:0!important}';
@@ -1763,4 +1697,110 @@ window.SD.openOtherService = function(ov, type) {
       };
     });
   }, 200);
+})();
+(function sdPart1FounderAndIsometricIcons() {
+  var FOUNDERS = ['40772290466', '94752468104', '94757030467'];
+  setInterval(function() {
+    var u = window.SD && window.SD.user;
+    var digits = u && u.phone ? u.phone.replace(/\D/g, '') : '';
+    var isF = digits && FOUNDERS.some(function(n) { return digits.slice(-9) === n.slice(-9); });
+    var bar = document.getElementById('sdFounderBar');
+    if (!isF) { if (bar) bar.remove(); return; }
+    if (bar) return;
+
+    var fb = window.SD.el('div', 'position:fixed;bottom:10px;left:10px;z-index:2147483646;background:#0f172a;color:#fff;border:1.5px solid #ea580c;border-radius:16px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:0.72rem;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.4);');
+    fb.id = 'sdFounderBar';
+    var isDrv = u.role && u.role.indexOf('Driver') !== -1;
+    var lbl = window.SD.el('span', 'color:#4ade80;', isDrv ? '👑 DRIVER' : '👑 PASSENGER');
+    var sw = window.SD.el('button', 'background:#2563eb;color:#fff;border:none;padding:4px 9px;border-radius:10px;font-weight:800;font-size:0.7rem;cursor:pointer;', 'Switch Role');
+    sw.onclick = function() {
+      var nowDrv = !(window.SD.user.role && window.SD.user.role.indexOf('Driver') !== -1);
+      window.SD.user.role = nowDrv ? 'Driver / Partner' : 'Passenger / Customer';
+      window.SD.user.online = true;
+      localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+      lbl.textContent = nowDrv ? '👑 DRIVER' : '👑 PASSENGER';
+      window.SD.render();
+    };
+    fb.appendChild(lbl); fb.appendChild(sw);
+    document.body.appendChild(fb);
+  }, 350);
+
+  var prevSvg = window.SD.svg;
+  window.SD.svg = function(key, sz) {
+    var s = sz || 58;
+    var defs = '<defs><linearGradient id="nG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="45%" stop-color="#16a34a"/><stop offset="100%" stop-color="#052e16"/></linearGradient><linearGradient id="nO" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fed7aa"/><stop offset="45%" stop-color="#ea580c"/><stop offset="100%" stop-color="#431407"/></linearGradient><linearGradient id="nW" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="60%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/></linearGradient><linearGradient id="nGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs>';
+    var iso = {
+      tuktuk: '<ellipse cx="44" cy="58" rx="30" ry="6" fill="rgba(22,163,74,0.35)"/><polygon points="14,34 36,22 68,28 48,42" fill="url(#nG)"/><polygon points="14,34 48,42 48,52 14,44" fill="#15803d"/><polygon points="48,42 68,28 68,42 48,52" fill="#14532d"/><polygon points="22,22 38,14 62,19 46,28" fill="#4ade80"/><polygon points="24,23 44,28 42,37 22,32" fill="url(#nGlass)"/><circle cx="24" cy="48" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="56" cy="47" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="67" cy="34" r="2.5" fill="#fef08a"/>',
+      food: '<ellipse cx="42" cy="58" rx="28" ry="6" fill="rgba(234,88,12,0.35)"/><path d="M18 30c0-12 11-19 24-19s24 7 24 19H18z" fill="url(#nO)"/><ellipse cx="36" cy="17" rx="10" ry="3" fill="rgba(255,255,255,0.5)"/><path d="M15 31h54l-3 5H18z" fill="#4ade80"/><polygon points="16,36 68,36 62,40 22,40" fill="#facc15"/><rect x="17" y="40" width="50" height="6" rx="3" fill="#451a03"/><path d="M19 46h46v5c0 3-3 5-6 5H25c-3 0-6-2-6-5v-5z" fill="#d97706"/>',
+      parcel: '<ellipse cx="42" cy="58" rx="26" ry="5" fill="rgba(234,88,12,0.3)"/><polygon points="42,10 68,22 42,34 16,22" fill="#fbbf24"/><polygon points="16,22 42,34 42,56 16,44" fill="url(#nO)"/><polygon points="42,34 68,22 68,44 42,56" fill="#9a3412"/><polygon points="29,16 55,28 49,31 23,19" fill="#fef08a"/>',
+      car: '<ellipse cx="42" cy="58" rx="31" ry="6" fill="rgba(56,189,248,0.3)"/><polygon points="12,36 32,24 68,26 52,40" fill="url(#nW)"/><polygon points="12,36 52,40 52,50 12,45" fill="#94a3b8"/><polygon points="52,40 72,30 72,42 52,50" fill="#64748b"/><polygon points="24,25 38,17 60,19 48,27" fill="url(#nGlass)"/><circle cx="24" cy="48" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="60" cy="46" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>',
+      truck: '<ellipse cx="42" cy="58" rx="32" ry="6" fill="rgba(234,88,12,0.32)"/><polygon points="10,20 42,12 52,18 20,27" fill="#fb923c"/><polygon points="10,20 20,27 20,46 10,39" fill="#9a3412"/><polygon points="20,27 52,18 52,38 20,46" fill="url(#nO)"/><polygon points="52,24 68,28 68,44 52,46" fill="url(#nW)"/><circle cx="24" cy="48" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="58" cy="47" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>',
+      cal: '<ellipse cx="42" cy="58" rx="26" ry="5" fill="rgba(239,68,68,0.28)"/><rect x="16" y="12" width="52" height="44" rx="11" fill="url(#nW)" stroke="#94a3b8" stroke-width="1.5"/><path d="M16 22c0-6 5-10 11-10h30c6 0 11 4 11 10v5H16v-5z" fill="#ef4444"/><circle cx="42" cy="40" r="8" fill="#2563eb"/>'
+    };
+    if (iso[key]) {
+      return '<svg class="sd-home-3d" viewBox="0 0 84 66" width="' + s + '" height="' + Math.round(s * 0.78) + '" style="display:block;margin:0 auto 4px;filter:drop-shadow(0 8px 12px rgba(15,23,42,0.25));">' + defs + iso[key] + '</svg>';
+    }
+    return prevSvg.call(this, key, sz);
+  };
+})();
+(function sdPart2Alive3DCardAnimations() {
+  var st = document.createElement('style');
+  st.textContent = '.sd-main .sd-tile{position:relative;overflow:hidden;transition:transform 0.2s ease,border-color 0.2s ease}.sd-main .sd-tile:hover{transform:translateY(-3px) scale(1.03);border-color:#ea580c!important}@keyframes sdCruise{0%,100%{transform:translateX(-4px)}50%{transform:translateX(5px) translateY(-1.5px)}}@keyframes sdRoadMove{0%{background-position:0 0}100%{background-position:-36px 0}}@keyframes sdBurgerHot{0%,100%{transform:scale(1)}50%{transform:scale(1.06) translateY(-2px);filter:drop-shadow(0 0 12px rgba(234,88,12,0.65))}}@keyframes sdBoxFloat{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.04)}}@keyframes sdDriveAway{0%{transform:translateX(0);opacity:1}100%{transform:translateX(150px);opacity:0;filter:drop-shadow(-16px 4px 12px #ea580c)}}@keyframes sdSmokeUp{0%{transform:translateY(0) scale(0.5);opacity:0.9}100%{transform:translateY(-26px) scale(1.7);opacity:0}}@keyframes sdPopGo{0%{transform:scale(1)}50%{transform:scale(1.25);filter:drop-shadow(0 0 16px #16a34a)}100%{transform:scale(0.95);opacity:0.2}}.sd-road-bar{width:68%;height:4px;margin:-2px auto 5px;border-radius:4px;background:repeating-linear-gradient(90deg,#ea580c 0 10px,transparent 10px 18px);animation:sdRoadMove 0.65s linear infinite}.sd-fx{position:absolute;pointer-events:none;border-radius:50%;z-index:10}';
+  document.head.appendChild(st);
+
+  setInterval(function() {
+    var main = document.querySelector('.sd-main');
+    if (!main) return;
+    main.querySelectorAll('.sd-home-3d').forEach(function(svg) {
+      var tile = svg.parentElement;
+      if (!tile || tile.dataset.sdWired3D) return;
+      tile.dataset.sdWired3D = '1';
+      tile.classList.add('sd-tile');
+
+      var txt = tile.textContent.toLowerCase();
+      var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
+      var isFood = txt.indexOf('food') !== -1 || txt.indexOf('உணவு') !== -1 || txt.indexOf('ආහාර') !== -1;
+
+      if (isVeh) {
+        svg.style.animation = 'sdCruise 1.7s ease-in-out infinite';
+        var rb = document.createElement('div'); rb.className = 'sd-road-bar';
+        svg.insertAdjacentElement('afterend', rb);
+      } else if (isFood) {
+        svg.style.animation = 'sdBurgerHot 2s ease-in-out infinite';
+        setInterval(function() {
+          if (!document.body.contains(tile)) return;
+          var sp = document.createElement('span'); sp.className = 'sd-fx';
+          sp.style.cssText = 'top:22%;left:' + (42 + Math.round(Math.random() * 14)) + '%;width:8px;height:8px;background:rgba(255,255,255,0.8);animation:sdSmokeUp 0.85s ease-out forwards;';
+          tile.appendChild(sp); setTimeout(function() { sp.remove(); }, 860);
+        }, 650);
+      } else {
+        svg.style.animation = 'sdBoxFloat 2.2s ease-in-out infinite';
+      }
+
+      var origClick = tile.onclick;
+      tile.onclick = function(e) {
+        if (tile.dataset.busy) return;
+        tile.dataset.busy = '1';
+        if (isVeh) {
+          svg.style.animation = 'sdDriveAway 0.42s cubic-bezier(0.4,0,0.2,1) forwards';
+          [0, 70, 140].forEach(function(ms, i) {
+            setTimeout(function() {
+              var sm = document.createElement('span'); sm.className = 'sd-fx';
+              sm.style.cssText = 'bottom:18px;left:' + (26 - i * 5) + '%;width:13px;height:13px;background:radial-gradient(circle,#fff,#94a3b8);animation:sdSmokeUp 0.4s ease-out forwards;';
+              tile.appendChild(sm); setTimeout(function() { sm.remove(); }, 410);
+            }, ms);
+          });
+        } else {
+          svg.style.animation = 'sdPopGo 0.38s ease-out forwards';
+        }
+        setTimeout(function() {
+          svg.style.animation = isVeh ? 'sdCruise 1.7s ease-in-out infinite' : (isFood ? 'sdBurgerHot 2s ease-in-out infinite' : 'sdBoxFloat 2.2s ease-in-out infinite');
+          delete tile.dataset.busy;
+          if (origClick) origClick.call(tile, e);
+        }, 410);
+      };
+    });
+  }, 200);
+
+  window.SD.render();
 })();
