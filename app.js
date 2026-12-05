@@ -2005,3 +2005,79 @@ window.SD.openOtherService = function(ov, type) {
     return prevSvg.call(this, key, sz);
   };
 })();
+(function sdProject06Step6CBigHeroSplashAndTrueRtlRoad() {
+  // 1. Preload & Cache Transparent tuktuk.png at 0ms so Splash & Sign-In appear INSTANTLY!
+  var fastCache = {};
+  function preloadTransparent(src, cb) {
+    if (fastCache[src]) { if (cb) cb(fastCache[src]); return; }
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function() {
+      try {
+        var c = document.createElement('canvas');
+        c.width = im.naturalWidth || 240; c.height = im.naturalHeight || 240;
+        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
+        var id = ctx.getImageData(0, 0, c.width, c.height), d = id.data;
+        for (var i = 0; i < d.length; i += 4) {
+          var s = d[i] + d[i + 1] + d[i + 2];
+          if (s > 685) d[i + 3] = 0;
+          else if (s > 625) d[i + 3] = Math.round((685 - s) * 4.2);
+        }
+        ctx.putImageData(id, 0, 0);
+        fastCache[src] = c.toDataURL('image/png');
+        if (cb) cb(fastCache[src]);
+      } catch (e) { if (cb) cb(src); }
+    };
+    im.src = src;
+  }
+  preloadTransparent('tuktuk.png');
+
+  // 2. Override old Left-to-Right keyframes with TRUE Right-to-Left + Large Card Icons + Right-Seated Road Alignment!
+  var st = document.createElement('style');
+  st.textContent = `
+    @keyframes sdDriveAway {
+      0% { transform: translateX(0) scale(1); opacity: 1; }
+      100% { transform: translateX(-160px) scale(1.08); opacity: 0; filter: drop-shadow(16px 4px 12px #ea580c); }
+    }
+    @keyframes sdDriveLeft {
+      0% { transform: translateX(0) scale(1); opacity: 1; }
+      100% { transform: translateX(-160px) scale(1.08); opacity: 0; filter: drop-shadow(16px 4px 12px #ea580c); }
+    }
+    @keyframes sdSmokeUp {
+      0% { transform: translate(0,0) scale(0.5); opacity: 0.9; }
+      100% { transform: translate(42px,-16px) scale(1.8); opacity: 0; }
+    }
+    .sd-main .sd-tile {
+      height: auto !important; min-height: 122px !important; padding: 12px 8px 12px !important;
+      display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: center !important;
+    }
+    .sd-main .sd-tile img.sd-real-png {
+      width: 86px !important; height: 68px !important; object-fit: contain !important; margin: 0 auto 2px !important;
+    }
+    .sd-main .sd-tile[data-rtl-wired="1"] img.sd-real-png {
+      margin: 0 10% -4px auto !important;
+    }
+    .sd-road-bar {
+      width: 84% !important; height: 9px !important; margin: 0 auto 6px !important;
+    }
+    #sdSplash { z-index: 2147483647 !important; }
+  `;
+  document.head.appendChild(st);
+
+  // 3. Giant Half-Screen Splash Tuk-Tuk (Instant 0ms, waits until splash finishes before revealing Sign-In!)
+  var sp = document.getElementById('sdSplash');
+  if (sp) {
+    sp.style.opacity = '1';
+    var logoBox = sp.firstElementChild;
+    if (logoBox) {
+      logoBox.innerHTML = '';
+      var bigImg = document.createElement('img');
+      bigImg.style.cssText = 'width:54vw;max-width:270px;height:210px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 14px 28px rgba(22,163,74,0.45));';
+      preloadTransparent('tuktuk.png', function(url) { bigImg.src = url; });
+      logoBox.appendChild(bigImg);
+    }
+    setTimeout(function() {
+      sp.style.opacity = '0';
+      setTimeout(function() { sp.remove(); }, 350);
+    }, 1450);
+  }
+})();
