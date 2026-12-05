@@ -1821,3 +1821,68 @@ window.SD.openOtherService = function(ov, type) {
   };
   window.SD.render();
 })();
+(function sdProject06Step6ATransparentIconsSplashAndPins() {
+  var cleanPngCache = {};
+
+  // 1. Convert white background pixels of any 3D PNG into 100% TRUE Transparent PNG!
+  function makeTrueTransparentPng(src, cb) {
+    if (cleanPngCache[src]) { cb(cleanPngCache[src]); return; }
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function() {
+      try {
+        var c = document.createElement('canvas');
+        c.width = img.naturalWidth || 200;
+        c.height = img.naturalHeight || 200;
+        var ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        var id = ctx.getImageData(0, 0, c.width, c.height);
+        var d = id.data;
+        for (var i = 0; i < d.length; i += 4) {
+          if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) d[i + 3] = 0;
+        }
+        ctx.putImageData(id, 0, 0);
+        cleanPngCache[src] = c.toDataURL('image/png');
+        cb(cleanPngCache[src]);
+      } catch (e) { cb(src); }
+    };
+    img.onerror = function() { cb(src); };
+    img.src = src;
+  }
+
+  // Auto-strip white background from all 3D PNG images (Home, Cards, Splash & Map!)
+  setInterval(function() {
+    document.querySelectorAll('img.sd-real-png, #sdSplash img').forEach(function(im) {
+      if (im.dataset.bgStripped || !im.complete || !im.naturalWidth) return;
+      im.dataset.bgStripped = '1';
+      im.style.mixBlendMode = 'normal';
+      im.style.background = 'transparent';
+      makeTrueTransparentPng(im.src, function(cleanUrl) { im.src = cleanUrl; });
+    });
+  }, 150);
+
+  // 2. Put your NEW Transparent tuktuk.png inside the Launch Splash Screen!
+  var sp = document.getElementById('sdSplash');
+  if (sp && sp.firstElementChild) {
+    sp.firstElementChild.innerHTML = '<img class="sd-real-png" src="tuktuk.png" style="width:110px;height:90px;object-fit:contain;display:block;margin:0 auto;">';
+  }
+
+  // 3. Fix Pickup & Dropoff Pin Buttons back inside Right Corner of Inputs with Red Pin Icon!
+  var pinSvg = '<svg viewBox="0 0 64 64" width="20" height="20" style="display:block;"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
+  setInterval(function() {
+    var ov = document.getElementById('sdFullOv');
+    if (!ov) return;
+    ov.querySelectorAll('input').forEach(function(inp) {
+      var wrap = inp.parentElement;
+      if (!wrap) return;
+      wrap.style.position = 'relative';
+      var btn = wrap.querySelector('button');
+      if (btn) {
+        btn.style.cssText = 'position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;left:auto!important;width:32px!important;height:32px!important;border-radius:8px!important;border:1px solid #cbd5e1!important;background:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;z-index:20!important;';
+        if (!btn.querySelector('svg')) btn.innerHTML = pinSvg;
+      }
+    });
+  }, 150);
+
+  window.SD.render();
+})();
