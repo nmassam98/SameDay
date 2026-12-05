@@ -2081,3 +2081,112 @@ window.SD.openOtherService = function(ov, type) {
     }, 1450);
   }
 })();
+(function sdProject06Step6DFinalZeroBlinkAndPinIsolation() {
+  // 1. Instant 0ms Transparent PNG Cache + Direct Override of window.SD.svg (Zero Blink on Splash & Sign-In!)
+  var tCache = {};
+  function getCleanPng(src, done) {
+    if (tCache[src]) { if (done) done(tCache[src]); return; }
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function() {
+      try {
+        var c = document.createElement('canvas');
+        c.width = im.naturalWidth || 260; c.height = im.naturalHeight || 260;
+        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
+        var id = ctx.getImageData(0, 0, c.width, c.height), d = id.data;
+        for (var i = 0; i < d.length; i += 4) {
+          var sum = d[i] + d[i + 1] + d[i + 2];
+          if (sum > 685) d[i + 3] = 0;
+          else if (sum > 620) d[i + 3] = Math.round((685 - sum) * 4.0);
+        }
+        ctx.putImageData(id, 0, 0);
+        tCache[src] = c.toDataURL('image/png');
+        if (done) done(tCache[src]);
+      } catch (e) { if (done) done(src); }
+    };
+    im.src = src;
+  }
+  getCleanPng('tuktuk.png');
+
+  var baseSvgFn = window.SD.svg;
+  window.SD.svg = function(key, sz) {
+    var map = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
+    if (map[key]) {
+      var w = sz || 76, fn = map[key];
+      var srcNow = tCache[fn] || fn;
+      return '<img class="sd-home-3d sd-real-png" data-orig="' + fn + '" src="' + srcNow + '" style="width:' + w + 'px;height:' + Math.round(w * 0.82) + 'px;object-fit:contain;display:block;margin:0 auto 4px;" alt="' + key + '">';
+    }
+    return baseSvgFn.call(this, key, sz);
+  };
+
+  // 2. Remove stray Pin buttons from Eats, Parcels & Rentals (Keep ONLY in SameDay Rides!)
+  setInterval(function() {
+    var ov = document.getElementById('sdFullOv');
+    if (ov && !document.getElementById('sdRideMap')) {
+      ov.querySelectorAll('input').forEach(function(inp) {
+        var b = inp.parentElement && inp.parentElement.querySelector('button');
+        if (b && b.querySelector('svg')) b.remove();
+      });
+    }
+    // Fix Sign-In Card Icon immediately if old SVG appeared before override
+    var gateSvg = document.querySelector('#sdBoltAuthGate svg');
+    if (gateSvg) {
+      var im = document.createElement('img'); im.className = 'sd-real-png';
+      im.style.cssText = 'width:115px;height:94px;object-fit:contain;display:block;margin:0 auto 6px;';
+      getCleanPng('tuktuk.png', function(u) { im.src = u; });
+      gateSvg.replaceWith(im);
+    }
+  }, 100);
+
+  // 3. Giant 310px Transparent Tuk-Tuk Splash Screen (Zero Blink, Smooth Finish before Sign-In!)
+  var sp = document.getElementById('sdSplash');
+  if (sp) {
+    sp.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#1e293b,#090d16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:1;transition:opacity 0.35s ease;';
+    var box = sp.firstElementChild;
+    if (box) {
+      box.innerHTML = '';
+      var bigT = document.createElement('img');
+      bigT.style.cssText = 'width:68vw;max-width:310px;height:240px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 16px 32px rgba(22,163,74,0.5));';
+      getCleanPng('tuktuk.png', function(u) { bigT.src = u; });
+      box.appendChild(bigT);
+    }
+    setTimeout(function() {
+      sp.style.opacity = '0';
+      setTimeout(function() { sp.remove(); }, 350);
+    }, 1600);
+  }
+
+  // 4. Single-Fire Right-to-Left Drive-Off Animation (Eliminates double movement & double smoke!)
+  setInterval(function() {
+    document.querySelectorAll('.sd-main .sd-tile').forEach(function(tile) {
+      if (tile.dataset.sdSingleRun) return;
+      var txt = tile.textContent.toLowerCase();
+      var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
+      if (!isVeh) return;
+      tile.dataset.sdSingleRun = '1';
+
+      // Clone node once to wipe any duplicate old click handlers cleanly
+      var cleanTile = tile.cloneNode(true);
+      tile.parentNode.replaceChild(cleanTile, tile);
+      var key = txt.indexOf('drive') !== -1 ? 'rental' : (txt.indexOf('lorry') !== -1 || txt.indexOf('லாரி') !== -1 ? 'truck' : 'ride');
+
+      cleanTile.onclick = function() {
+        if (cleanTile.dataset.busy) return;
+        cleanTile.dataset.busy = '1';
+        var img = cleanTile.querySelector('img, svg');
+        if (img) img.style.animation = 'sdDriveLeft 0.42s cubic-bezier(0.4,0,0.2,1) forwards';
+        [0, 75, 150].forEach(function(ms, idx) {
+          setTimeout(function() {
+            var sm = document.createElement('span');
+            sm.style.cssText = 'position:absolute;bottom:20px;right:' + (22 - idx * 5) + '%;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle,#fff,#94a3b8);pointer-events:none;animation:sdSmokeRight 0.4s ease-out forwards;z-index:12;';
+            cleanTile.appendChild(sm); setTimeout(function() { sm.remove(); }, 410);
+          }, ms);
+        });
+        setTimeout(function() {
+          if (img) img.style.animation = '';
+          delete cleanTile.dataset.busy;
+          window.SD.openService(key);
+        }, 400);
+      };
+    });
+  }, 200);
+})();
