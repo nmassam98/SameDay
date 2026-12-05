@@ -1804,3 +1804,14 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
+(function sdRestorePinButtonIcons() {
+  var origSvg = window.SD.svg;
+  window.SD.svg = function(key, sz) {
+    if (key === 'pin') {
+      var s = sz || 20;
+      return '<svg viewBox="0 0 64 64" width="' + s + '" height="' + s + '" style="display:block;margin:0 auto;"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
+    }
+    return origSvg.call(this, key, sz);
+  };
+  window.SD.render();
+})();
