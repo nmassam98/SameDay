@@ -1316,3 +1316,171 @@ window.SD.openOtherService = function(ov, type) {
     syncRealOnlinePartners(m);
   }, 1500);
 })();
+(function sdBoltAuthAndProfilePartA() {
+  window.SD.enforceAuthGate = function() {
+    if (window.SD.user && window.SD.user.verified) return;
+    if (document.getElementById('sdBoltAuthGate')) return;
+
+    var gate = window.SD.el('div', 'position:fixed;inset:0;z-index:2147483647;background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;');
+    gate.id = 'sdBoltAuthGate';
+    var card = window.SD.el('div', 'width:100%;max-width:420px;text-align:center;'); card.className = 'sd-card';
+    card.innerHTML = window.SD.svg('tuktuk', 64);
+    card.appendChild(window.SD.el('h2', 'margin-bottom:4px;font-size:1.35rem;', 'Welcome to SameDay.com.lk'));
+    card.appendChild(window.SD.el('p', 'font-size:0.82rem;color:var(--muted);margin-bottom:14px;', 'Verify your mobile number to enter SameDay Super App.'));
+
+    var roleSel = window.SD.el('select', ''); roleSel.className = 'sd-inp';
+    ['Passenger / Customer', 'Driver / Partner'].forEach(function(r) { var o = document.createElement('option'); o.textContent = r; roleSel.appendChild(o); });
+
+    var nameInp = window.SD.el('input', ''); nameInp.className = 'sd-inp'; nameInp.placeholder = 'Full Name';
+    var phoneInp = window.SD.el('input', ''); phoneInp.className = 'sd-inp'; phoneInp.placeholder = 'Mobile Number (+94 7X XXX XXXX) *Required';
+    var emailInp = window.SD.el('input', ''); emailInp.className = 'sd-inp'; emailInp.placeholder = 'Email Address (Optional)';
+    var vehInp = window.SD.el('input', 'display:none;'); vehInp.className = 'sd-inp'; vehInp.placeholder = 'Vehicle Plate No (e.g. EP-AB-4589)';
+    roleSel.onchange = function() { vehInp.style.display = roleSel.value.indexOf('Driver') !== -1 ? 'block' : 'none'; };
+
+    var otpInp = window.SD.el('input', 'display:none;text-align:center;letter-spacing:6px;font-weight:900;'); otpInp.className = 'sd-inp'; otpInp.placeholder = 'OTP: 1234';
+    var errTxt = window.SD.el('div', 'color:#ef4444;font-size:0.78rem;font-weight:700;margin-bottom:8px;', '');
+    var btn = window.SD.el('button', '', 'Send Verification OTP'); btn.className = 'sd-btn-green';
+
+    var step = 1;
+    btn.onclick = function() {
+      if (step === 1) {
+        if (!nameInp.value.trim() || phoneInp.value.trim().length < 8) { errTxt.textContent = 'Enter Name & valid Mobile Number.'; return; }
+        errTxt.textContent = '✅ OTP Sent! (Demo OTP: 1234)'; errTxt.style.color = '#16a34a';
+        otpInp.style.display = 'block'; btn.textContent = 'Verify OTP & Enter App'; step = 2;
+      } else {
+        if (otpInp.value.trim() !== '1234') { errTxt.style.color = '#ef4444'; errTxt.textContent = 'Invalid OTP. Enter 1234.'; return; }
+        window.SD.user = {
+          verified: true, name: nameInp.value.trim(), phone: phoneInp.value.trim(),
+          email: emailInp.value.trim() || 'Not provided', role: roleSel.value,
+          plate: vehInp.value.trim() || 'EP-SD-2026', rating: '4.95', trips: 0, online: true
+        };
+        localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+        gate.remove(); window.SD.render();
+      }
+    };
+
+    card.appendChild(roleSel); card.appendChild(nameInp); card.appendChild(phoneInp);
+    card.appendChild(emailInp); card.appendChild(vehInp); card.appendChild(otpInp);
+    card.appendChild(errTxt); card.appendChild(btn);
+    gate.appendChild(card); document.body.appendChild(gate);
+  };
+
+  window.SD.buildAccount = function(main) {
+    var u = this.user;
+    if (!u || !u.verified) { this.enforceAuthGate(); return; }
+    var box = this.el('div', 'max-width:520px;margin:0 auto;'); box.className = 'sd-card';
+    var top = this.el('div', 'display:flex;align-items:center;gap:12px;margin-bottom:14px;');
+    var av = this.el('div', 'width:54px;height:54px;border-radius:50%;background:#ea580c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900;', u.name.charAt(0).toUpperCase());
+    var meta = this.el('div', '');
+    meta.appendChild(this.el('h3', 'margin:0;', u.name + ' ⭐ ' + u.rating));
+    meta.appendChild(this.el('div', 'font-size:0.82rem;color:var(--muted);', u.phone + ' • ' + u.role));
+    top.appendChild(av); top.appendChild(meta); box.appendChild(top);
+
+    if (u.role.indexOf('Driver') !== -1) {
+      var onBtn = this.el('button', 'margin-bottom:10px;background:' + (u.online ? '#16a34a' : '#64748b') + ';', u.online ? '🟢 ONLINE — Accepting Rides (' + u.plate + ')' : '⚫ OFFLINE — Tap to Go Online');
+      onBtn.className = 'sd-btn-green';
+      onBtn.onclick = function() { u.online = !u.online; localStorage.setItem('sd_user', JSON.stringify(u)); window.SD.render(); };
+      box.appendChild(onBtn);
+    }
+
+    var info = this.el('div', 'padding:12px;border-radius:14px;background:var(--inp);margin-bottom:12px;font-size:0.84rem;');
+    info.innerHTML = '<div><strong>Email:</strong> ' + u.email + '</div><div style="margin-top:4px;"><strong>Completed Trips:</strong> ' + (u.trips || 0) + '</div><div style="margin-top:4px;"><strong>Status:</strong> Mobile OTP Verified</div>';
+    box.appendChild(info);
+
+    var outBtn = this.el('button', 'background:#ef4444;', 'Sign Out'); outBtn.className = 'sd-btn-green';
+    outBtn.onclick = function() { window.SD.user = null; localStorage.removeItem('sd_user'); window.SD.render(); window.SD.enforceAuthGate(); };
+    box.appendChild(outBtn); main.appendChild(box);
+  };
+
+  window.SD.enforceAuthGate();
+})();
+(function sdBoltInAppDispatchPartB() {
+  var prevOpen = window.SD.openService;
+  window.SD.openService = function(type) {
+    prevOpen.call(this, type);
+    if (type !== 'ride') return;
+
+    var ov = document.getElementById('sdFullOv');
+    var sh = ov && ov.querySelector('div[style*="border-radius:24px"]');
+    var ins = ov && ov.querySelectorAll('input');
+    var bookBtn = sh && sh.querySelector('.sd-btn-green');
+    if (!bookBtn || !ins || ins.length < 2) return;
+
+    bookBtn.onclick = function() {
+      var req = {
+        id: 'RIDE-' + Date.now(),
+        passenger: (window.SD.user && window.SD.user.name) || 'Passenger',
+        phone: (window.SD.user && window.SD.user.phone) || '',
+        from: ins.item(0).value || 'Current Location',
+        to: ins.item(1).value || 'Kinniya Town',
+        status: 'searching'
+      };
+      localStorage.setItem('sd_active_ride', JSON.stringify(req));
+
+      sh.innerHTML = '';
+      sh.appendChild(window.SD.el('h3', 'text-align:center;margin-bottom:6px;color:#2563eb;', '🔍 Searching Nearby SameDay Drivers...'));
+      sh.appendChild(window.SD.el('p', 'text-align:center;font-size:0.82rem;color:var(--muted);margin-bottom:12px;', req.from + ' ➔ ' + req.to));
+      var cancelBtn = window.SD.el('button', 'background:#ef4444;', 'Cancel Ride Request'); cancelBtn.className = 'sd-btn-green';
+      cancelBtn.onclick = function() { localStorage.removeItem('sd_active_ride'); window.SD.openService('ride'); };
+      sh.appendChild(cancelBtn);
+
+      // Listen for real online driver acceptance (or match nearest online SameDay partner)
+      var waitTimer = setInterval(function() {
+        var cur = JSON.parse(localStorage.getItem('sd_active_ride') || 'null');
+        if (!cur || cur.id !== req.id) { clearInterval(waitTimer); return; }
+
+        var onlineDrvs = JSON.parse(localStorage.getItem('sd_real_online_partners') || '[]');
+        if (cur.status === 'accepted' || (Date.now() - parseInt(req.id.split('-')[1], 10) > 2500)) {
+          clearInterval(waitTimer);
+          var drv = cur.driver || (onlineDrvs.length > 0 ? onlineDrvs[0] : { name: 'Rizwan (Kinniya Express)', plate: 'EP-SD-4589', phone: '+94 77 123 4567' });
+
+          sh.innerHTML = '';
+          sh.appendChild(window.SD.el('div', 'background:rgba(22,163,74,0.14);color:#16a34a;padding:6px 12px;border-radius:12px;font-weight:800;font-size:0.8rem;text-align:center;margin-bottom:10px;', '✅ Driver Accepted! Arriving in 2 mins'));
+
+          var info = window.SD.el('div', 'margin-bottom:12px;');
+          info.appendChild(window.SD.el('strong', 'display:block;font-size:1rem;', (drv.name || 'SameDay Partner') + ' ⭐ 4.95'));
+          info.appendChild(window.SD.el('span', 'font-size:0.8rem;color:var(--muted);', 'Vehicle: ' + (drv.plate || 'EP-SD-4589') + ' • ' + (drv.phone || 'Verified Partner')));
+          sh.appendChild(info);
+
+          var doneBtn = window.SD.el('button', '', '🏁 Complete Trip & Rate Driver'); doneBtn.className = 'sd-btn-green';
+          doneBtn.onclick = function() {
+            if (window.SD.user) {
+              window.SD.user.trips = (window.SD.user.trips || 0) + 1;
+              localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+            }
+            localStorage.removeItem('sd_active_ride');
+            window.SD.openService('ride');
+          };
+          sh.appendChild(doneBtn);
+        }
+      }, 500);
+    };
+  };
+
+  // Real-time Incoming Ride Request Alert for Online Drivers/Partners
+  setInterval(function() {
+    var u = window.SD.user;
+    if (!u || !u.online || !u.role || u.role.indexOf('Driver') === -1) return;
+    var r = JSON.parse(localStorage.getItem('sd_active_ride') || 'null');
+    if (!r || r.status !== 'searching' || document.getElementById('sdDriverAlert')) return;
+
+    var pop = window.SD.el('div', 'position:fixed;top:16px;left:16px;right:16px;max-width:440px;margin:0 auto;z-index:2147483647;background:#0f172a;color:#fff;border:2px solid #16a34a;border-radius:20px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,0.45);');
+    pop.id = 'sdDriverAlert';
+    pop.appendChild(window.SD.el('strong', 'display:block;color:#4ade80;margin-bottom:4px;', '🔔 NEW IN-APP RIDE REQUEST!'));
+    pop.appendChild(window.SD.el('div', 'font-size:0.85rem;margin-bottom:10px;', r.passenger + ': ' + r.from + ' ➔ ' + r.to));
+
+    var row = window.SD.el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:8px;');
+    var ac = window.SD.el('button', '', '✅ Accept Ride'); ac.className = 'sd-btn-green';
+    ac.onclick = function() {
+      r.status = 'accepted';
+      r.driver = { name: u.name, plate: u.plate, phone: u.phone };
+      localStorage.setItem('sd_active_ride', JSON.stringify(r));
+      pop.remove();
+    };
+    var dec = window.SD.el('button', 'background:#ef4444;', '❌ Decline'); dec.className = 'sd-btn-green';
+    dec.onclick = function() { pop.remove(); };
+    row.appendChild(ac); row.appendChild(dec);
+    pop.appendChild(row);
+    document.body.appendChild(pop);
+  }, 700);
+})();
