@@ -1240,82 +1240,79 @@ window.SD.openOtherService = function(ov, type) {
     });
   }, 150);
 })();
-(function sdProject04BoltStyleLiveGpsAndMovingVehicles() {
+(function sdRealOnlinePartnersAndTrueLiveGps() {
   var st = document.createElement('style');
-  st.textContent = '.sd-live-veh{transition:transform 0.25s linear;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.35));pointer-events:none}';
+  st.textContent = '.sd-map-veh-pin{animation:none!important;transform:none!important;width:36px;height:36px;background:#0f172a;border:2.5px solid #16a34a;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.35)}.sd-map-veh-pin svg{animation:none!important;margin:0!important}';
   document.head.appendChild(st);
 
-  var watchId = null, fleetTimer = null, fleetMarkers = new Array();
+  var userWatch = null, partnerMarkers = new Array();
 
-  function makeVehIcon(kind, deg) {
+  function makeMapVehMarker(kind, label) {
     return window.L.divIcon({
       className: '',
-      html: '<div class="sd-live-veh" style="width:38px;height:38px;transform:rotate(' + deg + 'deg);">' + window.SD.svg(kind, 38) + '</div>',
-      iconSize: new Array(38, 38),
-      iconAnchor: new Array(19, 19)
+      html: '<div class="sd-map-veh-pin" title="' + label + '">' + window.SD.svg(kind, 22) + '</div>',
+      iconSize: new Array(36, 36),
+      iconAnchor: new Array(18, 18)
     });
   }
 
-  function startBoltRadar(m) {
+  function syncRealOnlinePartners(m) {
     if (!m || !window.L) return;
-    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-    if (fleetTimer !== null) clearInterval(fleetTimer);
-    fleetMarkers.forEach(function(mk) { if (m.hasLayer(mk)) m.removeLayer(mk); });
-    fleetMarkers = new Array();
+    partnerMarkers.forEach(function(mk) { if (m.hasLayer(mk)) m.removeLayer(mk); });
+    partnerMarkers = new Array();
 
-    var base = window.SD.myGpsLatLng || new Array(m.getCenter().lat, m.getCenter().lng);
-
-    // 1. Continuous Real-Time User Live GPS Location (Moves automatically wherever you go!)
-    if (navigator.geolocation) {
-      watchId = navigator.geolocation.watchPosition(function(pos) {
-        var la = pos.coords.latitude, ln = pos.coords.longitude;
-        window.SD.myGpsLatLng = new Array(la, ln);
-        m.eachLayer(function(l) {
-          if (l instanceof window.L.Marker && fleetMarkers.indexOf(l) === -1) {
-            l.setLatLng(window.SD.myGpsLatLng);
-          }
-        });
-        if (window.SD.user && window.SD.user.online && window.SD.user.role.indexOf('Driver') !== -1) {
-          localStorage.setItem('sd_driver_live_pos', JSON.stringify({ lat: la, lng: ln, ts: Date.now() }));
-        }
-      }, function() {}, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
+    // Show ONLY real registered SameDay Drivers/Partners who are currently ONLINE!
+    var onlineList = JSON.parse(localStorage.getItem('sd_real_online_partners') || '[]');
+    if (window.SD.user && window.SD.user.online && window.SD.user.role && window.SD.user.role.indexOf('Driver') !== -1) {
+      var pos = window.SD.myGpsLatLng;
+      if (pos) {
+        onlineList = onlineList.filter(function(d) { return d.phone !== window.SD.user.phone; });
+        onlineList.push({ phone: window.SD.user.phone, veh: window.SD.user.veh || 'tuktuk', lat: pos[0], lng: pos[1] });
+        localStorage.setItem('sd_real_online_partners', JSON.stringify(onlineList));
+      }
     }
 
-    // 2. Spawn 6 Smooth 60fps Nearby Live Vehicles around User's Current Location (Bolt / PickMe Style)
-    var fleetData = [
-      { k: 'tuktuk', lat: base[0] + 0.0018, lng: base[1] + 0.0015, dLat: 0.00004, dLng: -0.00003, ang: 315 },
-      { k: 'tuktuk', lat: base[0] - 0.0015, lng: base[1] + 0.0020, dLat: -0.00003, dLng: -0.00004, ang: 225 },
-      { k: 'bike',   lat: base[0] + 0.0012, lng: base[1] - 0.0019, dLat: 0.00005, dLng: 0.00004, ang: 45 },
-      { k: 'car',    lat: base[0] - 0.0021, lng: base[1] - 0.0014, dLat: 0.00003, dLng: 0.00005, ang: 60 },
-      { k: 'van',    lat: base[0] + 0.0024, lng: base[1] - 0.0008, dLat: -0.00004, dLng: 0.00002, ang: 150 },
-      { k: 'bike',   lat: base[0] - 0.0009, lng: base[1] + 0.0011, dLat: 0.00004, dLng: -0.00005, ang: 310 }
-    ];
-
-    fleetData.forEach(function(v) {
-      var mk = window.L.marker(new Array(v.lat, v.lng), { icon: makeVehIcon(v.k, v.ang), interactive: false }).addTo(m);
-      v.mk = mk;
-      fleetMarkers.push(mk);
+    onlineList.forEach(function(d) {
+      if (typeof d.lat === 'number' && typeof d.lng === 'number') {
+        var mk = window.L.marker(new Array(d.lat, d.lng), { icon: makeMapVehMarker(d.veh || 'tuktuk', 'SameDay Partner: ' + d.phone) }).addTo(m);
+        partnerMarkers.push(mk);
+      }
     });
+  }
 
-    // Smooth 60fps-style continuous glide every 300ms with CSS linear interpolation
-    fleetTimer = setInterval(function() {
-      if (!document.getElementById('sdRideMap')) { clearInterval(fleetTimer); return; }
-      var center = window.SD.myGpsLatLng || base;
-      fleetData.forEach(function(v) {
-        v.lat += v.dLat;
-        v.lng += v.dLng;
-        if (Math.abs(v.lat - center[0]) > 0.0045) { v.dLat = -v.dLat; v.ang = (v.ang + 180) % 360; }
-        if (Math.abs(v.lng - center[1]) > 0.0045) { v.dLng = -v.dLng; v.ang = (v.ang + 180) % 360; }
-        v.mk.setLatLng(new Array(v.lat, v.lng));
+  function startTrueLiveUserGps(m) {
+    if (!navigator.geolocation) return;
+    if (userWatch !== null) navigator.geolocation.clearWatch(userWatch);
+
+    // Immediately center on user's REAL live GPS when entering Ride map
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      var la = pos.coords.latitude, ln = pos.coords.longitude;
+      window.SD.myGpsLatLng = new Array(la, ln);
+      m.setView(window.SD.myGpsLatLng, 17, { animate: false });
+      m.eachLayer(function(l) {
+        if (l instanceof window.L.Marker && partnerMarkers.indexOf(l) === -1) l.setLatLng(window.SD.myGpsLatLng);
       });
-    }, 300);
+      syncRealOnlinePartners(m);
+    }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
+
+    // Continuously follow user as they move in real life
+    userWatch = navigator.geolocation.watchPosition(function(pos) {
+      var la = pos.coords.latitude, ln = pos.coords.longitude;
+      window.SD.myGpsLatLng = new Array(la, ln);
+      m.eachLayer(function(l) {
+        if (l instanceof window.L.Marker && partnerMarkers.indexOf(l) === -1) l.setLatLng(window.SD.myGpsLatLng);
+      });
+      syncRealOnlinePartners(m);
+    }, function() {}, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
   }
 
   setInterval(function() {
     var m = window.SD && window.SD.activeMap;
-    if (m && document.getElementById('sdRideMap') && !m._sdBoltRadarStarted) {
-      m._sdBoltRadarStarted = true;
-      startBoltRadar(m);
+    if (!m || !document.getElementById('sdRideMap')) return;
+    if (!m._sdRealGpsStarted) {
+      m._sdRealGpsStarted = true;
+      startTrueLiveUserGps(m);
     }
-  }, 200);
+    syncRealOnlinePartners(m);
+  }, 1500);
 })();
