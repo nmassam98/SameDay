@@ -1240,3 +1240,82 @@ window.SD.openOtherService = function(ov, type) {
     });
   }, 150);
 })();
+(function sdProject04BoltStyleLiveGpsAndMovingVehicles() {
+  var st = document.createElement('style');
+  st.textContent = '.sd-live-veh{transition:transform 0.25s linear;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.35));pointer-events:none}';
+  document.head.appendChild(st);
+
+  var watchId = null, fleetTimer = null, fleetMarkers = new Array();
+
+  function makeVehIcon(kind, deg) {
+    return window.L.divIcon({
+      className: '',
+      html: '<div class="sd-live-veh" style="width:38px;height:38px;transform:rotate(' + deg + 'deg);">' + window.SD.svg(kind, 38) + '</div>',
+      iconSize: new Array(38, 38),
+      iconAnchor: new Array(19, 19)
+    });
+  }
+
+  function startBoltRadar(m) {
+    if (!m || !window.L) return;
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    if (fleetTimer !== null) clearInterval(fleetTimer);
+    fleetMarkers.forEach(function(mk) { if (m.hasLayer(mk)) m.removeLayer(mk); });
+    fleetMarkers = new Array();
+
+    var base = window.SD.myGpsLatLng || new Array(m.getCenter().lat, m.getCenter().lng);
+
+    // 1. Continuous Real-Time User Live GPS Location (Moves automatically wherever you go!)
+    if (navigator.geolocation) {
+      watchId = navigator.geolocation.watchPosition(function(pos) {
+        var la = pos.coords.latitude, ln = pos.coords.longitude;
+        window.SD.myGpsLatLng = new Array(la, ln);
+        m.eachLayer(function(l) {
+          if (l instanceof window.L.Marker && fleetMarkers.indexOf(l) === -1) {
+            l.setLatLng(window.SD.myGpsLatLng);
+          }
+        });
+        if (window.SD.user && window.SD.user.online && window.SD.user.role.indexOf('Driver') !== -1) {
+          localStorage.setItem('sd_driver_live_pos', JSON.stringify({ lat: la, lng: ln, ts: Date.now() }));
+        }
+      }, function() {}, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
+    }
+
+    // 2. Spawn 6 Smooth 60fps Nearby Live Vehicles around User's Current Location (Bolt / PickMe Style)
+    var fleetData = [
+      { k: 'tuktuk', lat: base[0] + 0.0018, lng: base[1] + 0.0015, dLat: 0.00004, dLng: -0.00003, ang: 315 },
+      { k: 'tuktuk', lat: base[0] - 0.0015, lng: base[1] + 0.0020, dLat: -0.00003, dLng: -0.00004, ang: 225 },
+      { k: 'bike',   lat: base[0] + 0.0012, lng: base[1] - 0.0019, dLat: 0.00005, dLng: 0.00004, ang: 45 },
+      { k: 'car',    lat: base[0] - 0.0021, lng: base[1] - 0.0014, dLat: 0.00003, dLng: 0.00005, ang: 60 },
+      { k: 'van',    lat: base[0] + 0.0024, lng: base[1] - 0.0008, dLat: -0.00004, dLng: 0.00002, ang: 150 },
+      { k: 'bike',   lat: base[0] - 0.0009, lng: base[1] + 0.0011, dLat: 0.00004, dLng: -0.00005, ang: 310 }
+    ];
+
+    fleetData.forEach(function(v) {
+      var mk = window.L.marker(new Array(v.lat, v.lng), { icon: makeVehIcon(v.k, v.ang), interactive: false }).addTo(m);
+      v.mk = mk;
+      fleetMarkers.push(mk);
+    });
+
+    // Smooth 60fps-style continuous glide every 300ms with CSS linear interpolation
+    fleetTimer = setInterval(function() {
+      if (!document.getElementById('sdRideMap')) { clearInterval(fleetTimer); return; }
+      var center = window.SD.myGpsLatLng || base;
+      fleetData.forEach(function(v) {
+        v.lat += v.dLat;
+        v.lng += v.dLng;
+        if (Math.abs(v.lat - center[0]) > 0.0045) { v.dLat = -v.dLat; v.ang = (v.ang + 180) % 360; }
+        if (Math.abs(v.lng - center[1]) > 0.0045) { v.dLng = -v.dLng; v.ang = (v.ang + 180) % 360; }
+        v.mk.setLatLng(new Array(v.lat, v.lng));
+      });
+    }, 300);
+  }
+
+  setInterval(function() {
+    var m = window.SD && window.SD.activeMap;
+    if (m && document.getElementById('sdRideMap') && !m._sdBoltRadarStarted) {
+      m._sdBoltRadarStarted = true;
+      startBoltRadar(m);
+    }
+  }, 200);
+})();
