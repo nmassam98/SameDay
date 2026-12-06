@@ -1870,3 +1870,49 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
+(function sdV18MaxScaleZeroWhiteFlashAndHalfScreenSplash() {
+  // 1. Maximum Card Icon Scale (1.62x) without overlapping text + Zero White Flash before Transparent!
+  var st = document.createElement('style');
+  st.textContent = `
+    .sd-main .sd-tile { min-height: 138px !important; padding: 14px 8px 12px !important; }
+    .sd-main img.sd-home-3d, .sd-main img.sd-real-png {
+      width: 104px !important; height: 80px !important;
+      object-fit: contain !important;
+      transform: scale(1.62) !important;
+      transform-origin: center center !important;
+      margin: 6px auto 12px !important;
+      opacity: 0; transition: opacity 0.14s ease;
+    }
+    .sd-main img.sd-veh-png { margin: 6px 12% 6px auto !important; }
+    img.sd-real-png[data-v18ok="1"] { opacity: 1 !important; }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Replace old SVG Splash immediately with Giant Half-Screen Transparent tuktuk.png!
+  var oldSp = document.getElementById('sdSplash');
+  if (oldSp) oldSp.remove();
+
+  if (!sessionStorage.getItem('sd_v18_hero_splash')) {
+    sessionStorage.setItem('sd_v18_hero_splash', '1');
+    var sp = window.SD.el('div', 'position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#1e293b,#090d16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.35s ease;');
+    var heroTuk = document.createElement('img');
+    heroTuk.style.cssText = 'width:78vw;max-width:340px;height:260px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 18px 34px rgba(22,163,74,0.55));opacity:0;transition:opacity 0.18s ease;';
+    if (window.SD._v15Ray) {
+      window.SD._v15Ray('tuktuk.png', function(u) { heroTuk.src = u; heroTuk.style.opacity = '1'; });
+    } else {
+      heroTuk.src = 'tuktuk.png'; heroTuk.style.opacity = '1';
+    }
+    sp.appendChild(heroTuk);
+    sp.appendChild(window.SD.el('div', 'font-size:1.85rem;font-weight:900;margin-top:10px;background:linear-gradient(90deg,#ff914d,#ff5e62,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent;', 'SameDay.com.lk'));
+    sp.appendChild(window.SD.el('div', 'font-size:0.78rem;color:#94a3b8;margin-top:4px;font-weight:700;', 'SRI LANKA SUPER APP'));
+    document.body.appendChild(sp);
+    setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 1400);
+  }
+
+  // 3. Reveal each card icon ONLY after its transparent data URL is ready (Zero White Flash on Refresh!)
+  setInterval(function() {
+    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
+      if (im.src && im.src.indexOf('data:image/png') === 0) im.dataset.v18ok = '1';
+    });
+  }, 60);
+})();
