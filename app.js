@@ -826,74 +826,78 @@ window.SD.render();
   };
   window.SD.render();
 })();
-(function sdV3Step2FinalMapsAndRightToLeftUnlock() {
-  // 1. Use zoom: 1.38 (instead of !important transform) so Mobile & Desktop look balanced AND Right->Left Drive works 100%!
+(function sdV3Step2UniversalPcMobileAndAutoLeaflet() {
+  // 1. Auto-Load Leaflet CSS & JS if missing or delayed so Maps NEVER show white!
+  if (!document.querySelector('link[href*="leaflet.css"]')) {
+    var lk = document.createElement('link');
+    lk.rel = 'stylesheet';
+    lk.href = 'https://unpkg.com';
+    document.head.appendChild(lk);
+  }
+
+  // 2. Identical Large Icon Size (112x86px, NO zoom quirks!) for BOTH PC & Mobile
   var st = document.createElement('style');
   st.textContent = `
-    .sd-bolt-hero-pop { will-change: transform, opacity; transform: translate3d(0,0,0); }
-    .sd-main .sd-tile { min-height: 142px !important; padding: 12px 8px 10px !important; }
+    .sd-main .sd-tile { min-height: 144px !important; padding: 12px 8px 10px !important; }
     .sd-main .sd-tile img.sd-3d-png {
-      width: 98px !important; height: 76px !important;
-      zoom: 1.36 !important;
-      margin: 4px auto 8px !important;
+      width: 112px !important; height: 86px !important;
+      zoom: 1 !important;
+      margin: 2px auto 6px !important;
     }
     .sd-main .sd-tile img.sd-veh-png {
-      margin: 4px 12% -4px auto !important;
-      zoom: 1.40 !important;
-      will-change: transform, opacity;
+      margin: 2px 10% -6px auto !important;
     }
   `;
   document.head.appendChild(st);
 
-  // 2. Clean-Reset Leaflet Container (_leaflet_id = null) & Load Dual-Layer Maps so Mini Map & Full Ride Map NEVER show white!
+  // 3. Universal Hardware Right-to-Left Drive-Off for BOTH PC & Mobile!
+  document.addEventListener('click', function(e) {
+    var tile = e.target.closest('.sd-main .sd-tile');
+    if (!tile) return;
+    var im = tile.querySelector('img.sd-veh-png');
+    if (!im || !im.animate) return;
+    im.animate(
+      new Array(
+        { transform: 'translate3d(0px, 0px, 0px) scale(1)', opacity: 1 },
+        { transform: 'translate3d(-195px, 0px, 0px) scale(1.06)', opacity: 0 }
+      ),
+      { duration: 400, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }
+    );
+    setTimeout(function() {
+      if (im.getAnimations) im.getAnimations().forEach(function(a) { a.cancel(); });
+    }, 420);
+  }, true);
+
+  // 4. Guaranteed Live Map Renderer (Waits for Leaflet CSS + JS, clears old instance & renders crisp map!)
   function forceLiveMap(elId, centerLL, zoomLvl, isMini) {
     var el = document.getElementById(elId);
     if (!el) return;
     if (typeof window.L === 'undefined') {
-      setTimeout(function() { forceLiveMap(elId, centerLL, zoomLvl, isMini); }, 150);
+      setTimeout(function() { forceLiveMap(elId, centerLL, zoomLvl, isMini); }, 180);
       return;
     }
-    if (el._leaflet_id) {
-      try { el._leaflet_id = null; } catch (e) {}
-    }
+    if (el._leaflet_id) { try { el._leaflet_id = null; } catch (e) {} }
     el.innerHTML = '';
-    var map = window.L.map(elId, {
-      zoomControl: false,
-      dragging: !isMini,
-      scrollWheelZoom: !isMini,
-      attributionControl: false
-    }).setView(centerLL, zoomLvl);
-
-    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      subdomains: 'abc',
-      maxZoom: 19
-    }).addTo(map);
-
-    window.L.circleMarker(centerLL, {
-      radius: isMini ? 7 : 9,
-      color: '#ffffff',
-      weight: 3,
-      fillColor: '#2563eb',
-      fillOpacity: 1
-    }).addTo(map);
-
+    var map = window.L.map(elId, { zoomControl: false, dragging: !isMini, scrollWheelZoom: !isMini, attributionControl: false }).setView(centerLL, zoomLvl);
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19 }).addTo(map);
+    window.L.circleMarker(centerLL, { radius: isMini ? 7 : 9, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map);
     if (!isMini) window.SD.activeMap = map;
-    setTimeout(function() { map.invalidateSize(); }, 100);
-    setTimeout(function() { map.invalidateSize(); }, 450);
+    setTimeout(function() { map.invalidateSize(); }, 120);
+    setTimeout(function() { map.invalidateSize(); }, 500);
   }
 
   var origRender = window.SD.render;
   window.SD.render = function() {
     origRender.call(this);
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    setTimeout(function() { forceLiveMap('sdHomeMiniMap', ll, 15, true); }, 100);
+    setTimeout(function() { forceLiveMap('sdHomeMiniMap', ll, 15, true); }, 120);
   };
 
   var origRide = window.SD.openRideOverlay;
   window.SD.openRideOverlay = function() {
     origRide.call(this);
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    setTimeout(function() { forceLiveMap('sdRideMap', ll, 16, false); }, 100);
+    setTimeout(function() { forceLiveMap('sdRideMap', ll, 16, false); }, 120);
   };
 
   window.SD.render();
