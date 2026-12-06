@@ -1970,18 +1970,19 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
-(function sdV23CleanRoadBelowAndCompositorRtlDrive() {
-  // 1. Keep Vehicle Icons Full-Size & Push 3D Asphalt Road Slightly Down (Almost touching, zero overlap!)
+(function sdV24ExactRoadKissAndDirectGpuRtlDrive() {
+  // 1. Hairline 2px Gap between Vehicle Tires & 3D Asphalt Road (No overlap, no big gap!)
   var st = document.createElement('style');
   st.textContent = `
-    .sd-main .sd-tile { min-height: 146px !important; padding: 14px 8px 10px !important; }
+    .sd-main .sd-tile { min-height: 140px !important; padding: 12px 8px 10px !important; }
     .sd-main .sd-tile img.sd-veh-png {
-      margin: 4px 12% 4px auto !important;
-      transform: scale(1.58) !important;
+      margin: 4px 12% 0px auto !important;
+      transform: scale(1.56) !important;
       transform-origin: center bottom !important;
       position: relative; z-index: 3;
+      will-change: transform, opacity;
     }
-    .sd-road-bar { margin: 10px auto 6px !important; position: relative; z-index: 2; }
+    .sd-road-bar { margin: 2px auto 6px !important; position: relative; z-index: 2; }
     #sdBoltAuthGate img.sd-real-png:not([data-v21ok="1"]) { opacity: 0 !important; }
     #sdBoltAuthGate img.sd-real-png[data-v21ok="1"] { opacity: 1 !important; transition: opacity 0.1s ease; }
   `;
@@ -1999,7 +2000,7 @@ window.SD.openOtherService = function(ov, type) {
     }
   }, 120);
 
-  // 3. Hardware-Accelerated 120fps Right-to-Left Drive-Off (Bypasses all old CSS animation locks!)
+  // 3. Direct GPU Transform Right-to-Left Drive-Off (Bypasses ALL CSS animations 100%!)
   document.addEventListener('click', function(e) {
     var tile = e.target.closest('.sd-main .sd-tile');
     if (!tile) return;
@@ -2014,24 +2015,28 @@ window.SD.openOtherService = function(ov, type) {
     var k = im.dataset.key || im.alt;
     var svc = k === 'car' ? 'rental' : (k === 'truck' ? 'truck' : 'ride');
 
-    if (im.animate) {
-      im.animate([
-        { transform: 'translateX(0px) scale(1.58)', opacity: 1 },
-        { transform: 'translateX(-190px) scale(1.64)', opacity: 0 }
-      ], { duration: 410, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
-    }
+    // Stop idle cruise & glide smoothly from Right -> Left using direct GPU transform!
+    im.style.setProperty('animation', 'none', 'important');
+    im.style.setProperty('transition', 'transform 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease', 'important');
+    requestAnimationFrame(function() {
+      im.style.setProperty('transform', 'translate3d(-190px, 0, 0) scale(1.62)', 'important');
+      im.style.setProperty('opacity', '0', 'important');
+    });
 
     [0, 55, 110, 165].forEach(function(ms, idx) {
       setTimeout(function() {
         var puff = document.createElement('span');
         var col = document.body.classList.contains('dark-mode') ? 'rgba(226,232,240,0.92)' : 'rgba(51,65,85,0.8)';
-        puff.style.cssText = 'position:absolute;top:56px;right:' + (11 + idx * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,' + col + ',transparent);filter:blur(4px);pointer-events:none;animation:sdTailpipeExhaust 0.44s ease-out forwards;z-index:15;';
+        puff.style.cssText = 'position:absolute;top:54px;right:' + (11 + idx * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,' + col + ',transparent);filter:blur(4px);pointer-events:none;animation:sdTailpipeExhaust 0.44s ease-out forwards;z-index:15;';
         tile.appendChild(puff); setTimeout(function() { puff.remove(); }, 450);
       }, ms);
     });
 
     setTimeout(function() {
-      if (im.getAnimations) im.getAnimations().forEach(function(a) { a.cancel(); });
+      im.style.removeProperty('transition');
+      im.style.removeProperty('transform');
+      im.style.removeProperty('opacity');
+      im.style.setProperty('animation', 'sdCruise 1.7s ease-in-out infinite', 'important');
       delete tile.dataset.busy;
       window.SD.openService(svc);
     }, 410);
