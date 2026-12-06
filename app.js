@@ -1967,3 +1967,23 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
+(function sdFixDarkTransparencyAndLightSmokeSteam() {
+  // 1. Wipe the old white background box in Dark Mode so 3D icons are 100% transparent in BOTH modes!
+  var st = document.createElement('style');
+  st.textContent = `
+    body.dark-mode .sd-real-png, body:not(.dark-mode) .sd-real-png {
+      background: transparent !important;
+      mix-blend-mode: normal !important;
+      padding: 0 !important;
+      border-radius: 0 !important;
+    }
+    /* High-contrast visible Exhaust Smoke & Hot Burger Steam in BOTH Light Mode & Dark Mode! */
+    body:not(.dark-mode) .sd-main .sd-tile span[style*="sdTailpipeExhaust"] {
+      background: radial-gradient(circle, rgba(51,65,85,0.78), rgba(100,116,139,0)) !important;
+    }
+    body:not(.dark-mode) .sd-main .sd-tile span[style*="sdWispySteam"] {
+      background: radial-gradient(ellipse, rgba(71,85,105,0.72), rgba(148,163,184,0)) !important;
+    }
+  `;
+  document.head.appendChild(st);
+})();
