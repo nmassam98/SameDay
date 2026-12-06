@@ -1825,7 +1825,7 @@ window.SD.openOtherService = function(ov, type) {
   var pngCache = {};
   var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
 
-  // 1. Corner Flood-Fill Background Removal + Auto-Crop (Makes Truck, Car & Tuk-Tuk Equal Full Size!)
+  // 1. True Corner-Sampled Color Distance Flood-Fill (Removes 100% White & Gray Studio Backgrounds!)
   function processPro3DPng(src, cb) {
     if (pngCache[src]) { if (cb) cb(pngCache[src]); return; }
     var im = new Image(); im.crossOrigin = 'anonymous';
@@ -1835,19 +1835,20 @@ window.SD.openOtherService = function(ov, type) {
         var c = document.createElement('canvas'); c.width = w; c.height = h;
         var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
         var id = ctx.getImageData(0, 0, w, h), d = id.data;
+        var br = d[0], bg = d[1], bb = d[2];
         var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
 
         function isBg(idx) {
-          var p = idx * 4, r = d[p], g = d[p + 1], b = d[p + 2];
-          var max = Math.max(r, g, b), min = Math.min(r, g, b);
-          return max > 205 && (max - min) < 30;
+          var p = idx * 4, dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
+          return (dr * dr + dg * dg + db * db) < 6800 || (d[p] > 215 && d[p + 1] > 215 && d[p + 2] > 215);
         }
         function push(x, y) {
           if (x < 0 || y < 0 || x >= w || y >= h) return;
           var idx = y * w + x;
           if (!vis[idx] && isBg(idx)) { vis[idx] = 1; q[tail++] = idx; }
         }
-        push(0, 0); push(w - 1, 0); push(0, h - 1); push(w - 1, h - 1);
+        for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+        for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
         while (head < tail) {
           var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
           d[cur * 4 + 3] = 0;
@@ -1855,13 +1856,12 @@ window.SD.openOtherService = function(ov, type) {
         }
         ctx.putImageData(id, 0, 0);
 
-        // Auto-trim empty transparent margins so Truck & Car fill the exact same visual size
         var minX = w, minY = h, maxX = 0, maxY = 0;
-        for (var y = 0; y < h; y++) {
-          for (var x = 0; x < w; x++) {
-            if (d[(y * w + x) * 4 + 3] > 20) {
-              if (x < minX) minX = x; if (x > maxX) maxX = x;
-              if (y < minY) minY = y; if (y > maxY) maxY = y;
+        for (var yy = 0; yy < h; yy++) {
+          for (var xx = 0; xx < w; xx++) {
+            if (d[(yy * w + xx) * 4 + 3] > 25) {
+              if (xx < minX) minX = xx; if (xx > maxX) maxX = xx;
+              if (yy < minY) minY = yy; if (yy > maxY) maxY = yy;
             }
           }
         }
@@ -1870,9 +1870,7 @@ window.SD.openOtherService = function(ov, type) {
           var out = document.createElement('canvas'); out.width = cw; out.height = ch;
           out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
           pngCache[src] = out.toDataURL('image/png');
-        } else {
-          pngCache[src] = c.toDataURL('image/png');
-        }
+        } else { pngCache[src] = c.toDataURL('image/png'); }
         if (cb) cb(pngCache[src]);
       } catch (e) { if (cb) cb(src); }
     };
@@ -1880,26 +1878,22 @@ window.SD.openOtherService = function(ov, type) {
   }
   Object.keys(fileMap).forEach(function(k) { processPro3DPng(fileMap[k]); });
 
-  // 2. Override window.SD.svg (Equal 88px Size for Truck & All Services, Zero Uncleaned Flash!)
   var baseSvg = window.SD.svg;
   var pinSvg = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;pointer-events:none;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-
   window.SD.svg = function(key, sz) {
     if (key === 'pin') return pinSvg;
     if (fileMap[key]) {
       var w = (sz && sz >= 36) ? 88 : (sz || 78);
       var fn = fileMap[key], ready = !!pngCache[fn];
       var cls = (key === 'tuktuk' || key === 'car' || key === 'truck' || key === 'bike' || key === 'van') ? 'sd-home-3d sd-real-png sd-veh-png' : 'sd-home-3d sd-real-png';
-      return '<img class="' + cls + '" data-fn="' + fn + '" data-ok="' + (ready ? '1' : '0') + '" src="' + (pngCache[fn] || fn) + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;opacity:' + (ready ? '1' : '0') + ';" alt="' + key + '">';
+      return '<img class="' + cls + '" data-fn="' + fn + '" src="' + (pngCache[fn] || fn) + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;opacity:' + (ready ? '1' : '0') + ';" alt="' + key + '">';
     }
     return baseSvg.call(this, key, sz);
   };
 
-  // 3. Rebuild Sign-In Gate immediately so Refresh after Logout NEVER flashes old Tuk-Tuk!
   var oldGate = document.getElementById('sdBoltAuthGate');
   if (oldGate) { oldGate.remove(); if (window.SD.enforceAuthGate) window.SD.enforceAuthGate(); }
 
-  // 4. Giant 320px Transparent Splash Tuk-Tuk
   var oldSp = document.getElementById('sdSplash');
   if (oldSp) oldSp.remove();
   if (!sessionStorage.getItem('sd_v7_clean_splash')) {
@@ -1914,18 +1908,18 @@ window.SD.openOtherService = function(ov, type) {
     setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 1400);
   }
 
-  // 5. Realistic Blurred Rear Exhaust Smoke (Right Side) + Wispy Hot Burger Steam
+  // 2. Kill ALL old left-side dots (.sd-fx, .sd-fx-dot) & spawn realistic exhaust ONLY from vehicle tailpipe (top: 54px; right: 12%)!
   var st = document.createElement('style');
   st.textContent = `
+    .sd-fx, .sd-fx-dot { display: none !important; opacity: 0 !important; }
     .sd-main .sd-tile { height: auto !important; min-height: 126px !important; padding: 10px 8px 12px !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: center !important; }
     .sd-main .sd-tile img.sd-veh-png { margin: 0 8% -4px auto !important; }
     @keyframes sdAsphaltFlow { 0% { background-position: 0 0; } 100% { background-position: 44px 0; } }
     @keyframes sdDriveAway { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-165px); opacity: 0; } }
-    @keyframes sdRealExhaust { 0% { transform: translate(0,0) scale(0.4); opacity: 0.75; } 100% { transform: translate(48px,-18px) scale(2.4); opacity: 0; } }
-    @keyframes sdWispySteam { 0% { transform: translateY(0) scaleX(0.8); opacity: 0; } 35% { opacity: 0.65; } 100% { transform: translateY(-34px) scaleX(1.5); opacity: 0; } }
+    @keyframes sdTailpipeExhaust { 0% { transform: translate(0,0) scale(0.45); opacity: 0.85; } 100% { transform: translate(44px,-14px) scale(2.5); opacity: 0; } }
+    @keyframes sdWispySteam { 0% { transform: translateY(0) scaleX(0.8); opacity: 0; } 35% { opacity: 0.7; } 100% { transform: translateY(-32px) scaleX(1.5); opacity: 0; } }
     .sd-road-bar { width: 86% !important; height: 9px !important; margin: 0 auto 6px !important; border-radius: 6px !important; background: linear-gradient(180deg,#334155,#0f172a) !important; position: relative !important; overflow: hidden !important; transform: perspective(60px) rotateX(28deg) !important; }
     .sd-road-bar::after { content: ''; position: absolute; inset: 3px 0; background: repeating-linear-gradient(90deg,#f8fafc 0 12px,transparent 12px 22px); animation: sdAsphaltFlow 0.55s linear infinite; }
-    .sd-fx-dot { display: none !important; }
   `;
   document.head.appendChild(st);
 
@@ -1941,10 +1935,9 @@ window.SD.openOtherService = function(ov, type) {
       }
     });
 
-    // Attach realistic rear exhaust puffs & wispy burger steam
     document.querySelectorAll('.sd-main .sd-tile').forEach(function(tile) {
-      if (tile.dataset.sdProFx) return;
-      tile.dataset.sdProFx = '1';
+      if (tile.dataset.sdTailpipeOk) return;
+      tile.dataset.sdTailpipeOk = '1';
       var txt = tile.textContent.toLowerCase();
       var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
       var isFood = txt.indexOf('food') !== -1 || txt.indexOf('உணவு') !== -1 || txt.indexOf('ආහාර') !== -1;
@@ -1953,17 +1946,17 @@ window.SD.openOtherService = function(ov, type) {
         setInterval(function() {
           if (!document.body.contains(tile)) return;
           var wisp = document.createElement('span');
-          wisp.style.cssText = 'position:absolute;top:24%;left:' + (42 + Math.round(Math.random() * 14)) + '%;width:12px;height:22px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,0.85),rgba(255,255,255,0));filter:blur(3.5px);pointer-events:none;animation:sdWispySteam 1.3s ease-out forwards;z-index:10;';
+          wisp.style.cssText = 'position:absolute;top:18px;left:' + (42 + Math.round(Math.random() * 14)) + '%;width:12px;height:20px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,0.85),rgba(255,255,255,0));filter:blur(3.5px);pointer-events:none;animation:sdWispySteam 1.3s ease-out forwards;z-index:10;';
           tile.appendChild(wisp); setTimeout(function() { wisp.remove(); }, 1320);
         }, 700);
       }
 
       if (isVeh) {
         tile.addEventListener('click', function() {
-          [0, 60, 120, 180].forEach(function(ms, i) {
+          [0, 55, 110, 165].forEach(function(ms, i) {
             setTimeout(function() {
               var puff = document.createElement('span');
-              puff.style.cssText = 'position:absolute;bottom:20px;right:' + (10 + i * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,rgba(226,232,240,0.9),rgba(148,163,184,0));filter:blur(4px);pointer-events:none;animation:sdRealExhaust 0.45s ease-out forwards;z-index:12;';
+              puff.style.cssText = 'position:absolute;top:52px;right:' + (10 + i * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,rgba(226,232,240,0.92),rgba(148,163,184,0));filter:blur(4px);pointer-events:none;animation:sdTailpipeExhaust 0.45s ease-out forwards;z-index:12;';
               tile.appendChild(puff); setTimeout(function() { puff.remove(); }, 460);
             }, ms);
           });
