@@ -1970,72 +1970,66 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
-(function sdV21MicroRoadGapZeroWhiteSignInAndDelayedRtl() {
-  // 1. Hairline 2px Gap between Vehicle Tires & 3D Asphalt Road + Zero White Flash on Sign-In Tuk-Tuk
+(function sdV22TightTireOnRoadAndGuaranteedRtlDrive() {
+  // 1. Bring Vehicle Tires right onto the 3D Asphalt Road (-14px bottom margin) + Override sdDriveAway to Right->Left!
   var st = document.createElement('style');
   st.textContent = `
-    .sd-main .sd-tile { min-height: 138px !important; padding: 12px 8px 10px !important; }
+    .sd-main .sd-tile { min-height: 132px !important; padding: 10px 8px 10px !important; }
     .sd-main .sd-tile img.sd-veh-png {
-      margin: 4px 12% 2px auto !important;
+      margin: 2px 12% -14px auto !important;
       transform: scale(1.52) !important;
       transform-origin: center bottom !important;
+      position: relative; z-index: 3;
     }
-    .sd-road-bar { margin: 2px auto 6px !important; }
+    .sd-road-bar { margin: 0 auto 6px !important; position: relative; z-index: 2; }
     #sdBoltAuthGate img.sd-real-png:not([data-v21ok="1"]) { opacity: 0 !important; }
-    #sdBoltAuthGate img.sd-real-png[data-v21ok="1"] { opacity: 1 !important; transition: opacity 0.12s ease; }
-    @keyframes sdRtlBoltDrive {
+    #sdBoltAuthGate img.sd-real-png[data-v21ok="1"] { opacity: 1 !important; transition: opacity 0.1s ease; }
+    @keyframes sdDriveAway {
       0% { transform: translateX(0) scale(1.52); opacity: 1; }
       100% { transform: translateX(-185px) scale(1.58); opacity: 0; }
-    }
-    @keyframes sdRtlExhaust {
-      0% { transform: translate(0,0) scale(0.45); opacity: 0.9; }
-      100% { transform: translate(46px,-14px) scale(2.5); opacity: 0; }
     }
   `;
   document.head.appendChild(st);
 
-  // 2. Make Sign-In Tuk-Tuk 100% Transparent BEFORE showing it (Zero White Flash!)
+  // 2. Clean Sign-In Tuk-Tuk Transparency & Bind Direct Delayed Right-to-Left Drive-Off on ALL Vehicle Tiles
   setInterval(function() {
     var gateImg = document.querySelector('#sdBoltAuthGate img.sd-real-png');
     if (gateImg && gateImg.dataset.v21ok !== '1') {
-      if (gateImg.src && gateImg.src.indexOf('data:image/png') === 0) {
-        gateImg.dataset.v21ok = '1';
-      } else if (window.SD._v15Ray && !gateImg.dataset.v21req) {
+      if (gateImg.src && gateImg.src.indexOf('data:image/png') === 0) gateImg.dataset.v21ok = '1';
+      else if (window.SD._v15Ray && !gateImg.dataset.v21req) {
         gateImg.dataset.v21req = '1';
         window.SD._v15Ray('tuktuk.png', function(u) { gateImg.src = u; gateImg.dataset.v21ok = '1'; });
       }
     }
-  }, 60);
 
-  // 3. Intercept Vehicle Card Click -> Play Full 380ms Right-to-Left Drive + Smoke FIRST -> Then Open Page!
-  document.addEventListener('click', function(e) {
-    var tile = e.target.closest('.sd-tile');
-    if (!tile || tile.dataset.sdPlayingRtl) return;
-    var im = tile.querySelector('img.sd-veh-png');
-    if (!im) return;
+    document.querySelectorAll('.sd-main .sd-tile').forEach(function(tile) {
+      var im = tile.querySelector('img.sd-veh-png');
+      if (!im || tile.dataset.v22Bound) return;
+      tile.dataset.v22Bound = '1';
+      var k = im.dataset.key || im.alt;
+      var svc = k === 'car' ? 'rental' : (k === 'truck' ? 'truck' : 'ride');
 
-    e.preventDefault();
-    e.stopPropagation();
-    tile.dataset.sdPlayingRtl = '1';
+      tile.onclick = function(e) {
+        if (e) e.stopPropagation();
+        if (tile.dataset.busy) return;
+        tile.dataset.busy = '1';
 
-    var k = im.dataset.key || im.alt;
-    var svc = k === 'car' ? 'rental' : (k === 'truck' ? 'truck' : 'ride');
+        im.style.setProperty('animation', 'sdDriveAway 0.42s cubic-bezier(0.4,0,0.2,1) forwards', 'important');
+        [0, 55, 110, 165].forEach(function(ms, idx) {
+          setTimeout(function() {
+            var puff = document.createElement('span');
+            var col = document.body.classList.contains('dark-mode') ? 'rgba(226,232,240,0.92)' : 'rgba(51,65,85,0.8)';
+            puff.style.cssText = 'position:absolute;top:52px;right:' + (11 + idx * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,' + col + ',transparent);filter:blur(4px);pointer-events:none;animation:sdTailpipeExhaust 0.44s ease-out forwards;z-index:15;';
+            tile.appendChild(puff); setTimeout(function() { puff.remove(); }, 450);
+          }, ms);
+        });
 
-    im.style.setProperty('animation', 'sdRtlBoltDrive 0.4s cubic-bezier(0.4,0,0.2,1) forwards', 'important');
-    [0, 55, 110, 165].forEach(function(ms, idx) {
-      setTimeout(function() {
-        var puff = document.createElement('span');
-        var col = document.body.classList.contains('dark-mode') ? 'rgba(226,232,240,0.92)' : 'rgba(51,65,85,0.8)';
-        puff.style.cssText = 'position:absolute;top:56px;right:' + (11 + idx * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,' + col + ',transparent);filter:blur(4px);pointer-events:none;animation:sdRtlExhaust 0.42s ease-out forwards;z-index:15;';
-        tile.appendChild(puff);
-        setTimeout(function() { puff.remove(); }, 430);
-      }, ms);
+        setTimeout(function() {
+          im.style.setProperty('animation', 'sdCruise 1.7s ease-in-out infinite', 'important');
+          delete tile.dataset.busy;
+          window.SD.openService(svc);
+        }, 410);
+      };
     });
-
-    setTimeout(function() {
-      im.style.setProperty('animation', 'sdCruise 1.7s ease-in-out infinite', 'important');
-      delete tile.dataset.sdPlayingRtl;
-      window.SD.openService(svc);
-    }, 390);
-  }, true);
+  }, 120);
 })();
