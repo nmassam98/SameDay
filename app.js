@@ -2042,3 +2042,8 @@ window.SD.openOtherService = function(ov, type) {
     }, 410);
   }, true);
 })();
+(function sdV25LowerVehicleTiresToKissRoad() {
+  var st = document.createElement('style');
+  st.textContent = '.sd-main .sd-tile img.sd-veh-png { top: 7px !important; }';
+  document.head.appendChild(st);
+})();
