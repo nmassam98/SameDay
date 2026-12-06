@@ -1987,125 +1987,11 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
-(function sdUniversalLanguageAndTrueCarBodyProtectFix() {
-  var safeCache = {};
-  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
-
-  // 1. Strict Outer-Background Flood-Fill (Protects White Car, White Truck & White Calendar 100%!)
-  function cleanOuterBgOnly(src, cb) {
-    if (safeCache[src]) { if (cb) cb(safeCache[src]); return; }
-    var im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = function() {
-      try {
-        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
-        var c = document.createElement('canvas'); c.width = w; c.height = h;
-        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
-        var id = ctx.getImageData(0, 0, w, h), d = id.data;
-        var br = d[0], bg = d[1], bb = d[2];
-        var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
-
-        function isOuterBg(idx) {
-          var p = idx * 4, dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
-          return (dr * dr + dg * dg + db * db) < 1650 && d[p] > 228 && d[p + 1] > 228 && d[p + 2] > 228;
-        }
-        function push(x, y) {
-          if (x < 0 || y < 0 || x >= w || y >= h) return;
-          var idx = y * w + x;
-          if (!vis[idx] && isOuterBg(idx)) { vis[idx] = 1; q[tail++] = idx; }
-        }
-        for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-        for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-        while (head < tail) {
-          var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
-          d[cur * 4 + 3] = 0;
-          push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
-        }
-        ctx.putImageData(id, 0, 0);
-        safeCache[src] = c.toDataURL('image/png');
-        if (cb) cb(safeCache[src]);
-      } catch (e) { if (cb) cb(src); }
-    };
-    im.src = src;
-  }
-  Object.keys(fileMap).forEach(function(k) { cleanOuterBgOnly(fileMap[k]); });
-
-  // 2. Language-Independent Service Key Tagging (100% Identical Behavior in EN, தமிழ் & සිංහල!)
-  var prevSvg = window.SD.svg;
-  window.SD.svg = function(key, sz) {
-    var html = prevSvg.call(this, key, sz);
-    if (fileMap[key]) {
-      var fn = fileMap[key];
-      html = html.replace('<img ', '<img data-key="' + key + '" ');
-      if (safeCache[fn]) html = html.replace(/src="[^"]+"/, 'src="' + safeCache[fn] + '"');
-    }
-    return html;
-  };
-
-  setInterval(function() {
-    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
-      var k = im.dataset.key, fn = fileMap[k];
-      if (!fn) return;
-      if (safeCache[fn] && im.src !== safeCache[fn]) im.src = safeCache[fn];
-      else if (!im.dataset.safeReq) { im.dataset.safeReq = '1'; cleanOuterBgOnly(fn, function(u) { im.src = u; }); }
-
-      var tile = im.parentElement;
-      if (!tile || !tile.closest('.sd-main') || tile.dataset.sdLangLock) return;
-      tile.dataset.sdLangLock = '1';
-      tile.classList.add('sd-tile');
-
-      var isVeh = (k === 'tuktuk' || k === 'car' || k === 'truck' || k === 'bike' || k === 'van');
-      var isFood = (k === 'food');
-
-      if (isVeh) {
-        im.classList.add('sd-veh-png');
-        im.style.animation = 'sdCruise 1.7s ease-in-out infinite';
-        if (!tile.querySelector('.sd-road-bar')) {
-          var rb = document.createElement('div'); rb.className = 'sd-road-bar';
-          im.insertAdjacentElement('afterend', rb);
-        }
-      } else if (isFood) {
-        im.style.animation = 'sdBurgerHot 2s ease-in-out infinite';
-      } else {
-        im.style.animation = 'sdBoxFloat 2.2s ease-in-out infinite';
-      }
-
-      var origClick = tile.onclick;
-      tile.onclick = function(e) {
-        if (tile.dataset.busy) return;
-        tile.dataset.busy = '1';
-        if (isVeh) {
-          im.style.animation = 'sdDriveAway 0.42s cubic-bezier(0.4,0,0.2,1) forwards';
-          [0, 55, 110, 165].forEach(function(ms, i) {
-            setTimeout(function() {
-              var puff = document.createElement('span');
-              puff.style.cssText = 'position:absolute;top:52px;right:' + (10 + i * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,rgba(71,85,105,0.85),rgba(148,163,184,0));filter:blur(4px);pointer-events:none;animation:sdTailpipeExhaust 0.45s ease-out forwards;z-index:12;';
-              tile.appendChild(puff); setTimeout(function() { puff.remove(); }, 460);
-            }, ms);
-          });
-        } else {
-          im.style.animation = 'sdPopGo 0.38s ease-out forwards';
-        }
-        setTimeout(function() {
-          im.style.animation = isVeh ? 'sdCruise 1.7s ease-in-out infinite' : (isFood ? 'sdBurgerHot 2s ease-in-out infinite' : 'sdBoxFloat 2.2s ease-in-out infinite');
-          delete tile.dataset.busy;
-          if (origClick) origClick.call(tile, e);
-        }, 410);
-      };
-    });
-  }, 150);
-
-  window.SD.render();
-})();
-(function sdZeroLoopZeroBlinkFinalFix() {
-  // 1. Kill ALL old background image loops so ZERO blinking ever happens again!
-    document.querySelectorAll('div[style*="2147483647"]').forEach(function(el) {
-    if (el.id !== 'sdBoltAuthGate') setTimeout(function() { el.remove(); }, 1300);
-  });
-
+(function sdProject07FinalCleanMaster() {
   var pureCache = {};
   var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
 
-  // 2. Clean ONLY pure outer white (R>246, G>246, B>246) once & update DOM directly without loops
+  // 1. Strict Outer Pure White Removal ONLY (R>246, G>246, B>246) -> Protects White Car, Truck & Calendar 100%!
   function cleanPureOuterWhite(fn, cb) {
     if (pureCache[fn]) { if (cb) cb(pureCache[fn]); return; }
     var im = new Image(); im.crossOrigin = 'anonymous';
@@ -2135,11 +2021,31 @@ window.SD.openOtherService = function(ov, type) {
         if (cb) cb(pureCache[fn]);
       } catch (e) { if (cb) cb(fn); }
     };
-    im.src = fn + '?v=final';
+    im.src = fn + '?v=clean7';
   }
   Object.keys(fileMap).forEach(function(k) { cleanPureOuterWhite(fileMap[k]); });
 
-  // 3. Single Source of Truth for Icons & Shop 3D Icons
+  // 2. Clean CSS (Zero Blink, Single 3D Road Bar, Tailpipe Exhaust & Burger Steam in Light & Dark Mode)
+  var st = document.createElement('style');
+  st.textContent = `
+    body.dark-mode .sd-real-png, body:not(.dark-mode) .sd-real-png { background: transparent !important; mix-blend-mode: normal !important; padding: 0 !important; border-radius: 0 !important; }
+    .sd-road-bar ~ .sd-road-bar { display: none !important; }
+    .sd-main .sd-tile { position: relative !important; overflow: hidden !important; height: auto !important; min-height: 126px !important; padding: 10px 8px 12px !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: center !important; }
+    .sd-main .sd-tile img.sd-veh-png { margin: 0 8% -4px auto !important; }
+    @keyframes sdCruise { 0%,100%{transform:translateX(-3px)} 50%{transform:translateX(4px) translateY(-1.5px)} }
+    @keyframes sdAsphaltFlow { 0% { background-position: 0 0; } 100% { background-position: 44px 0; } }
+    @keyframes sdBurgerHot { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05) translateY(-2px)} }
+    @keyframes sdBoxFloat { 0%,100%{transform:rotate(-2deg)} 50%{transform:rotate(2deg) scale(1.03)} }
+    @keyframes sdDriveAway { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-165px); opacity: 0; } }
+    @keyframes sdTailpipeExhaust { 0% { transform: translate(0,0) scale(0.45); opacity: 0.85; } 100% { transform: translate(44px,-14px) scale(2.5); opacity: 0; } }
+    @keyframes sdWispySteam { 0% { transform: translateY(0) scaleX(0.8); opacity: 0; } 35% { opacity: 0.7; } 100% { transform: translateY(-32px) scaleX(1.5); opacity: 0; } }
+    @keyframes sdPopGo { 0%{transform:scale(1)} 50%{transform:scale(1.22)} 100%{transform:scale(0.95);opacity:0.2} }
+    .sd-road-bar { width: 86% !important; height: 9px !important; margin: 0 auto 6px !important; border-radius: 6px !important; background: linear-gradient(180deg,#334155,#0f172a) !important; position: relative !important; overflow: hidden !important; transform: perspective(60px) rotateX(28deg) !important; }
+    .sd-road-bar::after { content: ''; position: absolute; inset: 3px 0; background: repeating-linear-gradient(90deg,#f8fafc 0 12px,transparent 12px 22px); animation: sdAsphaltFlow 0.55s linear infinite; }
+  `;
+  document.head.appendChild(st);
+
+  // 3. Single Unified Icon & Shop 3D Renderer
   var pinSvg = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;pointer-events:none;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
   var proShop3D = {
     watch: '<defs><linearGradient id="wB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#64748b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><linearGradient id="wS" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><ellipse cx="40" cy="59" rx="22" ry="4" fill="rgba(0,0,0,0.28)"/><rect x="30" y="5" width="20" height="52" rx="6" fill="url(#wB)"/><rect x="20" y="13" width="40" height="38" rx="11" fill="#0f172a" stroke="#cbd5e1" stroke-width="2.5"/><rect x="24" y="17" width="32" height="30" rx="8" fill="url(#wS)"/><circle cx="40" cy="32" r="9" fill="none" stroke="#4ade80" stroke-width="3"/><path d="M40 26v6l4 3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>',
@@ -2153,14 +2059,19 @@ window.SD.openOtherService = function(ov, type) {
     if (proShop3D[key]) return '<svg viewBox="0 0 80 64" width="68" height="54" style="display:block;margin:0 auto 6px;filter:drop-shadow(0 8px 12px rgba(15,23,42,0.25));">' + proShop3D[key] + '</svg>';
     if (fileMap[key]) {
       var w = (sz && sz >= 36) ? 88 : (sz || 78), fn = fileMap[key];
-      return '<img class="sd-home-3d sd-real-png" data-key="' + key + '" data-fn="' + fn + '" src="' + (pureCache[fn] || fn + '?v=final') + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;background:transparent;" alt="' + key + '">';
+      return '<img class="sd-home-3d sd-real-png" data-key="' + key + '" data-fn="' + fn + '" src="' + (pureCache[fn] || fn + '?v=clean7') + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;background:transparent;" alt="' + key + '">';
     }
     return '';
   };
 
+  // 4. Clean Render Hook (Guaranteed Auto-Dismiss Splash + Zero Blink + 3-Language Sync)
   var origRender = window.SD.render;
   window.SD.render = function() {
     origRender.call(this);
+    document.querySelectorAll('div[style*="2147483647"]').forEach(function(el) {
+      if (el.id !== 'sdBoltAuthGate') setTimeout(function() { el.remove(); }, 1200);
+    });
+
     document.querySelectorAll('img.sd-real-png').forEach(function(im) {
       var fn = im.dataset.fn, k = im.dataset.key;
       if (fn) cleanPureOuterWhite(fn, function(u) { im.src = u; });
