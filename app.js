@@ -902,3 +902,43 @@ window.SD.render();
 
   window.SD.render();
 })();
+(function sdV3GuaranteedMapFixOnly() {
+  function ensureVisibleMap(elId, centerLL, zoomLvl, isMini) {
+    var el = document.getElementById(elId);
+    if (!el || typeof window.L === 'undefined') return;
+    if (el.querySelector('.leaflet-tile-pane img')) return;
+
+    try {
+      var cleanBox = el.cloneNode(false);
+      el.parentNode.replaceChild(cleanBox, el);
+      if (!isMini) {
+        cleanBox.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;';
+      }
+      var m = window.L.map(cleanBox, {
+        zoomControl: false,
+        dragging: !isMini,
+        scrollWheelZoom: !isMini,
+        attributionControl: false
+      }).setView(centerLL, zoomLvl);
+
+      window.L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(m);
+      window.L.circleMarker(centerLL, {
+        radius: isMini ? 7 : 9,
+        color: '#ffffff',
+        weight: 3,
+        fillColor: '#2563eb',
+        fillOpacity: 1
+      }).addTo(m);
+
+      if (!isMini) window.SD.activeMap = m;
+      setTimeout(function() { m.invalidateSize(); }, 100);
+      setTimeout(function() { m.invalidateSize(); }, 400);
+    } catch (e) {}
+  }
+
+  setInterval(function() {
+    var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
+    ensureVisibleMap('sdHomeMiniMap', ll, 15, true);
+    ensureVisibleMap('sdRideMap', ll, 16, false);
+  }, 400);
+})();
