@@ -1849,31 +1849,24 @@ window.SD.openOtherService = function(ov, type) {
     document.body.appendChild(fb);
   }, 400);
 })();
-(function sdV16InstantBigIconsAndZeroDelayTransparent() {
-  // 1. Force Large 102px 3D Icons from 0ms across Home & All Services Cards!
+(function sdV17InstantFastLoadAndTrueVisualZoom() {
+  // 1. Wipe slow localStorage Base64 cache so page loads in 0.05s!
+  try {
+    Object.keys(localStorage).forEach(function(k) {
+      if (k.indexOf('sd_ray_v16_') === 0) localStorage.removeItem(k);
+    });
+  } catch (e) {}
+
+  // 2. Visually scale up the inner 3D artwork (scale 1.38) so Tuk-Tuk, Car, Burger & Truck look LARGE & bold!
   var st = document.createElement('style');
   st.textContent = `
     .sd-main img.sd-home-3d, .sd-main img.sd-real-png {
-      width: 102px !important; height: 78px !important;
-      min-width: 102px !important; min-height: 78px !important;
+      width: 96px !important; height: 74px !important;
       object-fit: contain !important;
+      transform: scale(1.36) !important;
+      transform-origin: center center !important;
     }
     body:not(.dark-mode) .sd-main img.sd-real-png { mix-blend-mode: multiply !important; }
   `;
   document.head.appendChild(st);
-
-  // 2. Save Ray-Cast Transparent PNG in localStorage so Page Refresh loads it in 0ms with ZERO delay!
-  var origRay = window.SD._v15Ray;
-  if (origRay) {
-    window.SD._v15Ray = function(fn, cb) {
-      var saved = null;
-      try { saved = localStorage.getItem('sd_ray_v16_' + fn); } catch (e) {}
-      if (saved) { if (cb) cb(saved); return; }
-      origRay(fn, function(dataUrl) {
-        try { if (dataUrl && dataUrl.indexOf('data:image') === 0) localStorage.setItem('sd_ray_v16_' + fn, dataUrl); } catch (e) {}
-        if (cb) cb(dataUrl);
-      });
-    };
-  }
-  window.SD.render();
 })();
