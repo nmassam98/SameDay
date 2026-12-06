@@ -1821,271 +1821,13 @@ window.SD.openOtherService = function(ov, type) {
   };
   window.SD.render();
 })();
-(function sdProject06Step6ATransparentIconsSplashAndPins() {
-  var cleanPngCache = {};
+(function sdProject07CompleteMasterFix() {
+  var pngCache = {};
+  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
 
-  // 1. Convert white background pixels of any 3D PNG into 100% TRUE Transparent PNG!
-  function makeTrueTransparentPng(src, cb) {
-    if (cleanPngCache[src]) { cb(cleanPngCache[src]); return; }
-    var img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = function() {
-      try {
-        var c = document.createElement('canvas');
-        c.width = img.naturalWidth || 200;
-        c.height = img.naturalHeight || 200;
-        var ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        var id = ctx.getImageData(0, 0, c.width, c.height);
-        var d = id.data;
-        for (var i = 0; i < d.length; i += 4) {
-          if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) d[i + 3] = 0;
-        }
-        ctx.putImageData(id, 0, 0);
-        cleanPngCache[src] = c.toDataURL('image/png');
-        cb(cleanPngCache[src]);
-      } catch (e) { cb(src); }
-    };
-    img.onerror = function() { cb(src); };
-    img.src = src;
-  }
-
-  // Auto-strip white background from all 3D PNG images (Home, Cards, Splash & Map!)
-  setInterval(function() {
-    document.querySelectorAll('img.sd-real-png, #sdSplash img').forEach(function(im) {
-      if (im.dataset.bgStripped || !im.complete || !im.naturalWidth) return;
-      im.dataset.bgStripped = '1';
-      im.style.mixBlendMode = 'normal';
-      im.style.background = 'transparent';
-      makeTrueTransparentPng(im.src, function(cleanUrl) { im.src = cleanUrl; });
-    });
-  }, 150);
-
-  // 2. Put your NEW Transparent tuktuk.png inside the Launch Splash Screen!
-  var sp = document.getElementById('sdSplash');
-  if (sp && sp.firstElementChild) {
-    sp.firstElementChild.innerHTML = '<img class="sd-real-png" src="tuktuk.png" style="width:110px;height:90px;object-fit:contain;display:block;margin:0 auto;">';
-  }
-
-  // 3. Fix Pickup & Dropoff Pin Buttons back inside Right Corner of Inputs with Red Pin Icon!
-  var pinSvg = '<svg viewBox="0 0 64 64" width="20" height="20" style="display:block;"><path d="M32 6C20.4 6 11 15.4 11 27c0 14.5 21 30 21 30s21-15.5 21-30C53 15.4 43.6 6 32 6z" fill="#ef4444"/><circle cx="32" cy="26" r="8" fill="#ffffff"/></svg>';
-  setInterval(function() {
-    var ov = document.getElementById('sdFullOv');
-    if (!ov) return;
-    ov.querySelectorAll('input').forEach(function(inp) {
-      var wrap = inp.parentElement;
-      if (!wrap) return;
-      wrap.style.position = 'relative';
-      var btn = wrap.querySelector('button');
-      if (btn) {
-        btn.style.cssText = 'position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;left:auto!important;width:32px!important;height:32px!important;border-radius:8px!important;border:1px solid #cbd5e1!important;background:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;z-index:20!important;';
-        if (!btn.querySelector('svg')) btn.innerHTML = pinSvg;
-      }
-    });
-  }, 150);
-
-  window.SD.render();
-})();
-(function sdProject06Step6BProTransparencyBoltMapAndRightToLeft() {
-  var proCache = {};
-
-  // 1. Edge-Aware Soft-Feather Transparency (Removes 100% white box & white halo with zero flash!)
-  function stripWhitePro(src, cb) {
-    if (proCache[src]) { cb(proCache[src]); return; }
-    var img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = function() {
-      try {
-        var c = document.createElement('canvas');
-        c.width = img.naturalWidth || 220; c.height = img.naturalHeight || 220;
-        var ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        var id = ctx.getImageData(0, 0, c.width, c.height), d = id.data;
-        for (var i = 0; i < d.length; i += 4) {
-          var sum = d[i] + d[i + 1] + d[i + 2];
-          if (sum > 690) d[i + 3] = 0;
-          else if (sum > 630) d[i + 3] = Math.round((690 - sum) * 4.2);
-        }
-        ctx.putImageData(id, 0, 0);
-        proCache[src] = c.toDataURL('image/png');
-        cb(proCache[src]);
-      } catch (e) { cb(src); }
-    };
-    img.onerror = function() { cb(src); };
-    img.src = src;
-  }
-
-  // Hide raw PNG until 100% transparent, Upgrade Splash Tuk-Tuk size (165px) & Fix First Sign-In Icon!
-  var st = document.createElement('style');
-  st.textContent = `
-    img.sd-real-png:not([data-clean="1"]) { opacity: 0 !important; }
-    img.sd-real-png[data-clean="1"] { opacity: 1 !important; transition: opacity 0.15s ease; }
-    @keyframes sdAsphaltFlow { 0% { background-position: 0 0; } 100% { background-position: 44px 0; } }
-    @keyframes sdDriveLeft { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-150px); opacity: 0; filter: drop-shadow(16px 4px 12px #ea580c); } }
-    @keyframes sdSmokeRight { 0% { transform: translate(0,0) scale(0.5); opacity: 0.9; } 100% { transform: translate(42px,-16px) scale(1.8); opacity: 0; } }
-    .sd-road-bar { width: 78% !important; height: 8px !important; margin: -2px auto 6px !important; border-radius: 6px !important; background: linear-gradient(180deg,#334155,#0f172a) !important; position: relative !important; overflow: hidden !important; box-shadow: 0 3px 8px rgba(0,0,0,0.35) !important; transform: perspective(60px) rotateX(28deg) !important; }
-    .sd-road-bar::after { content: ''; position: absolute; inset: 3px 0; background: repeating-linear-gradient(90deg,#f8fafc 0 12px,transparent 12px 22px); animation: sdAsphaltFlow 0.55s linear infinite; }
-  `;
-  document.head.appendChild(st);
-
-  var pinSvg = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;pointer-events:none;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-
-  setInterval(function() {
-    // Clean all 3D PNGs smoothly before showing
-    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
-      if (im.dataset.clean === '1' || im.dataset.cleaning) return;
-      im.dataset.cleaning = '1';
-      stripWhitePro(im.src, function(url) { im.src = url; im.dataset.clean = '1'; });
-    });
-
-    // Make Launch Splash Tuk-Tuk Larger (165px) & Transparent
-    var sp = document.getElementById('sdSplash');
-    if (sp && sp.firstElementChild && !sp.dataset.bigTuk) {
-      sp.dataset.bigTuk = '1';
-      sp.firstElementChild.innerHTML = '<img class="sd-real-png" src="tuktuk.png" style="width:165px;height:135px;object-fit:contain;display:block;margin:0 auto;">';
-    }
-
-    // Replace old SVG inside First Sign-In Card with Transparent tuktuk.png immediately
-    var gateCard = document.querySelector('#sdBoltAuthGate .sd-card');
-    if (gateCard && gateCard.querySelector('svg')) {
-      var oldSvg = gateCard.querySelector('svg');
-      var nImg = document.createElement('img');
-      nImg.className = 'sd-real-png'; nImg.src = 'tuktuk.png';
-      nImg.style.cssText = 'width:96px;height:78px;object-fit:contain;display:block;margin:0 auto 6px;';
-      oldSvg.replaceWith(nImg);
-    }
-
-    // Ensure Red Map-Pin Icon is 100% visible inside Pickup & Drop-off Buttons
-    var ov = document.getElementById('sdFullOv');
-    if (ov) {
-      ov.querySelectorAll('input').forEach(function(inp) {
-        var b = inp.parentElement && inp.parentElement.querySelector('button');
-        if (b) {
-          b.style.padding = '0';
-          if (!b.querySelector('svg')) b.innerHTML = pinSvg;
-        }
-      });
-    }
-
-    // Right-to-Left Drive-Off Animation with Exhaust Smoke on Vehicle Tiles
-    document.querySelectorAll('.sd-main .sd-tile').forEach(function(tile) {
-      if (tile.dataset.rtlWired) return;
-      var txt = tile.textContent.toLowerCase();
-      var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
-      if (!isVeh) return;
-      tile.dataset.rtlWired = '1';
-      var orig = tile.onclick;
-      tile.onclick = function(e) {
-        var media = tile.querySelector('img, svg');
-        if (media) media.style.animation = 'sdDriveLeft 0.42s cubic-bezier(0.4,0,0.2,1) forwards';
-        [0, 70, 140].forEach(function(ms, i) {
-          setTimeout(function() {
-            var sm = document.createElement('span');
-            sm.style.cssText = 'position:absolute;bottom:20px;right:' + (24 - i * 5) + '%;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle,#fff,#94a3b8);pointer-events:none;animation:sdSmokeRight 0.4s ease-out forwards;z-index:12;';
-            tile.appendChild(sm); setTimeout(function() { sm.remove(); }, 410);
-          }, ms);
-        });
-        setTimeout(function() { if (orig) orig.call(tile, e); }, 390);
-      };
-    });
-  }, 150);
-
-  // 2. Bolt-Style Top-Down 3D Overhead Vehicle Icons on Live Map (Matches Driver's Selected Vehicle!)
-  var prevSvg = window.SD.svg;
-  window.SD.svg = function(key, sz) {
-    var topDown = {
-      tuktuk: '<ellipse cx="20" cy="22" rx="13" ry="17" fill="rgba(0,0,0,0.35)"/><rect x="9" y="6" width="22" height="30" rx="9" fill="#16a34a" stroke="#fff" stroke-width="1.5"/><path d="M11 10h18l-2 7H13z" fill="#38bdf8"/><rect x="11" y="19" width="18" height="13" rx="4" fill="#14532d"/>',
-      car: '<ellipse cx="20" cy="22" rx="13" ry="18" fill="rgba(0,0,0,0.35)"/><rect x="8" y="4" width="24" height="34" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/><path d="M11 11h18l-2 7H13z" fill="#0f172a"/><path d="M12 26h16l-1 5H13z" fill="#0f172a"/><rect x="11" y="18" width="18" height="8" rx="2" fill="#e2e8f0"/>',
-      bike: '<ellipse cx="20" cy="22" rx="8" ry="16" fill="rgba(0,0,0,0.35)"/><rect x="16" y="5" width="8" height="32" rx="4" fill="#ef4444" stroke="#fff" stroke-width="1.5"/><rect x="12" y="14" width="16" height="3" rx="1.5" fill="#0f172a"/>',
-      van: '<ellipse cx="20" cy="22" rx="14" ry="19" fill="rgba(0,0,0,0.35)"/><rect x="7" y="3" width="26" height="36" rx="7" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/><path d="M10 9h20l-2 6H12z" fill="#0f172a"/><rect x="10" y="17" width="20" height="17" rx="3" fill="#cbd5e1"/>'
-    };
-    if (sz === 22 && topDown[key]) {
-      return '<svg viewBox="0 0 40 42" width="26" height="28" style="display:block;">' + topDown[key] + '</svg>';
-    }
-    return prevSvg.call(this, key, sz);
-  };
-})();
-(function sdProject06Step6CBigHeroSplashAndTrueRtlRoad() {
-  // 1. Preload & Cache Transparent tuktuk.png at 0ms so Splash & Sign-In appear INSTANTLY!
-  var fastCache = {};
-  function preloadTransparent(src, cb) {
-    if (fastCache[src]) { if (cb) cb(fastCache[src]); return; }
-    var im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = function() {
-      try {
-        var c = document.createElement('canvas');
-        c.width = im.naturalWidth || 240; c.height = im.naturalHeight || 240;
-        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
-        var id = ctx.getImageData(0, 0, c.width, c.height), d = id.data;
-        for (var i = 0; i < d.length; i += 4) {
-          var s = d[i] + d[i + 1] + d[i + 2];
-          if (s > 685) d[i + 3] = 0;
-          else if (s > 625) d[i + 3] = Math.round((685 - s) * 4.2);
-        }
-        ctx.putImageData(id, 0, 0);
-        fastCache[src] = c.toDataURL('image/png');
-        if (cb) cb(fastCache[src]);
-      } catch (e) { if (cb) cb(src); }
-    };
-    im.src = src;
-  }
-  preloadTransparent('tuktuk.png');
-
-  // 2. Override old Left-to-Right keyframes with TRUE Right-to-Left + Large Card Icons + Right-Seated Road Alignment!
-  var st = document.createElement('style');
-  st.textContent = `
-    @keyframes sdDriveAway {
-      0% { transform: translateX(0) scale(1); opacity: 1; }
-      100% { transform: translateX(-160px) scale(1.08); opacity: 0; filter: drop-shadow(16px 4px 12px #ea580c); }
-    }
-    @keyframes sdDriveLeft {
-      0% { transform: translateX(0) scale(1); opacity: 1; }
-      100% { transform: translateX(-160px) scale(1.08); opacity: 0; filter: drop-shadow(16px 4px 12px #ea580c); }
-    }
-    @keyframes sdSmokeUp {
-      0% { transform: translate(0,0) scale(0.5); opacity: 0.9; }
-      100% { transform: translate(42px,-16px) scale(1.8); opacity: 0; }
-    }
-    .sd-main .sd-tile {
-      height: auto !important; min-height: 122px !important; padding: 12px 8px 12px !important;
-      display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: center !important;
-    }
-    .sd-main .sd-tile img.sd-real-png {
-      width: 86px !important; height: 68px !important; object-fit: contain !important; margin: 0 auto 2px !important;
-    }
-    .sd-main .sd-tile[data-rtl-wired="1"] img.sd-real-png {
-      margin: 0 10% -4px auto !important;
-    }
-    .sd-road-bar {
-      width: 84% !important; height: 9px !important; margin: 0 auto 6px !important;
-    }
-    #sdSplash { z-index: 2147483647 !important; }
-  `;
-  document.head.appendChild(st);
-
-  // 3. Giant Half-Screen Splash Tuk-Tuk (Instant 0ms, waits until splash finishes before revealing Sign-In!)
-  var sp = document.getElementById('sdSplash');
-  if (sp) {
-    sp.style.opacity = '1';
-    var logoBox = sp.firstElementChild;
-    if (logoBox) {
-      logoBox.innerHTML = '';
-      var bigImg = document.createElement('img');
-      bigImg.style.cssText = 'width:54vw;max-width:270px;height:210px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 14px 28px rgba(22,163,74,0.45));';
-      preloadTransparent('tuktuk.png', function(url) { bigImg.src = url; });
-      logoBox.appendChild(bigImg);
-    }
-    setTimeout(function() {
-      sp.style.opacity = '0';
-      setTimeout(function() { sp.remove(); }, 350);
-    }, 1450);
-  }
-})();
-(function sdProject06Step6DFinalZeroBlinkAndPinIsolation() {
-  // 1. Instant 0ms Transparent PNG Cache + Direct Override of window.SD.svg (Zero Blink on Splash & Sign-In!)
-  var tCache = {};
-  function getCleanPng(src, done) {
-    if (tCache[src]) { if (done) done(tCache[src]); return; }
+  // 1. Instant 0ms Edge-Feathered Transparency (Zero White Box & Zero Small-to-Big Flash!)
+  function toTransparent(src, cb) {
+    if (pngCache[src]) { if (cb) cb(pngCache[src]); return; }
     var im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = function() {
       try {
@@ -2099,94 +1841,92 @@ window.SD.openOtherService = function(ov, type) {
           else if (sum > 620) d[i + 3] = Math.round((685 - sum) * 4.0);
         }
         ctx.putImageData(id, 0, 0);
-        tCache[src] = c.toDataURL('image/png');
-        if (done) done(tCache[src]);
-      } catch (e) { if (done) done(src); }
+        pngCache[src] = c.toDataURL('image/png');
+        if (cb) cb(pngCache[src]);
+      } catch (e) { if (cb) cb(src); }
     };
     im.src = src;
   }
-  getCleanPng('tuktuk.png');
+  Object.keys(fileMap).forEach(function(k) { toTransparent(fileMap[k]); });
 
-  var baseSvgFn = window.SD.svg;
-  window.SD.svg = function(key, sz) {
-    var map = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
-    if (map[key]) {
-      var w = sz || 76, fn = map[key];
-      var srcNow = tCache[fn] || fn;
-      return '<img class="sd-home-3d sd-real-png" data-orig="' + fn + '" src="' + srcNow + '" style="width:' + w + 'px;height:' + Math.round(w * 0.82) + 'px;object-fit:contain;display:block;margin:0 auto 4px;" alt="' + key + '">';
-    }
-    return baseSvgFn.call(this, key, sz);
+  // 2. Override window.SD.svg: Full-Size 3D PNGs on Cards, Red Pin on Inputs, Bolt Top-Down 3D on Live Map!
+  var baseSvg = window.SD.svg;
+  var pinSvg = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;pointer-events:none;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+  var topDownMap = {
+    tuktuk: '<ellipse cx="20" cy="22" rx="13" ry="17" fill="rgba(0,0,0,0.35)"/><rect x="9" y="6" width="22" height="30" rx="9" fill="#16a34a" stroke="#fff" stroke-width="1.5"/><path d="M11 10h18l-2 7H13z" fill="#38bdf8"/><rect x="11" y="19" width="18" height="13" rx="4" fill="#14532d"/>',
+    car: '<ellipse cx="20" cy="22" rx="13" ry="18" fill="rgba(0,0,0,0.35)"/><rect x="8" y="4" width="24" height="34" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/><path d="M11 11h18l-2 7H13z" fill="#0f172a"/><path d="M12 26h16l-1 5H13z" fill="#0f172a"/><rect x="11" y="18" width="18" height="8" rx="2" fill="#e2e8f0"/>',
+    bike: '<ellipse cx="20" cy="22" rx="8" ry="16" fill="rgba(0,0,0,0.35)"/><rect x="16" y="5" width="8" height="32" rx="4" fill="#ef4444" stroke="#fff" stroke-width="1.5"/><rect x="12" y="14" width="16" height="3" rx="1.5" fill="#0f172a"/>',
+    van: '<ellipse cx="20" cy="22" rx="14" ry="19" fill="rgba(0,0,0,0.35)"/><rect x="7" y="3" width="26" height="36" rx="7" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/><path d="M10 9h20l-2 6H12z" fill="#0f172a"/><rect x="10" y="17" width="20" height="17" rx="3" fill="#cbd5e1"/>'
   };
 
-  // 2. Remove stray Pin buttons from Eats, Parcels & Rentals (Keep ONLY in SameDay Rides!)
-  setInterval(function() {
-    var ov = document.getElementById('sdFullOv');
-    if (ov && !document.getElementById('sdRideMap')) {
-      ov.querySelectorAll('input').forEach(function(inp) {
-        var b = inp.parentElement && inp.parentElement.querySelector('button');
-        if (b && b.querySelector('svg')) b.remove();
-      });
+  window.SD.svg = function(key, sz) {
+    if (key === 'pin') return pinSvg;
+    if (sz === 22 && topDownMap[key]) {
+      return '<svg viewBox="0 0 40 42" width="26" height="28" style="display:block;">' + topDownMap[key] + '</svg>';
     }
-    // Fix Sign-In Card Icon immediately if old SVG appeared before override
-    var gateSvg = document.querySelector('#sdBoltAuthGate svg');
-    if (gateSvg) {
-      var im = document.createElement('img'); im.className = 'sd-real-png';
-      im.style.cssText = 'width:115px;height:94px;object-fit:contain;display:block;margin:0 auto 6px;';
-      getCleanPng('tuktuk.png', function(u) { im.src = u; });
-      gateSvg.replaceWith(im);
+    if (fileMap[key]) {
+      var w = (sz && sz >= 40) ? 86 : (sz || 76);
+      var fn = fileMap[key], url = pngCache[fn] || fn;
+      var cls = (key === 'tuktuk' || key === 'car' || key === 'truck' || key === 'bike' || key === 'van') ? 'sd-home-3d sd-real-png sd-veh-png' : 'sd-home-3d sd-real-png';
+      return '<img class="' + cls + '" data-fn="' + fn + '" src="' + url + '" style="width:' + w + 'px;height:' + Math.round(w * 0.8) + 'px;object-fit:contain;display:block;margin:0 auto 2px;" alt="' + key + '">';
     }
-  }, 100);
+    return baseSvg.call(this, key, sz);
+  };
 
-  // 3. Giant 310px Transparent Tuk-Tuk Splash Screen (Zero Blink, Smooth Finish before Sign-In!)
-  var sp = document.getElementById('sdSplash');
-  if (sp) {
-    sp.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#1e293b,#090d16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:1;transition:opacity 0.35s ease;';
-    var box = sp.firstElementChild;
-    if (box) {
-      box.innerHTML = '';
-      var bigT = document.createElement('img');
-      bigT.style.cssText = 'width:68vw;max-width:310px;height:240px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 16px 32px rgba(22,163,74,0.5));';
-      getCleanPng('tuktuk.png', function(u) { bigT.src = u; });
-      box.appendChild(bigT);
-    }
-    setTimeout(function() {
-      sp.style.opacity = '0';
-      setTimeout(function() { sp.remove(); }, 350);
-    }, 1600);
+  // 3. Single Giant 310px Transparent Tuk-Tuk Splash Screen (Zero Blink, Zero Double Splash!)
+  var oldSp = document.getElementById('sdSplash');
+  if (oldSp) oldSp.remove();
+  if (!sessionStorage.getItem('sd_v7_splash')) {
+    sessionStorage.setItem('sd_v7_splash', '1');
+    var sp = window.SD.el('div', 'position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#1e293b,#090d16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.35s ease;');
+    var bigImg = document.createElement('img');
+    bigImg.style.cssText = 'width:68vw;max-width:310px;height:240px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 16px 32px rgba(22,163,74,0.5));';
+    toTransparent('tuktuk.png', function(u) { bigImg.src = u; });
+    sp.appendChild(bigImg);
+    sp.appendChild(window.SD.el('div', 'font-size:1.7rem;font-weight:900;margin-top:8px;background:linear-gradient(90deg,#ff914d,#ff5e62,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent;', 'SameDay.com.lk'));
+    document.body.appendChild(sp);
+    setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 1400);
   }
 
-  // 4. Single-Fire Right-to-Left Drive-Off Animation (Eliminates double movement & double smoke!)
+  // 4. 3D Perspective Asphalt Road + Right-Seated Vehicles + Single Right-to-Left Drive-Off!
+  var st = document.createElement('style');
+  st.textContent = `
+    .sd-main .sd-tile { height: auto !important; min-height: 124px !important; padding: 10px 8px 12px !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: center !important; }
+    .sd-main .sd-tile img.sd-veh-png { margin: 0 10% -4px auto !important; }
+    @keyframes sdAsphaltFlow { 0% { background-position: 0 0; } 100% { background-position: 44px 0; } }
+    @keyframes sdDriveAway { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-160px); opacity: 0; filter: drop-shadow(16px 4px 12px #ea580c); } }
+    @keyframes sdSmokeUp { 0% { transform: translate(0,0) scale(0.5); opacity: 0.9; } 100% { transform: translate(42px,-16px) scale(1.8); opacity: 0; } }
+    .sd-road-bar { width: 84% !important; height: 9px !important; margin: 0 auto 6px !important; border-radius: 6px !important; background: linear-gradient(180deg,#334155,#0f172a) !important; position: relative !important; overflow: hidden !important; box-shadow: 0 3px 8px rgba(0,0,0,0.35) !important; transform: perspective(60px) rotateX(28deg) !important; }
+    .sd-road-bar::after { content: ''; position: absolute; inset: 3px 0; background: repeating-linear-gradient(90deg,#f8fafc 0 12px,transparent 12px 22px); animation: sdAsphaltFlow 0.55s linear infinite; }
+  `;
+  document.head.appendChild(st);
+
+  // 5. Keep PNGs Transparent, Fix Sign-In Icon & Keep Red Pin ONLY in SameDay Rides Inputs!
   setInterval(function() {
-    document.querySelectorAll('.sd-main .sd-tile').forEach(function(tile) {
-      if (tile.dataset.sdSingleRun) return;
-      var txt = tile.textContent.toLowerCase();
-      var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
-      if (!isVeh) return;
-      tile.dataset.sdSingleRun = '1';
-
-      // Clone node once to wipe any duplicate old click handlers cleanly
-      var cleanTile = tile.cloneNode(true);
-      tile.parentNode.replaceChild(cleanTile, tile);
-      var key = txt.indexOf('drive') !== -1 ? 'rental' : (txt.indexOf('lorry') !== -1 || txt.indexOf('லாரி') !== -1 ? 'truck' : 'ride');
-
-      cleanTile.onclick = function() {
-        if (cleanTile.dataset.busy) return;
-        cleanTile.dataset.busy = '1';
-        var img = cleanTile.querySelector('img, svg');
-        if (img) img.style.animation = 'sdDriveLeft 0.42s cubic-bezier(0.4,0,0.2,1) forwards';
-        [0, 75, 150].forEach(function(ms, idx) {
-          setTimeout(function() {
-            var sm = document.createElement('span');
-            sm.style.cssText = 'position:absolute;bottom:20px;right:' + (22 - idx * 5) + '%;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle,#fff,#94a3b8);pointer-events:none;animation:sdSmokeRight 0.4s ease-out forwards;z-index:12;';
-            cleanTile.appendChild(sm); setTimeout(function() { sm.remove(); }, 410);
-          }, ms);
-        });
-        setTimeout(function() {
-          if (img) img.style.animation = '';
-          delete cleanTile.dataset.busy;
-          window.SD.openService(key);
-        }, 400);
-      };
+    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
+      var fn = im.dataset.fn;
+      if (fn && pngCache[fn] && im.src !== pngCache[fn]) im.src = pngCache[fn];
+      else if (fn && !im.dataset.req) { im.dataset.req = '1'; toTransparent(fn, function(u) { im.src = u; }); }
     });
-  }, 200);
+
+    var gateSvg = document.querySelector('#sdBoltAuthGate svg');
+    if (gateSvg) {
+      var im = document.createElement('img'); im.className = 'sd-real-png'; im.dataset.fn = 'tuktuk.png';
+      im.style.cssText = 'width:115px;height:94px;object-fit:contain;display:block;margin:0 auto 6px;';
+      toTransparent('tuktuk.png', function(u) { im.src = u; });
+      gateSvg.replaceWith(im);
+    }
+
+    if (document.getElementById('sdRideMap')) {
+      document.querySelectorAll('#sdFullOv input').forEach(function(inp) {
+        var b = inp.parentElement && inp.parentElement.querySelector('button');
+        if (b) {
+          b.style.cssText = 'position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;width:32px!important;height:32px!important;padding:0!important;border-radius:8px!important;border:1px solid #cbd5e1!important;background:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;z-index:20!important;';
+          if (!b.querySelector('svg')) b.innerHTML = pinSvg;
+        }
+      });
+    }
+  }, 120);
+
+  window.SD.render();
 })();
