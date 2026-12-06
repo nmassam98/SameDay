@@ -2119,47 +2119,50 @@ window.SD.openOtherService = function(ov, type) {
     }
   }, 280);
 })();
-(function sdV32ForceUnlockFoodParcelAheadAnimations() {
-  // 1. Override any old !important transform on Food, Parcel & Book Ahead + define crisp GPU keyframes
+(function sdV33DirectDetectFoodParcelAheadAnimations() {
   var st = document.createElement('style');
   st.textContent = `
-    @keyframes sdV32FoodBeat {
-      0%, 100% { transform: translate3d(0, 0px, 0) scale(1); }
-      50% { transform: translate3d(0, -6px, 0) scale(1.09); }
+    @keyframes sdV33FoodHeat {
+      0%, 100% { transform: translate3d(0, 0px, 0) scale(1); filter: drop-shadow(0 6px 10px rgba(234,88,12,0.25)); }
+      50% { transform: translate3d(0, -6px, 0) scale(1.1); filter: drop-shadow(0 12px 18px rgba(234,88,12,0.55)); }
     }
-    @keyframes sdV32BoxTilt {
-      0%, 100% { transform: translate3d(0, 0px, 0) rotate(-5deg); }
-      50% { transform: translate3d(0, -5px, 0) rotate(5deg) scale(1.06); }
+    @keyframes sdV33BoxMotion {
+      0%, 100% { transform: translate3d(0, 0px, 0) rotate(-6deg) scale(1); }
+      50% { transform: translate3d(0, -5px, 0) rotate(6deg) scale(1.07); }
     }
-    @keyframes sdV32TapJump {
+    @keyframes sdV33ClickPop {
       0% { transform: scale(1); }
-      45% { transform: translate3d(0, -8px, 0) scale(1.26); }
+      45% { transform: translate3d(0, -9px, 0) scale(1.28); }
       100% { transform: scale(1); }
     }
-    .sd-main .sd-tile img[data-key="food"], .sd-main .sd-tile img[alt="food"] {
-      animation: sdV32FoodBeat 1.6s ease-in-out infinite !important;
-    }
-    .sd-main .sd-tile img[data-key="parcel"], .sd-main .sd-tile img[alt="parcel"],
-    .sd-main .sd-tile img[data-key="cal"], .sd-main .sd-tile img[alt="cal"] {
-      animation: sdV32BoxTilt 1.85s ease-in-out infinite !important;
-    }
+    .sd-anim-food-live { animation: sdV33FoodHeat 1.5s ease-in-out infinite !important; }
+    .sd-anim-box-live { animation: sdV33BoxMotion 1.8s ease-in-out infinite !important; }
   `;
   document.head.appendChild(st);
 
-  // 2. Cancel old Web Animations lock & trigger crisp Tap Jump on click
+  // Scan ALL images inside .sd-main (regardless of class name!) and attach live 3D animations to Food, Parcel & Ahead
   setInterval(function() {
-    document.querySelectorAll('.sd-main .sd-tile img:not(.sd-veh-png)').forEach(function(im) {
-      if (im.getAnimations) im.getAnimations().forEach(function(a) { if (!a.animationName) a.cancel(); });
-      im.style.removeProperty('transform');
+    var main = document.querySelector('.sd-main');
+    if (!main || window.SD.tab === 'shop') return;
+    main.querySelectorAll('img').forEach(function(im) {
+      if (im.classList.contains('sd-veh-png') || im.dataset.v33Wired) return;
+      var card = im.parentElement;
+      if (!card) return;
+      var info = ((im.alt || '') + ' ' + (im.dataset.fn || '') + ' ' + (card.textContent || '')).toLowerCase();
+      if (info.indexOf('food') !== -1 || info.indexOf('உணவு') !== -1 || info.indexOf('ආහාර') !== -1) {
+        im.dataset.v33Wired = '1';
+        im.classList.add('sd-anim-food-live');
+      } else if (info.indexOf('parcel') !== -1 || info.indexOf('courier') !== -1 || info.indexOf('ahead') !== -1 || info.indexOf('cal') !== -1 || info.indexOf('பார்சல்') !== -1 || info.indexOf('முன்பதிவு') !== -1 || info.indexOf('පාර්සල්') !== -1 || info.indexOf('වෙන්') !== -1) {
+        im.dataset.v33Wired = '1';
+        im.classList.add('sd-anim-box-live');
+      }
     });
-  }, 400);
+  }, 200);
 
   document.addEventListener('click', function(e) {
-    var tile = e.target.closest('.sd-main .sd-tile');
-    if (!tile) return;
-    var im = tile.querySelector('img:not(.sd-veh-png)');
+    var im = e.target.closest('div') && e.target.closest('div').querySelector('img[data-v33-wired="1"]');
     if (!im) return;
-    im.style.setProperty('animation', 'sdV32TapJump 0.35s ease-out', 'important');
+    im.style.setProperty('animation', 'sdV33ClickPop 0.35s ease-out', 'important');
     setTimeout(function() { im.style.removeProperty('animation'); }, 360);
   }, true);
 })();
