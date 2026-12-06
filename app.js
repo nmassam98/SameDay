@@ -2057,3 +2057,37 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
+(function sdV27RestoreFoodParcelAhead3DAnimations() {
+  var st = document.createElement('style');
+  st.textContent = `
+    @keyframes sdFoodPulse162 {
+      0%, 100% { transform: scale(1.62) translateY(0px); }
+      50% { transform: scale(1.72) translateY(-3px); }
+    }
+    @keyframes sdBoxSway162 {
+      0%, 100% { transform: scale(1.62) rotate(-2.5deg); }
+      50% { transform: scale(1.68) rotate(2.5deg) translateY(-2px); }
+    }
+    @keyframes sdNonVehClickPop {
+      0% { transform: scale(1.62); }
+      50% { transform: scale(1.92) translateY(-5px); }
+      100% { transform: scale(1.62); }
+    }
+    .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png)[data-key="food"] {
+      animation: sdFoodPulse162 2s ease-in-out infinite !important;
+    }
+    .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png):not([data-key="food"]) {
+      animation: sdBoxSway162 2.2s ease-in-out infinite !important;
+    }
+  `;
+  document.head.appendChild(st);
+
+  document.addEventListener('click', function(e) {
+    var tile = e.target.closest('.sd-main .sd-tile');
+    if (!tile) return;
+    var im = tile.querySelector('img.sd-real-png:not(.sd-veh-png)');
+    if (!im) return;
+    im.style.setProperty('animation', 'sdNonVehClickPop 0.35s ease-out', 'important');
+    setTimeout(function() { im.style.removeProperty('animation'); }, 360);
+  }, true);
+})();
