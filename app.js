@@ -1987,46 +1987,40 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
-(function sdProject07CleanPartA() {
-  var pureCache = {};
+(function sdV15Part1RayCastAndShopIcons() {
+  var rayCache = {};
   var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
 
-  function cleanPureOuterWhite(fn, cb) {
-    if (pureCache[fn]) { if (cb) cb(pureCache[fn]); return; }
+  function buildRayPng(fn, cb) {
+    if (rayCache[fn]) { if (cb) cb(rayCache[fn]); return; }
     var im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = function() {
       try {
-        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
+        var w = im.naturalWidth || 280, h = im.naturalHeight || 280;
         var c = document.createElement('canvas'); c.width = w; c.height = h;
         var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
         var id = ctx.getImageData(0, 0, w, h), d = id.data;
-        var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
+        var mask = new Uint8Array(w * h);
 
-        // Remove ONLY exact pure white (#FEFEFE-#FFFFFF) so white Car, Truck & Calendar stay 100% solid!
-        function isExactWhite(idx) { var p = idx * 4; return d[p] >= 254 && d[p + 1] >= 254 && d[p + 2] >= 254; }
-        function push(x, y) {
-          if (x < 0 || y < 0 || x >= w || y >= h) return;
-          var idx = y * w + x;
-          if (!vis[idx] && isExactWhite(idx)) { vis[idx] = 1; q[tail++] = idx; }
+        function isBg(x, y) { var p = (y * w + x) * 4; return d[p] > 235 && d[p + 1] > 235 && d[p + 2] > 235; }
+        for (var y = 0; y < h; y++) {
+          for (var x = 0; x < w; x++) { if (isBg(x, y)) mask[y * w + x] = 1; else break; }
+          for (var x2 = w - 1; x2 >= 0; x2--) { if (isBg(x2, y)) mask[y * w + x2] = 1; else break; }
         }
-        for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-        for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-        while (head < tail) {
-          var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
-          d[cur * 4 + 3] = 0;
-          push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
+        for (var xx = 0; xx < w; xx++) {
+          for (var yy = 0; yy < h; yy++) { if (isBg(xx, yy)) mask[yy * w + xx] = 1; else break; }
+          for (var yy2 = h - 1; yy2 >= 0; yy2--) { if (isBg(xx, yy2)) mask[yy2 * w + xx] = 1; else break; }
         }
+        for (var i = 0; i < w * h; i++) { if (mask[i]) d[i * 4 + 3] = 0; }
         ctx.putImageData(id, 0, 0);
-        pureCache[fn] = c.toDataURL('image/png');
-        if (cb) cb(pureCache[fn]);
+        rayCache[fn] = c.toDataURL('image/png');
+        if (cb) cb(rayCache[fn]);
       } catch (e) { if (cb) cb(fn); }
     };
-    im.src = fn + '?v=v9exact';
+    im.src = fn + '?v=v15ray';
   }
-  Object.keys(fileMap).forEach(function(k) { cleanPureOuterWhite(fileMap[k]); });
-  window.SD._v8Clean = cleanPureOuterWhite;
-  window.SD._v8Cache = pureCache;
-  window.SD._v8Map = fileMap;
+  Object.keys(fileMap).forEach(function(k) { buildRayPng(fileMap[k]); });
+  window.SD._v15Ray = buildRayPng;
 
   var pinSvg = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;pointer-events:none;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
   var proShop3D = {
@@ -2041,14 +2035,14 @@ window.SD.openOtherService = function(ov, type) {
     if (proShop3D[key]) return '<svg viewBox="0 0 80 64" width="68" height="54" style="display:block;margin:0 auto 6px;filter:drop-shadow(0 8px 12px rgba(15,23,42,0.25));">' + proShop3D[key] + '</svg>';
     if (fileMap[key]) {
       var w = (sz && sz >= 36) ? 88 : (sz || 78), fn = fileMap[key];
-      return '<img class="sd-home-3d sd-real-png" data-key="' + key + '" data-fn="' + fn + '" src="' + (pureCache[fn] || fn + '?v=v9exact') + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;background:transparent;" alt="' + key + '">';
+      return '<img class="sd-home-3d sd-real-png" data-key="' + key + '" data-fn="' + fn + '" src="' + (rayCache[fn] || fn + '?v=v15ray') + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;background:transparent;" alt="' + key + '">';
     }
     return '';
   };
 })();
-(function sdProject07CleanPartB() {
+(function sdV15Part2LargeLockAndUniversalAnimations() {
   var st = document.createElement('style');
-  st.textContent = 'body.dark-mode .sd-real-png,body:not(.dark-mode) .sd-real-png{background:transparent!important;mix-blend-mode:normal!important;padding:0!important;border-radius:0!important}.sd-road-bar ~ .sd-road-bar{display:none!important}.sd-main .sd-tile{position:relative!important;overflow:hidden!important;height:auto!important;min-height:126px!important;padding:10px 8px 12px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;align-items:center!important}.sd-main .sd-tile img.sd-veh-png{margin:0 8% -4px auto!important}@keyframes sdCruise{0%,100%{transform:translateX(-3px)}50%{transform:translateX(4px) translateY(-1.5px)}}@keyframes sdAsphaltFlow{0%{background-position:0 0}100%{background-position:44px 0}}@keyframes sdBurgerHot{0%,100%{transform:scale(1)}50%{transform:scale(1.05) translateY(-2px)}}@keyframes sdBoxFloat{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.03)}}@keyframes sdDriveAway{0%{transform:translateX(0);opacity:1}100%{transform:translateX(-165px);opacity:0}}@keyframes sdTailpipeExhaust{0%{transform:translate(0,0) scale(0.45);opacity:0.85}100%{transform:translate(44px,-14px) scale(2.5);opacity:0}}@keyframes sdWispySteam{0%{transform:translateY(0) scaleX(0.8);opacity:0}35%{opacity:0.7}100%{transform:translateY(-32px) scaleX(1.5);opacity:0}}@keyframes sdPopGo{0%{transform:scale(1)}50%{transform:scale(1.22)}100%{transform:scale(0.95);opacity:0.2}}.sd-road-bar{width:86%!important;height:9px!important;margin:0 auto 6px!important;border-radius:6px!important;background:linear-gradient(180deg,#334155,#0f172a)!important;position:relative!important;overflow:hidden!important;transform:perspective(60px) rotateX(28deg)!important}.sd-road-bar::after{content:"";position:absolute;inset:3px 0;background:repeating-linear-gradient(90deg,#f8fafc 0 12px,transparent 12px 22px);animation:sdAsphaltFlow 0.55s linear infinite}';
+  st.textContent = 'body.dark-mode .sd-real-png,body:not(.dark-mode) .sd-real-png{background:transparent!important;mix-blend-mode:normal!important;padding:0!important;border-radius:0!important}.sd-road-bar ~ .sd-road-bar{display:none!important}.sd-main .sd-tile{position:relative!important;overflow:hidden!important;height:auto!important;min-height:126px!important;padding:10px 8px 12px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;align-items:center!important}.sd-main .sd-tile img.sd-home-3d,.sd-main .sd-tile img.sd-real-png{width:88px!important;height:68px!important;min-width:88px!important;min-height:68px!important;object-fit:contain!important}.sd-main .sd-tile img.sd-veh-png{margin:0 8% -4px auto!important}@keyframes sdCruise{0%,100%{transform:translateX(-3px)}50%{transform:translateX(4px) translateY(-1.5px)}}@keyframes sdAsphaltFlow{0%{background-position:0 0}100%{background-position:44px 0}}@keyframes sdBurgerHot{0%,100%{transform:scale(1)}50%{transform:scale(1.05) translateY(-2px)}}@keyframes sdBoxFloat{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.03)}}@keyframes sdDriveAway{0%{transform:translateX(0);opacity:1}100%{transform:translateX(-165px);opacity:0}}@keyframes sdTailpipeExhaust{0%{transform:translate(0,0) scale(0.45);opacity:0.85}100%{transform:translate(44px,-14px) scale(2.5);opacity:0}}@keyframes sdWispySteam{0%{transform:translateY(0) scaleX(0.8);opacity:0}35%{opacity:0.7}100%{transform:translateY(-32px) scaleX(1.5);opacity:0}}@keyframes sdPopGo{0%{transform:scale(1)}50%{transform:scale(1.22)}100%{transform:scale(0.95);opacity:0.2}}.sd-road-bar{width:86%!important;height:9px!important;margin:0 auto 6px!important;border-radius:6px!important;background:linear-gradient(180deg,#334155,#0f172a)!important;position:relative!important;overflow:hidden!important;transform:perspective(60px) rotateX(28deg)!important}.sd-road-bar::after{content:"";position:absolute;inset:3px 0;background:repeating-linear-gradient(90deg,#f8fafc 0 12px,transparent 12px 22px);animation:sdAsphaltFlow 0.55s linear infinite}';
   document.head.appendChild(st);
 
   var origRender = window.SD.render;
@@ -2060,17 +2054,14 @@ window.SD.openOtherService = function(ov, type) {
 
     document.querySelectorAll('img.sd-real-png').forEach(function(im) {
       var fn = im.dataset.fn, k = im.dataset.key;
-      if (fn && window.SD._v8Clean) window.SD._v8Clean(fn, function(u) { im.src = u; });
+      if (fn && window.SD._v15Ray) window.SD._v15Ray(fn, function(u) { im.src = u; });
       var tile = im.parentElement;
       if (!tile || !tile.closest('.sd-main') || window.SD.tab === 'shop') return;
-
-      // Lock tile immediately so old loops NEVER override Tamil or Sinhala vehicle animations!
       tile.dataset.sdWired3D = '1';
       tile.classList.add('sd-tile');
 
       var isVeh = (k === 'tuktuk' || k === 'car' || k === 'truck' || k === 'bike' || k === 'van');
       var isFood = (k === 'food');
-
       if (isVeh) {
         im.classList.add('sd-veh-png');
         im.style.animation = 'sdCruise 1.7s ease-in-out infinite';
@@ -2117,68 +2108,5 @@ window.SD.openOtherService = function(ov, type) {
     });
   };
 
-  window.SD.render();
-})();
-(function sdV14TrueFinalLargeRayCastLock() {
-  var rayCache = {};
-  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
-
-  // 1. 4-Direction Outer Ray-Cast (Protects White Car, Truck & Calendar 100% even on Page Refresh!)
-  function buildRayPng(fn, cb) {
-    if (rayCache[fn]) { if (cb) cb(rayCache[fn]); return; }
-    var im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = function() {
-      try {
-        var w = im.naturalWidth || 280, h = im.naturalHeight || 280;
-        var c = document.createElement('canvas'); c.width = w; c.height = h;
-        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
-        var id = ctx.getImageData(0, 0, w, h), d = id.data;
-        var mask = new Uint8Array(w * h);
-
-        function isBg(x, y) { var p = (y * w + x) * 4; return d[p] > 235 && d[p + 1] > 235 && d[p + 2] > 235; }
-        for (var y = 0; y < h; y++) {
-          for (var x = 0; x < w; x++) { if (isBg(x, y)) mask[y * w + x] = 1; else break; }
-          for (var x2 = w - 1; x2 >= 0; x2--) { if (isBg(x2, y)) mask[y * w + x2] = 1; else break; }
-        }
-        for (var xx = 0; xx < w; xx++) {
-          for (var yy = 0; yy < h; yy++) { if (isBg(xx, yy)) mask[yy * w + xx] = 1; else break; }
-          for (var yy2 = h - 1; yy2 >= 0; yy2--) { if (isBg(xx, yy2)) mask[yy2 * w + xx] = 1; else break; }
-        }
-        for (var i = 0; i < w * h; i++) { if (mask[i]) d[i * 4 + 3] = 0; }
-        ctx.putImageData(id, 0, 0);
-        rayCache[fn] = c.toDataURL('image/png');
-        if (cb) cb(rayCache[fn]);
-      } catch (e) { if (cb) cb(fn); }
-    };
-    im.src = fn + '?v=v14ray';
-  }
-  Object.keys(fileMap).forEach(function(k) { buildRayPng(fileMap[k]); });
-
-  // 2. Override old _v8Clean & _v8Cache immediately so old broken images NEVER render even on Page Refresh!
-  window.SD._v8Clean = buildRayPng;
-  window.SD._v8Cache = rayCache;
-
-  // 3. Force Large 88px Size & Lock ONLY after v14 Ray-Cast image is applied
-  var st = document.createElement('style');
-  st.textContent = '.sd-main .sd-tile img.sd-home-3d, .sd-main .sd-tile img.sd-real-png { width: 88px !important; height: 68px !important; min-width: 88px !important; min-height: 68px !important; object-fit: contain !important; }';
-  document.head.appendChild(st);
-
-  function applyV14All() {
-    document.querySelectorAll('img.sd-home-3d, img.sd-real-png').forEach(function(im) {
-      if (im.dataset.v14Done === '1') return;
-      var fn = im.dataset.fn || fileMap[im.dataset.key || im.alt];
-      if (!fn) return;
-      if (rayCache[fn]) {
-        im.src = rayCache[fn];
-        im.dataset.v14Done = '1';
-      } else {
-        buildRayPng(fn, function(u) { im.src = u; im.dataset.v14Done = '1'; });
-      }
-    });
-  }
-
-  var origRender = window.SD.render;
-  window.SD.render = function() { origRender.call(this); applyV14All(); };
-  setInterval(applyV14All, 150);
   window.SD.render();
 })();
