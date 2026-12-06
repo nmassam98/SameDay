@@ -2002,11 +2002,12 @@ window.SD.openOtherService = function(ov, type) {
         var id = ctx.getImageData(0, 0, w, h), d = id.data;
         var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
 
-        function isPureOuterBg(idx) { var p = idx * 4; return d[p] > 251 && d[p + 1] > 251 && d[p + 2] > 251; }
+        // Remove ONLY exact pure white (#FEFEFE-#FFFFFF) so white Car, Truck & Calendar stay 100% solid!
+        function isExactWhite(idx) { var p = idx * 4; return d[p] >= 254 && d[p + 1] >= 254 && d[p + 2] >= 254; }
         function push(x, y) {
           if (x < 0 || y < 0 || x >= w || y >= h) return;
           var idx = y * w + x;
-          if (!vis[idx] && isPureOuterBg(idx)) { vis[idx] = 1; q[tail++] = idx; }
+          if (!vis[idx] && isExactWhite(idx)) { vis[idx] = 1; q[tail++] = idx; }
         }
         for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
         for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
@@ -2020,7 +2021,7 @@ window.SD.openOtherService = function(ov, type) {
         if (cb) cb(pureCache[fn]);
       } catch (e) { if (cb) cb(fn); }
     };
-    im.src = fn + '?v=v8pure';
+    im.src = fn + '?v=v9exact';
   }
   Object.keys(fileMap).forEach(function(k) { cleanPureOuterWhite(fileMap[k]); });
   window.SD._v8Clean = cleanPureOuterWhite;
@@ -2040,7 +2041,7 @@ window.SD.openOtherService = function(ov, type) {
     if (proShop3D[key]) return '<svg viewBox="0 0 80 64" width="68" height="54" style="display:block;margin:0 auto 6px;filter:drop-shadow(0 8px 12px rgba(15,23,42,0.25));">' + proShop3D[key] + '</svg>';
     if (fileMap[key]) {
       var w = (sz && sz >= 36) ? 88 : (sz || 78), fn = fileMap[key];
-      return '<img class="sd-home-3d sd-real-png" data-key="' + key + '" data-fn="' + fn + '" src="' + (pureCache[fn] || fn + '?v=v8pure') + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;background:transparent;" alt="' + key + '">';
+      return '<img class="sd-home-3d sd-real-png" data-key="' + key + '" data-fn="' + fn + '" src="' + (pureCache[fn] || fn + '?v=v9exact') + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;background:transparent;" alt="' + key + '">';
     }
     return '';
   };
@@ -2062,6 +2063,9 @@ window.SD.openOtherService = function(ov, type) {
       if (fn && window.SD._v8Clean) window.SD._v8Clean(fn, function(u) { im.src = u; });
       var tile = im.parentElement;
       if (!tile || !tile.closest('.sd-main') || window.SD.tab === 'shop') return;
+
+      // Lock tile immediately so old loops NEVER override Tamil or Sinhala vehicle animations!
+      tile.dataset.sdWired3D = '1';
       tile.classList.add('sd-tile');
 
       var isVeh = (k === 'tuktuk' || k === 'car' || k === 'truck' || k === 'bike' || k === 'van');
