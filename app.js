@@ -826,3 +826,72 @@ window.SD.render();
   };
   window.SD.render();
 })();
+(function sdV3Step2BiggerIconsAndGuaranteedLiveMaps() {
+  // 1. Make all Home & Service Card 3D PNG Icons Larger & Crisper without overlapping text
+  var st = document.createElement('style');
+  st.textContent = `
+    .sd-main .sd-tile { min-height: 146px !important; padding: 14px 8px 12px !important; }
+    .sd-main .sd-tile img.sd-3d-png {
+      width: 104px !important; height: 80px !important;
+      transform: scale(1.48) !important;
+      margin: 6px auto 12px !important;
+    }
+    .sd-main .sd-tile img.sd-veh-png {
+      margin: 6px 12% -2px auto !important;
+      transform: scale(1.52) !important;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Guaranteed Live Map Renderer (Fixes Blank White Mini Map & Full Ride Map 100%!)
+  function mountGuaranteedMap(elId, centerLL, zoomLvl, isMini) {
+    var el = document.getElementById(elId);
+    if (!el || el.dataset.sdMapOk === '1') return;
+    if (typeof window.L === 'undefined') {
+      setTimeout(function() { mountGuaranteedMap(elId, centerLL, zoomLvl, isMini); }, 150);
+      return;
+    }
+    el.dataset.sdMapOk = '1';
+    el.innerHTML = '';
+    var map = window.L.map(elId, {
+      zoomControl: false,
+      dragging: !isMini,
+      scrollWheelZoom: !isMini,
+      attributionControl: false
+    }).setView(centerLL, zoomLvl);
+
+    window.L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(map);
+
+    window.L.circleMarker(centerLL, {
+      radius: isMini ? 7 : 9,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#2563eb',
+      fillOpacity: 1
+    }).addTo(map);
+
+    if (!isMini) window.SD.activeMap = map;
+    setTimeout(function() { map.invalidateSize(); }, 100);
+    setTimeout(function() { map.invalidateSize(); }, 400);
+  }
+
+  // Hook into Render & Ride Overlay so BOTH Maps ALWAYS render crisp & never blank!
+  var origRender = window.SD.render;
+  window.SD.render = function() {
+    origRender.call(this);
+    var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
+    mountGuaranteedMap('sdHomeMiniMap', ll, 15, true);
+  };
+
+  var origRide = window.SD.openRideOverlay;
+  window.SD.openRideOverlay = function() {
+    origRide.call(this);
+    var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
+    mountGuaranteedMap('sdRideMap', ll, 16, false);
+  };
+
+  window.SD.render();
+})();
