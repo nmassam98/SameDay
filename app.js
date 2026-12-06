@@ -2119,12 +2119,12 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
-(function sdV12RayCastOuterOnlyProtectInnerWhite() {
+(function sdV14TrueFinalLargeRayCastLock() {
   var rayCache = {};
   var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
 
-  // 4-Direction Outer Ray-Cast: Stops at the FIRST non-white edge pixel so inner white Car/Truck/Calendar NEVER erases!
-  function cleanOuterRayCastOnly(fn, cb) {
+  // 1. 4-Direction Outer Ray-Cast (Protects White Car, Truck & Calendar 100% even on Page Refresh!)
+  function buildRayPng(fn, cb) {
     if (rayCache[fn]) { if (cb) cb(rayCache[fn]); return; }
     var im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = function() {
@@ -2135,19 +2135,14 @@ window.SD.openOtherService = function(ov, type) {
         var id = ctx.getImageData(0, 0, w, h), d = id.data;
         var mask = new Uint8Array(w * h);
 
-        function isBgWhite(x, y) {
-          var p = (y * w + x) * 4;
-          return d[p] > 235 && d[p + 1] > 235 && d[p + 2] > 235;
-        }
-        // Scan Left->Right & Right->Left per row
+        function isBg(x, y) { var p = (y * w + x) * 4; return d[p] > 235 && d[p + 1] > 235 && d[p + 2] > 235; }
         for (var y = 0; y < h; y++) {
-          for (var x = 0; x < w; x++) { if (isBgWhite(x, y)) mask[y * w + x] = 1; else break; }
-          for (var x2 = w - 1; x2 >= 0; x2--) { if (isBgWhite(x2, y)) mask[y * w + x2] = 1; else break; }
+          for (var x = 0; x < w; x++) { if (isBg(x, y)) mask[y * w + x] = 1; else break; }
+          for (var x2 = w - 1; x2 >= 0; x2--) { if (isBg(x2, y)) mask[y * w + x2] = 1; else break; }
         }
-        // Scan Top->Bottom & Bottom->Top per column
         for (var xx = 0; xx < w; xx++) {
-          for (var yy = 0; yy < h; yy++) { if (isBgWhite(xx, yy)) mask[yy * w + xx] = 1; else break; }
-          for (var yy2 = h - 1; yy2 >= 0; yy2--) { if (isBgWhite(xx, yy2)) mask[yy2 * w + xx] = 1; else break; }
+          for (var yy = 0; yy < h; yy++) { if (isBg(xx, yy)) mask[yy * w + xx] = 1; else break; }
+          for (var yy2 = h - 1; yy2 >= 0; yy2--) { if (isBg(xx, yy2)) mask[yy2 * w + xx] = 1; else break; }
         }
         for (var i = 0; i < w * h; i++) { if (mask[i]) d[i * 4 + 3] = 0; }
         ctx.putImageData(id, 0, 0);
@@ -2155,40 +2150,35 @@ window.SD.openOtherService = function(ov, type) {
         if (cb) cb(rayCache[fn]);
       } catch (e) { if (cb) cb(fn); }
     };
-    im.src = fn + '?v=v12ray';
+    im.src = fn + '?v=v14ray';
   }
-  Object.keys(fileMap).forEach(function(k) { cleanOuterRayCastOnly(fileMap[k]); });
+  Object.keys(fileMap).forEach(function(k) { buildRayPng(fileMap[k]); });
 
-  window.SD._v8Clean = cleanOuterRayCastOnly;
+  // 2. Override old _v8Clean & _v8Cache immediately so old broken images NEVER render even on Page Refresh!
+  window.SD._v8Clean = buildRayPng;
   window.SD._v8Cache = rayCache;
 
-  setInterval(function() {
-    document.querySelectorAll('img.sd-home-3d, img.sd-real-png').forEach(function(im) {
-      var fn = im.dataset.fn || fileMap[im.dataset.key || im.alt];
-      if (!fn) return;
-      if (rayCache[fn] && im.src !== rayCache[fn]) im.src = rayCache[fn];
-      else if (!im.dataset.v12Req) { im.dataset.v12Req = '1'; cleanOuterRayCastOnly(fn, function(u) { im.src = u; }); }
-    });
-  }, 120);
-})();
-(function sdV13LockLargeIconsZeroBlink() {
-  // 1. Force fixed large size via CSS so small-to-large resize blink is 100% impossible!
+  // 3. Force Large 88px Size & Lock ONLY after v14 Ray-Cast image is applied
   var st = document.createElement('style');
   st.textContent = '.sd-main .sd-tile img.sd-home-3d, .sd-main .sd-tile img.sd-real-png { width: 88px !important; height: 68px !important; min-width: 88px !important; min-height: 68px !important; object-fit: contain !important; }';
   document.head.appendChild(st);
 
-  // 2. Lock img.src once the v12 Ray-Cast image is applied so NO older loop can ever swap it back!
-  var origDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-  if (origDesc && origDesc.set) {
-    Object.defineProperty(HTMLImageElement.prototype, 'src', {
-      set: function(val) {
-        if (this.dataset && this.dataset.v13Locked === '1') return;
-        origDesc.set.call(this, val);
-        if (val && val.indexOf('data:image/png') === 0 && this.classList && this.classList.contains('sd-real-png')) {
-          this.dataset.v13Locked = '1';
-        }
-      },
-      get: function() { return origDesc.get.call(this); }
+  function applyV14All() {
+    document.querySelectorAll('img.sd-home-3d, img.sd-real-png').forEach(function(im) {
+      if (im.dataset.v14Done === '1') return;
+      var fn = im.dataset.fn || fileMap[im.dataset.key || im.alt];
+      if (!fn) return;
+      if (rayCache[fn]) {
+        im.src = rayCache[fn];
+        im.dataset.v14Done = '1';
+      } else {
+        buildRayPng(fn, function(u) { im.src = u; im.dataset.v14Done = '1'; });
+      }
     });
   }
+
+  var origRender = window.SD.render;
+  window.SD.render = function() { origRender.call(this); applyV14All(); };
+  setInterval(applyV14All, 150);
+  window.SD.render();
 })();
