@@ -2119,17 +2119,16 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
-(function sdV10ImmutableTrueTransparentLock() {
-  var v10Cache = {};
+(function sdV11LargeIconsTrueTransparentOnly() {
+  var v11Cache = {};
   var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
 
-  // 1. Balanced Corner-Sampled Transparency (Removes 100% outer white/gray halo while keeping white Car/Truck body 100% solid!)
-  function buildV10Png(fn, cb) {
-    if (v10Cache[fn]) { if (cb) cb(v10Cache[fn]); return; }
+  function makeCrystalClear3D(fn, cb) {
+    if (v11Cache[fn]) { if (cb) cb(v11Cache[fn]); return; }
     var im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = function() {
       try {
-        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
+        var w = im.naturalWidth || 280, h = im.naturalHeight || 280;
         var c = document.createElement('canvas'); c.width = w; c.height = h;
         var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
         var id = ctx.getImageData(0, 0, w, h), d = id.data;
@@ -2138,7 +2137,7 @@ window.SD.openOtherService = function(ov, type) {
 
         function isOuterBg(idx) {
           var p = idx * 4, dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
-          return (dr * dr + dg * dg + db * db) < 1150 && d[p] > 236 && d[p + 1] > 236 && d[p + 2] > 236;
+          return (dr * dr + dg * dg + db * db) < 900 && d[p] > 242 && d[p + 1] > 242 && d[p + 2] > 242;
         }
         function push(x, y) {
           if (x < 0 || y < 0 || x >= w || y >= h) return;
@@ -2153,24 +2152,23 @@ window.SD.openOtherService = function(ov, type) {
           push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
         }
         ctx.putImageData(id, 0, 0);
-        v10Cache[fn] = c.toDataURL('image/png');
-        if (cb) cb(v10Cache[fn]);
+        v11Cache[fn] = c.toDataURL('image/png');
+        if (cb) cb(v11Cache[fn]);
       } catch (e) { if (cb) cb(fn); }
     };
-    im.src = fn + '?v=v10lock';
+    im.src = fn + '?v=v11final';
   }
-  Object.keys(fileMap).forEach(function(k) { buildV10Png(fileMap[k]); });
+  Object.keys(fileMap).forEach(function(k) { makeCrystalClear3D(fileMap[k]); });
 
-  // 2. Override old _v8Clean & _v8Cache so NO old loop can ever overwrite with broken transparent images!
-  window.SD._v8Clean = buildV10Png;
-  window.SD._v8Cache = v10Cache;
+  window.SD._v8Clean = makeCrystalClear3D;
+  window.SD._v8Cache = v11Cache;
 
   setInterval(function() {
-    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
+    document.querySelectorAll('img.sd-home-3d, img.sd-real-png').forEach(function(im) {
       var fn = im.dataset.fn || fileMap[im.dataset.key || im.alt];
       if (!fn) return;
-      if (v10Cache[fn] && im.src !== v10Cache[fn]) im.src = v10Cache[fn];
-      else if (!im.dataset.v10Req) { im.dataset.v10Req = '1'; buildV10Png(fn, function(u) { im.src = u; }); }
+      if (v11Cache[fn] && im.src !== v11Cache[fn]) im.src = v11Cache[fn];
+      else if (!im.dataset.v11Req) { im.dataset.v11Req = '1'; makeCrystalClear3D(fn, function(u) { im.src = u; }); }
     });
   }, 120);
 })();
