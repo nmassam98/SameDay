@@ -2096,3 +2096,136 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
+(function sdSafePatchPart1ZeroBlinkAndShopIcons() {
+  var safeCache = {};
+  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
+
+  function cleanOuterBg(src, cb) {
+    if (safeCache[src]) { if (cb) cb(safeCache[src]); return; }
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function() {
+      try {
+        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
+        var id = ctx.getImageData(0, 0, w, h), d = id.data;
+        var br = d[0], bg = d[1], bb = d[2];
+        var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
+
+        function isOuter(idx) {
+          var p = idx * 4, dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
+          return (dr * dr + dg * dg + db * db) < 1650 && d[p] > 228 && d[p + 1] > 228 && d[p + 2] > 228;
+        }
+        function push(x, y) {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          var idx = y * w + x;
+          if (!vis[idx] && isOuter(idx)) { vis[idx] = 1; q[tail++] = idx; }
+        }
+        for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+        for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+        while (head < tail) {
+          var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
+          d[cur * 4 + 3] = 0;
+          push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
+        }
+        ctx.putImageData(id, 0, 0);
+        safeCache[src] = c.toDataURL('image/png');
+        if (cb) cb(safeCache[src]);
+      } catch (e) { if (cb) cb(src); }
+    };
+    im.src = src;
+  }
+  Object.keys(fileMap).forEach(function(k) { cleanOuterBg(fileMap[k]); });
+  window.SD._safePngCache = safeCache;
+
+  var shopIcons = {
+    watch: '<rect x="30" y="6" width="20" height="52" rx="6" fill="#334155"/><rect x="21" y="14" width="38" height="36" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><circle cx="40" cy="32" r="9" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M40 27v5l3 3" stroke="#ff914d" stroke-width="2.5" stroke-linecap="round"/>',
+    gift: '<rect x="18" y="20" width="44" height="34" rx="7" fill="#ea580c"/><rect x="15" y="14" width="50" height="9" rx="4" fill="#fb923c"/><rect x="37" y="14" width="6" height="40" fill="#fef08a"/>',
+    charger: '<rect x="24" y="14" width="32" height="36" rx="8" fill="#2563eb" stroke="#93c5fd" stroke-width="2"/><path d="M42 21l-7 12h6l-2 10 8-13h-6z" fill="#facc15"/>',
+    tea: '<path d="M22 24h32v16c0 8-7 14-16 14s-16-6-16-14V24z" fill="#16a34a"/><path d="M54 28h5a5 5 0 0 1 0 10h-5" fill="none" stroke="#16a34a" stroke-width="4"/><ellipse cx="38" cy="24" rx="16" ry="4" fill="#86efac"/>'
+  };
+
+  var prevSvg = window.SD.svg;
+  window.SD.svg = function(key, sz) {
+    if (shopIcons[key]) {
+      return '<svg viewBox="0 0 80 64" width="64" height="52" style="display:block;margin:0 auto 6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,0.2));">' + shopIcons[key] + '</svg>';
+    }
+    var html = prevSvg.call(this, key, sz);
+    if (fileMap[key] && safeCache[fileMap[key]]) {
+      html = html.replace(/src="[^"]+"/, 'src="' + safeCache[fileMap[key]] + '"');
+    }
+    return html;
+  };
+
+  window.SD.buildShop = function(main) {
+    var items = [
+      { ic: 'watch', n: 'Smart Watch Ultra Series 9', p: 'LKR 6,500' },
+      { ic: 'gift', n: 'Family Grocery & Gift Box (Kinniya)', p: 'LKR 4,500' },
+      { ic: 'charger', n: 'Fast GaN Charger & Magnetic Mount', p: 'LKR 2,900' },
+      { ic: 'tea', n: 'Premium Ceylon Tea & Dates Hamper', p: 'LKR 3,800' }
+    ];
+    var grid = this.el('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;');
+    items.forEach(function(it) {
+      var c = window.SD.el('div', 'text-align:center;'); c.className = 'sd-card';
+      c.innerHTML = window.SD.svg(it.ic, 64);
+      c.appendChild(window.SD.el('h4', 'margin-bottom:4px;', it.n));
+      c.appendChild(window.SD.el('div', 'color:#16a34a;font-weight:800;margin-bottom:10px;', it.p));
+      var b = window.SD.el('button', '', 'Buy Now (Same-Day COD)'); b.className = 'sd-btn-green';
+      b.onclick = function() { window.SD.goWA('SameDay Shop Order: ' + it.n + ' (' + it.p + ')'); };
+      c.appendChild(b); grid.appendChild(c);
+    });
+    main.appendChild(grid);
+  };
+})();
+(function sdSafePatchPart2SingleRoadAndZeroBlink() {
+  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
+
+  // 1. CSS Rule to ensure ONLY ONE 3D Road Bar ever shows per vehicle tile & white car body stays 100% intact
+  var st = document.createElement('style');
+  st.textContent = `
+    .sd-road-bar ~ .sd-road-bar { display: none !important; }
+    .sd-main .sd-tile img.sd-real-png { transition: none !important; }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Keep cached PNGs locked (Zero Blink!) & ensure single clean 3D Road + Right-to-Left Smoke in ALL 3 Languages
+  setInterval(function() {
+    var cache = window.SD && window.SD._safePngCache;
+    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
+      var fn = im.dataset.fn || fileMap[im.dataset.key || im.alt];
+      if (fn && cache && cache[fn] && im.src !== cache[fn]) {
+        im.src = cache[fn];
+      }
+
+      var tile = im.parentElement;
+      if (!tile || !tile.closest('.sd-main')) return;
+
+      // Remove extra duplicate road bars if any old loop injected a second one
+      var roads = tile.querySelectorAll('.sd-road-bar');
+      for (var i = 1; i < roads.length; i++) roads[i].remove();
+
+      if (tile.dataset.sdPart2Locked) return;
+      tile.dataset.sdPart2Locked = '1';
+
+      var k = im.dataset.key || im.alt;
+      var isVeh = (k === 'tuktuk' || k === 'car' || k === 'truck' || k === 'bike' || k === 'van');
+      var isFood = (k === 'food');
+
+      if (isVeh) {
+        im.classList.add('sd-veh-png');
+        im.style.animation = 'sdCruise 1.7s ease-in-out infinite';
+        if (roads.length === 0) {
+          var rb = document.createElement('div');
+          rb.className = 'sd-road-bar';
+          im.insertAdjacentElement('afterend', rb);
+        }
+      } else if (isFood) {
+        im.style.animation = 'sdBurgerHot 2s ease-in-out infinite';
+      } else {
+        im.style.animation = 'sdBoxFloat 2.2s ease-in-out infinite';
+      }
+    });
+  }, 150);
+
+  window.SD.render();
+})();
