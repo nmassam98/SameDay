@@ -2171,3 +2171,24 @@ window.SD.openOtherService = function(ov, type) {
     });
   }, 120);
 })();
+(function sdV13LockLargeIconsZeroBlink() {
+  // 1. Force fixed large size via CSS so small-to-large resize blink is 100% impossible!
+  var st = document.createElement('style');
+  st.textContent = '.sd-main .sd-tile img.sd-home-3d, .sd-main .sd-tile img.sd-real-png { width: 88px !important; height: 68px !important; min-width: 88px !important; min-height: 68px !important; object-fit: contain !important; }';
+  document.head.appendChild(st);
+
+  // 2. Lock img.src once the v12 Ray-Cast image is applied so NO older loop can ever swap it back!
+  var origDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  if (origDesc && origDesc.set) {
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      set: function(val) {
+        if (this.dataset && this.dataset.v13Locked === '1') return;
+        origDesc.set.call(this, val);
+        if (val && val.indexOf('data:image/png') === 0 && this.classList && this.classList.contains('sd-real-png')) {
+          this.dataset.v13Locked = '1';
+        }
+      },
+      get: function() { return origDesc.get.call(this); }
+    });
+  }
+})();
