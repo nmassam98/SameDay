@@ -766,3 +766,34 @@ window.SD.render = function() {
 };
 
 window.SD.render();
+(function sdV3Step1LightBoltSplashAndBigHeader() {
+  // 1. Light Bolt-Style Premium Launch Splash Screen with Giant 340px Transparent Tuk-Tuk
+  if (!sessionStorage.getItem('sd_v3_light_splash')) {
+    sessionStorage.setItem('sd_v3_light_splash', '1');
+    var sp = window.SD.el('div', 'position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#ffffff 0%,#f0fdf4 65%,#dcfce7 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.35s ease;');
+    var bigTuk = window.SD.renderPngImg('tuktuk', 320, 240);
+    bigTuk.style.width = '76vw';
+    bigTuk.style.maxWidth = '340px';
+    bigTuk.style.height = '250px';
+    bigTuk.style.filter = 'drop-shadow(0 18px 28px rgba(22,163,74,0.28))';
+    sp.appendChild(bigTuk);
+    sp.appendChild(window.SD.el('div', 'font-size:2.1rem;font-weight:900;margin-top:8px;background:linear-gradient(90deg,#ea580c,#16a34a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.5px;', 'SameDay.com.lk'));
+    sp.appendChild(window.SD.el('div', 'font-size:0.8rem;font-weight:800;color:#15803d;letter-spacing:2px;margin-top:4px;', 'SRI LANKA SUPER APP'));
+    document.body.appendChild(sp);
+    setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 1250);
+  }
+
+  // 2. Enlarge Top Header Brand (Bigger Tuk-Tuk 60px + Larger SameDay.com.lk Title)
+  var origRender = window.SD.render;
+  window.SD.render = function() {
+    origRender.call(this);
+    var hdr = document.querySelector('header');
+    if (hdr && hdr.firstElementChild) {
+      var bImg = hdr.firstElementChild.querySelector('img');
+      var bTxt = hdr.firstElementChild.querySelector('strong');
+      if (bImg) { bImg.style.width = '60px'; bImg.style.height = '46px'; bImg.style.transform = 'scale(1.18)'; }
+      if (bTxt) { bTxt.style.fontSize = '1.48rem'; }
+    }
+  };
+  window.SD.render();
+})();
