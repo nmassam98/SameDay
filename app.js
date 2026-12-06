@@ -767,45 +767,49 @@ window.SD.render = function() {
 
 window.SD.render();
 (function sdV3Step1BoltCenterFlashSplashAndBigHeader() {
-  // 1. Bolt-Style Center-Zoom Flash Keyframe & Centered Large Header CSS
   var st = document.createElement('style');
   st.textContent = `
-    @keyframes sdBoltCenterZoom {
-      0% { transform: scale(0.45); opacity: 0; }
-      55% { transform: scale(1.06); opacity: 1; }
+    @keyframes sdBoltSpringPop {
+      0% { transform: scale(0.25); opacity: 0; }
+      60% { transform: scale(1.08); opacity: 1; }
+      80% { transform: scale(0.97); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .sd-bolt-zoom-in { animation: sdBoltCenterZoom 0.65s cubic-bezier(0.22,1,0.36,1) forwards; }
+    @keyframes sdBoltGlowPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0.28); }
+      50% { box-shadow: 0 0 0 28px rgba(22,163,74,0); }
+    }
+    .sd-bolt-hero-pop { animation: sdBoltSpringPop 0.75s cubic-bezier(0.22,1,0.36,1) forwards; }
   `;
   document.head.appendChild(st);
 
-  // 2. Bolt-Style 1.8s Splash Screen with Giant Tuk-Tuk, Big Logo & "Made in Sri Lanka 🇱🇰" at Bottom!
-  if (!sessionStorage.getItem('sd_v3_bolt_splash_v2')) {
-    sessionStorage.setItem('sd_v3_bolt_splash_v2', '1');
-    var sp = window.SD.el('div', 'position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#ffffff 0%,#f0fdf4 65%,#dcfce7 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;transition:opacity 0.35s ease;');
+  if (!sessionStorage.getItem('sd_v3_bolt_splash_v3')) {
+    sessionStorage.setItem('sd_v3_bolt_splash_v3', '1');
+    var sp = window.SD.el('div', 'position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:2147483647;background:radial-gradient(circle at center,#ffffff 0%,#f0fdf4 65%,#dcfce7 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;transition:opacity 0.35s ease;');
 
-    var centerBox = window.SD.el('div', 'text-align:center;');
-    centerBox.className = 'sd-bolt-zoom-in';
+    var centerBox = window.SD.el('div', 'text-align:center;display:flex;flex-direction:column;align-items:center;');
+    centerBox.className = 'sd-bolt-hero-pop';
 
-    var bigTuk = window.SD.renderPngImg('tuktuk', 360, 270);
+    var ring = window.SD.el('div', 'width:260px;height:260px;border-radius:50%;background:rgba(22,163,74,0.08);display:flex;align-items:center;justify-content:center;animation:sdBoltGlowPulse 1.4s infinite;margin-bottom:10px;');
+    var bigTuk = window.SD.renderPngImg('tuktuk', 340, 250);
     bigTuk.style.width = '82vw';
-    bigTuk.style.maxWidth = '380px';
-    bigTuk.style.height = '275px';
-    bigTuk.style.filter = 'drop-shadow(0 20px 32px rgba(22,163,74,0.32))';
-    centerBox.appendChild(bigTuk);
+    bigTuk.style.maxWidth = '360px';
+    bigTuk.style.height = '260px';
+    bigTuk.style.filter = 'drop-shadow(0 18px 30px rgba(22,163,74,0.35))';
+    ring.appendChild(bigTuk);
+    centerBox.appendChild(ring);
 
-    centerBox.appendChild(window.SD.el('div', 'font-size:2.55rem;font-weight:900;margin-top:6px;background:linear-gradient(90deg,#ea580c,#16a34a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.8px;', 'SameDay.com.lk'));
+    centerBox.appendChild(window.SD.el('div', 'font-size:2.55rem;font-weight:900;background:linear-gradient(90deg,#ea580c,#16a34a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.8px;', 'SameDay.com.lk'));
+    centerBox.appendChild(window.SD.el('div', 'font-size:0.95rem;font-weight:800;color:#15803d;margin-top:4px;', "Sri Lanka's All in One Super App"));
     sp.appendChild(centerBox);
 
-    // Bottom Bolt-Style "Made in Sri Lanka" Footer Badge
     var madeIn = window.SD.el('div', 'position:fixed;bottom:28px;left:0;right:0;text-align:center;font-size:0.88rem;font-weight:800;color:#15803d;letter-spacing:1.2px;', 'Made in Sri Lanka 🇱🇰');
     sp.appendChild(madeIn);
 
     document.body.appendChild(sp);
-    setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 1800);
+    setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 2000);
   }
 
-  // 3. Large Centered Main Brand Header (Bigger Tuk-Tuk 74px + Larger SameDay.com.lk Title)
   var origRender = window.SD.render;
   window.SD.render = function() {
     origRender.call(this);
