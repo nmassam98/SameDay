@@ -2119,3 +2119,58 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
+(function sdV10ImmutableTrueTransparentLock() {
+  var v10Cache = {};
+  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
+
+  // 1. Balanced Corner-Sampled Transparency (Removes 100% outer white/gray halo while keeping white Car/Truck body 100% solid!)
+  function buildV10Png(fn, cb) {
+    if (v10Cache[fn]) { if (cb) cb(v10Cache[fn]); return; }
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function() {
+      try {
+        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
+        var id = ctx.getImageData(0, 0, w, h), d = id.data;
+        var br = d[0], bg = d[1], bb = d[2];
+        var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
+
+        function isOuterBg(idx) {
+          var p = idx * 4, dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
+          return (dr * dr + dg * dg + db * db) < 1150 && d[p] > 236 && d[p + 1] > 236 && d[p + 2] > 236;
+        }
+        function push(x, y) {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          var idx = y * w + x;
+          if (!vis[idx] && isOuterBg(idx)) { vis[idx] = 1; q[tail++] = idx; }
+        }
+        for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+        for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+        while (head < tail) {
+          var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
+          d[cur * 4 + 3] = 0;
+          push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
+        }
+        ctx.putImageData(id, 0, 0);
+        v10Cache[fn] = c.toDataURL('image/png');
+        if (cb) cb(v10Cache[fn]);
+      } catch (e) { if (cb) cb(fn); }
+    };
+    im.src = fn + '?v=v10lock';
+  }
+  Object.keys(fileMap).forEach(function(k) { buildV10Png(fileMap[k]); });
+
+  // 2. Override old _v8Clean & _v8Cache so NO old loop can ever overwrite with broken transparent images!
+  window.SD._v8Clean = buildV10Png;
+  window.SD._v8Cache = v10Cache;
+
+  setInterval(function() {
+    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
+      var fn = im.dataset.fn || fileMap[im.dataset.key || im.alt];
+      if (!fn) return;
+      if (v10Cache[fn] && im.src !== v10Cache[fn]) im.src = v10Cache[fn];
+      else if (!im.dataset.v10Req) { im.dataset.v10Req = '1'; buildV10Png(fn, function(u) { im.src = u; }); }
+    });
+  }, 120);
+})();
