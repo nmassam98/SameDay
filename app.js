@@ -1916,3 +1916,69 @@ window.SD.openOtherService = function(ov, type) {
     });
   }, 60);
 })();
+(function sdV19FastLoadRightToLeftAndCustomHomeGrid() {
+  // 1. Fast Splash Removal so Home Page opens in 0.5 seconds!
+  var oldSp = document.getElementById('sdSplash');
+  if (oldSp) oldSp.remove();
+
+  // 2. Always Right-to-Left Drive-Off Keyframe + Custom 2-2-1-1 Home Grid Layout CSS
+  var st = document.createElement('style');
+  st.textContent = `
+    @keyframes sdDriveAway {
+      0% { transform: translateX(0) scale(1.62); opacity: 1; }
+      100% { transform: translateX(-170px) scale(1.68); opacity: 0; }
+    }
+    @keyframes sdTailpipeExhaust {
+      0% { transform: translate(0,0) scale(0.45); opacity: 0.85; }
+      100% { transform: translate(44px,-14px) scale(2.5); opacity: 0; }
+    }
+    .sd-main .sd-tile { min-height: 138px !important; padding: 14px 8px 12px !important; }
+    .sd-main img.sd-home-3d, .sd-main img.sd-real-png {
+      width: 104px !important; height: 80px !important; object-fit: contain !important;
+      transform: scale(1.62) !important; margin: 6px auto 12px !important;
+      opacity: 0; transition: opacity 0.12s ease;
+    }
+    .sd-main img.sd-veh-png { margin: 6px 12% 6px auto !important; }
+    img.sd-real-png[data-v19ok="1"] { opacity: 1 !important; }
+  `;
+  document.head.appendChild(st);
+
+  // 3. Reorder Home Page Cards into Exact: [Rides, Foods] -> [Parcels, Book Ahead] -> [Full Self-Drive] -> [Full Mini Lorry]
+  function arrangeHomeCards() {
+    if (window.SD.tab && window.SD.tab !== 'home') return;
+    var main = document.querySelector('.sd-main');
+    if (!main) return;
+    var tiles = Array.prototype.slice.call(main.querySelectorAll('.sd-tile'));
+    if (tiles.length < 6) return;
+
+    var byKey = {};
+    tiles.forEach(function(t) {
+      var im = t.querySelector('img');
+      if (im && im.dataset.key) byKey[im.dataset.key] = t;
+    });
+    if (!byKey.tuktuk || !byKey.food || !byKey.parcel || !byKey.cal || !byKey.car || !byKey.truck) return;
+
+    var gridParent = byKey.tuktuk.parentElement;
+    if (!gridParent || gridParent.dataset.sdGridArranged === '1') return;
+    gridParent.dataset.sdGridArranged = '1';
+    gridParent.style.display = 'grid';
+    gridParent.style.gridTemplateColumns = '1fr 1fr';
+    gridParent.style.gap = '10px';
+
+    [byKey.tuktuk, byKey.food, byKey.parcel, byKey.cal, byKey.car, byKey.truck].forEach(function(el) {
+      gridParent.appendChild(el);
+    });
+    byKey.car.style.gridColumn = '1 / -1';
+    byKey.truck.style.gridColumn = '1 / -1';
+  }
+
+  // 4. Reveal transparent icons immediately + Apply 2-2-1-1 Home Grid
+  setInterval(function() {
+    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
+      if (im.src && im.src.indexOf('data:image/png') === 0) im.dataset.v19ok = '1';
+    });
+    arrangeHomeCards();
+  }, 80);
+
+  window.SD.render();
+})();
