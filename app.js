@@ -2187,7 +2187,7 @@ window.SD.openOtherService = function(ov, type) {
 
   // 3-Stage Smooth Draggable Sheet Controller (28% Compact <-> 58% Medium <-> 88% Full)
   window.SD._bind3StageSheet = function(sheet, handle) {
-    var stages =, curIdx = 1, startY = 0, startH = 58, dragging = false;
+    var stages = new Array(28, 58, 88), curIdx = 1, startY = 0, startH = 58, dragging = false;
     sheet.style.height = stages[curIdx] + 'vh';
 
     function onStart(y) { dragging = true; startY = y; startH = (sheet.offsetHeight / window.innerHeight) * 100; sheet.style.transition = 'none'; }
