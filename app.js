@@ -2166,3 +2166,169 @@ window.SD.openOtherService = function(ov, type) {
     setTimeout(function() { im.style.removeProperty('animation'); }, 360);
   }, true);
 })();
+(function sdBoltStepR1PartA() {
+  var st = document.createElement('style');
+  st.textContent = '.sd-ride-veh-grid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:10px!important;margin:8px 0 12px!important}.sd-ride-veh-card{border:1.5px solid var(--border);border-radius:18px;padding:12px 10px;background:var(--inp);cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform 0.18s ease,border-color 0.18s ease,box-shadow 0.18s ease}.sd-ride-veh-card.active{border-color:#16a34a!important;background:rgba(22,163,74,0.12)!important;box-shadow:0 8px 18px rgba(22,163,74,0.22);transform:translateY(-2px)}.sd-ride-veh-card img{width:92px!important;height:70px!important;object-fit:contain!important;transform:scale(1.28);margin-bottom:6px}.sd-pin-4k-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:10px;border:1.5px solid #ea580c;background:linear-gradient(135deg,#fff,#ffedd5);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:20;box-shadow:0 3px 8px rgba(234,88,12,0.25)}';
+  document.head.appendChild(st);
+
+  window.SD._pin4KSvg = '<svg viewBox="0 0 32 32" width="20" height="20"><defs><radialGradient id="p4k" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fca5a5"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/></radialGradient></defs><path d="M16 3C10.5 3 6 7.5 6 13c0 7.5 10 16 10 16s10-8.5 10-16c0-5.5-4.5-10-10-10z" fill="url(#p4k)"/><circle cx="16" cy="12.5" r="4" fill="#fff"/></svg>';
+
+  window.SD._buildBoltMapShell = function() {
+    var old = document.getElementById('sdFullOv');
+    if (old) old.remove();
+    var ov = this.el('div', 'position:fixed;inset:0;z-index:99999;background:var(--bg);color:var(--text);overflow:hidden;');
+    ov.id = 'sdFullOv';
+
+    var backBtn = this.el('button', 'position:fixed;top:14px;left:14px;z-index:90;padding:9px 15px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,0.2);cursor:pointer;', '← Back');
+    backBtn.onclick = function() { ov.remove(); };
+    ov.appendChild(backBtn);
+
+    var gpsBtn = this.el('button', 'position:fixed;top:14px;right:14px;z-index:90;width:42px;height:42px;border-radius:14px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,0.2);cursor:pointer;', '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8" fill="none" stroke="#2563eb" stroke-width="2.5"/><circle cx="12" cy="12" r="3.5" fill="#2563eb"/></svg>');
+    ov.appendChild(gpsBtn);
+
+    var mapBox = this.el('div', 'position:absolute;inset:0 0 42% 0;z-index:1;');
+    mapBox.id = 'sdRideMap';
+    ov.appendChild(mapBox);
+
+    var crossPin = this.el('div', 'display:none;position:fixed;top:27%;left:50%;transform:translate(-50%,-100%);z-index:85;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,0.4));', this._pin4KSvg.replace('width="20" height="20"', 'width="44" height="44"'));
+    var okPinBtn = this.el('button', 'display:none;position:fixed;top:31%;left:50%;transform:translateX(-50%);z-index:86;padding:8px 18px;border-radius:16px;border:none;background:#16a34a;color:#fff;font-weight:900;box-shadow:0 6px 18px rgba(22,163,74,0.45);cursor:pointer;', '✅ Confirm Map Spot');
+    ov.appendChild(crossPin); ov.appendChild(okPinBtn);
+    document.body.appendChild(ov);
+
+    return { ov: ov, gpsBtn: gpsBtn, crossPin: crossPin, okPinBtn: okPinBtn };
+  };
+})();
+(function sdBoltStepR1PartB() {
+  var prevOpen = window.SD.openService;
+  window.SD.openService = function(type) {
+    if (type !== 'ride') { prevOpen.call(this, type); return; }
+
+    var shell = this._buildBoltMapShell();
+    var ov = shell.ov, gpsBtn = shell.gpsBtn, crossPin = shell.crossPin, okPinBtn = shell.okPinBtn;
+    var pinTarget = null;
+
+    var sheet = this.el('div', 'position:fixed;left:0;right:0;bottom:0;max-height:66vh;overflow-y:auto;z-index:80;background:var(--card);border-top-left-radius:26px;border-top-right-radius:26px;padding:12px 16px 24px;box-shadow:0 -10px 30px rgba(0,0,0,0.22);');
+    sheet.id = 'sdBoltRideSheet';
+    sheet.appendChild(this.el('div', 'width:44px;height:5px;border-radius:4px;background:var(--border);margin:0 auto 10px;'));
+
+    function makeLocField(ph, defVal, defCoords) {
+      var row = window.SD.el('div', 'position:relative;margin-bottom:8px;');
+      var inp = window.SD.el('input', 'padding-right:46px;margin-bottom:0;');
+      inp.className = 'sd-inp'; inp.placeholder = ph;
+      if (defVal) inp.value = defVal;
+      if (defCoords) inp.dataset.coords = defCoords;
+      var pBtn = window.SD.el('button', '', window.SD._pin4KSvg);
+      pBtn.className = 'sd-pin-4k-btn'; pBtn.title = 'Pick on Map';
+      pBtn.onclick = function() { pinTarget = inp; crossPin.style.display = 'block'; okPinBtn.style.display = 'block'; };
+      row.appendChild(inp); row.appendChild(pBtn);
+      return { row: row, inp: inp };
+    }
+
+    var pickF = makeLocField('🟢 Pickup Location', 'Kinniya Central', '8.49810, 81.18180');
+    var stopBox = this.el('div', '');
+    var stopInp = null;
+    var dropF = makeLocField('🔴 Where to? (Drop-off Destination)', '', '');
+
+    var addStopBtn = this.el('button', 'background:transparent;border:1.5px dashed #2563eb;color:#2563eb;padding:5px 11px;border-radius:12px;font-size:0.75rem;font-weight:800;margin-bottom:8px;cursor:pointer;', '➕ Add Stop on Route');
+    addStopBtn.onclick = function() {
+      if (stopInp) { stopBox.innerHTML = ''; stopInp = null; addStopBtn.textContent = '➕ Add Stop on Route'; recalcAll(); return; }
+      var sf = makeLocField('🟡 Intermediate Stop Location', '', '');
+      stopInp = sf.inp; stopBox.appendChild(sf.row);
+      addStopBtn.textContent = '✖ Remove Stop'; sf.inp.oninput = recalcAll;
+    };
+
+    sheet.appendChild(pickF.row); sheet.appendChild(stopBox); sheet.appendChild(dropF.row); sheet.appendChild(addStopBtn);
+
+    var favBar = this.el('div', 'display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;');
+    [['🏠 Kinniya Town', '8.49810, 81.18180'], ['🏥 Base Hospital', '8.50420, 81.18560'], ['🌉 Kinniya Bridge', '8.48650, 81.19240'], ['✈️ Trinco Airport', '8.53850, 81.18190']].forEach(function(sp) {
+      var chip = window.SD.el('button', 'padding:5px 10px;border-radius:12px;border:1px solid var(--border);background:var(--inp);color:var(--text);font-size:0.73rem;font-weight:800;white-space:nowrap;cursor:pointer;', sp[0]);
+      chip.onclick = function() { dropF.inp.value = sp[0]; dropF.inp.dataset.coords = sp[1]; recalcAll(); };
+      favBar.appendChild(chip);
+    });
+    sheet.appendChild(favBar);
+
+    var fareMeta = this.el('div', 'font-size:0.8rem;font-weight:800;color:#2563eb;margin-bottom:6px;', '🛣️ 2.0 km • ⏱️ ~5 mins ETA • Live Bolt/PickMe Rates');
+    sheet.appendChild(fareMeta);
+
+    var vehs = [
+      { id: 'tuktuk', name: 'Tuk-Tuk', sub: '3 Seats • Fast', base: 140, perKm: 75 },
+      { id: 'bike', name: 'Moto Bike', sub: '1 Seat • Express', base: 95, perKm: 50 },
+      { id: 'car', name: 'Mini Car AC', sub: '4 Seats • Comfort', base: 260, perKm: 120 },
+      { id: 'van', name: 'Family Van', sub: '8 Seats • Group', base: 450, perKm: 175 }
+    ];
+    var selVeh = vehs[0], promoOn = false;
+    var vGrid = this.el('div', ''); vGrid.className = 'sd-ride-veh-grid';
+    var cardEls = [];
+
+    function recalcAll() {
+      var c1 = pickF.inp.dataset.coords || '8.49810, 81.18180';
+      var c2 = dropF.inp.dataset.coords || '';
+      var km = window.SD.calcKm(c1, c2);
+      if (stopInp && stopInp.dataset.coords) km = +(window.SD.calcKm(c1, stopInp.dataset.coords) + window.SD.calcKm(stopInp.dataset.coords, c2)).toFixed(1);
+      var mins = Math.max(3, Math.round(km * 2.4));
+      fareMeta.textContent = '🛣️ ' + km + ' km • ⏱️ ~' + mins + ' mins ETA' + (stopInp ? ' (With Stop)' : '');
+
+      cardEls.forEach(function(item) {
+        var raw = Math.round(item.v.base + km * item.v.perKm);
+        item.priceEl.textContent = 'LKR ' + (promoOn ? Math.round(raw * 0.8) : raw);
+      });
+      var curCard = cardEls.filter(function(x) { return x.v.id === selVeh.id; })[0];
+      bookBtn.textContent = 'Request ' + selVeh.name + ' • ' + (curCard ? curCard.priceEl.textContent : 'LKR 290');
+      if (window.SD._drawBoltMultiRoute) window.SD._drawBoltMultiRoute(window.SD.activeMap, c1, stopInp ? stopInp.dataset.coords : null, c2);
+    }
+
+    vehs.forEach(function(v, idx) {
+      var vc = window.SD.el('div', ''); vc.className = 'sd-ride-veh-card' + (idx === 0 ? ' active' : '');
+      vc.innerHTML = window.SD.svg(v.id, 84);
+      vc.appendChild(window.SD.el('strong', 'font-size:0.95rem;display:block;', v.name));
+      vc.appendChild(window.SD.el('span', 'font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;', v.sub));
+      var pEl = window.SD.el('strong', 'font-size:0.95rem;color:#16a34a;', 'LKR ' + (v.base + v.perKm * 2));
+      vc.appendChild(pEl);
+      vc.onclick = function() { selVeh = v; cardEls.forEach(function(x) { x.el.classList.remove('active'); }); vc.classList.add('active'); recalcAll(); };
+      cardEls.push({ v: v, el: vc, priceEl: pEl }); vGrid.appendChild(vc);
+    });
+    sheet.appendChild(vGrid);
+
+    var payRow = this.el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;');
+    var paySel = this.el('select', 'padding:7px 10px;border-radius:12px;border:1px solid var(--border);background:var(--inp);color:var(--text);font-weight:800;font-size:0.78rem;');
+    ['💵 Cash Payment', '💳 Card / Wallet'].forEach(function(m) { var o = document.createElement('option'); o.textContent = m; paySel.appendChild(o); });
+    var promoBtn = this.el('button', 'padding:7px 12px;border-radius:12px;border:1.5px dashed #16a34a;background:rgba(22,163,74,0.1);color:#16a34a;font-weight:800;font-size:0.75rem;cursor:pointer;', '🏷️ SAMEDAY20 (-20%)');
+    promoBtn.onclick = function() { promoOn = !promoOn; promoBtn.textContent = promoOn ? '✅ 20% OFF Applied!' : '🏷️ SAMEDAY20 (-20%)'; recalcAll(); };
+    payRow.appendChild(paySel); payRow.appendChild(promoBtn); sheet.appendChild(payRow);
+
+    var bookBtn = this.el('button', '', 'Request Tuk-Tuk • LKR 290'); bookBtn.className = 'sd-btn-green';
+    bookBtn.onclick = function() {
+      if (window.SD._startBoltDispatch) {
+        window.SD._startBoltDispatch(sheet, { from: pickF.inp.value || 'Kinniya Central', stop: stopInp ? stopInp.value : '', to: dropF.inp.value || 'Kinniya Town', veh: selVeh.name, vehId: selVeh.id, fare: bookBtn.textContent.split('• ')[1] || 'LKR 290', pay: paySel.value });
+      }
+    };
+    sheet.appendChild(bookBtn); ov.appendChild(sheet);
+
+    if (typeof window.L !== 'undefined') {
+      var m = window.L.map('sdRideMap', { zoomControl: false, attributionControl: false }).setView([8.4981, 81.1818], 16);
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc' }).addTo(m);
+      window.SD.activeMap = m;
+
+      okPinBtn.onclick = function() {
+        if (pinTarget) {
+          var c = m.getCenter();
+          pinTarget.dataset.coords = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
+          pinTarget.value = 'Pinned Spot (' + c.lat.toFixed(4) + ', ' + c.lng.toFixed(4) + ')';
+          recalcAll();
+        }
+        crossPin.style.display = 'none'; okPinBtn.style.display = 'none';
+      };
+
+      gpsBtn.onclick = function() {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(function(p) {
+          var ll = [p.coords.latitude, p.coords.longitude];
+          window.SD.myGpsLatLng = ll; m.setView(ll, 17);
+          pickF.inp.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5);
+          pickF.inp.value = 'My Current Location'; recalcAll();
+        });
+      };
+    }
+    recalcAll();
+  };
+})();
