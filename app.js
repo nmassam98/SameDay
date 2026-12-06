@@ -2332,3 +2332,14 @@ window.SD.openOtherService = function(ov, type) {
     recalcAll();
   };
 })();
+(function sdFixSvgTextIntoRealIcons() {
+  setInterval(function() {
+    var ov = document.getElementById('sdFullOv');
+    if (!ov) return;
+    ov.querySelectorAll('button').forEach(function(b) {
+      if (b.textContent && b.textContent.indexOf('<svg') !== -1) {
+        b.innerHTML = b.textContent;
+      }
+    });
+  }, 80);
+})();
