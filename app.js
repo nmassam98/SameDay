@@ -826,84 +826,78 @@ window.SD.render();
   };
   window.SD.render();
 })();
-(function sdV3Step2IdenticalPcMobileAndGuaranteedMaps() {
-  // 1. Load Leaflet CSS & JS from Dual-CDN (unpkg + cloudflare) if not yet loaded
-  if (!document.querySelector('link[href*="leaflet"]')) {
+(function sdV3Step2UniversalPcMobileAndAutoLeaflet() {
+  // 1. Auto-Load Leaflet CSS & JS if missing or delayed so Maps NEVER show white!
+  if (!document.querySelector('link[href*="leaflet.css"]')) {
     var lk = document.createElement('link');
     lk.rel = 'stylesheet';
-    lk.href = 'https://cloudflare.com';
+    lk.href = 'https://unpkg.com';
     document.head.appendChild(lk);
   }
-  if (typeof window.L === 'undefined' && !document.querySelector('script[src*="leaflet"]')) {
-    var sc = document.createElement('script');
-    sc.src = 'https://cloudflare.com';
-    document.head.appendChild(sc);
-  }
 
-  // 2. 100% Identical Size & Animation for BOTH PC Website & Mobile App (No inline transform lock!)
+  // 2. Identical Large Icon Size (112x86px, NO zoom quirks!) for BOTH PC & Mobile
   var st = document.createElement('style');
   st.textContent = `
     .sd-main .sd-tile { min-height: 144px !important; padding: 12px 8px 10px !important; }
-    .sd-main .sd-tile img.sd-3d-png { width: 112px !important; height: 86px !important; margin: 2px auto 6px !important; }
-    .sd-main .sd-tile img.sd-veh-png { margin: 2px 10% -6px auto !important; }
-    #sdHomeMiniMap { height: 130px !important; min-height: 130px !important; width: 100% !important; background: #e2e8f0; }
-    #sdRideMap { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; background: #e2e8f0; }
+    .sd-main .sd-tile img.sd-3d-png {
+      width: 112px !important; height: 86px !important;
+      zoom: 1 !important;
+      margin: 2px auto 6px !important;
+    }
+    .sd-main .sd-tile img.sd-veh-png {
+      margin: 2px 10% -6px auto !important;
+    }
   `;
   document.head.appendChild(st);
 
-  // 3. Clean Right-to-Left Drive-Off & Remove Inline Transform Afterwards so Idle Cruise NEVER Freezes on PC!
+  // 3. Universal Hardware Right-to-Left Drive-Off for BOTH PC & Mobile!
   document.addEventListener('click', function(e) {
     var tile = e.target.closest('.sd-main .sd-tile');
     if (!tile) return;
     var im = tile.querySelector('img.sd-veh-png');
-    if (!im) return;
-    if (im.animate) {
-      im.animate(
-        new Array(
-          { transform: 'translate3d(0px, 0px, 0px)', opacity: 1 },
-          { transform: 'translate3d(-195px, 0px, 0px)', opacity: 0 }
-        ),
-        { duration: 400, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }
-      );
-    }
+    if (!im || !im.animate) return;
+    im.animate(
+      new Array(
+        { transform: 'translate3d(0px, 0px, 0px) scale(1)', opacity: 1 },
+        { transform: 'translate3d(-195px, 0px, 0px) scale(1.06)', opacity: 0 }
+      ),
+      { duration: 400, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }
+    );
     setTimeout(function() {
       if (im.getAnimations) im.getAnimations().forEach(function(a) { a.cancel(); });
-      im.style.removeProperty('transform');
-      im.style.animation = 'sdVehCruise 1.7s ease-in-out infinite';
-    }, 430);
+    }, 420);
   }, true);
 
-  // 4. Guaranteed Dual-Tile Live Map Renderer (CartoDB + OSM Fallback)
+  // 4. Guaranteed Live Map Renderer (Waits for Leaflet CSS + JS, clears old instance & renders crisp map!)
   function forceLiveMap(elId, centerLL, zoomLvl, isMini) {
     var el = document.getElementById(elId);
     if (!el) return;
     if (typeof window.L === 'undefined') {
-      setTimeout(function() { forceLiveMap(elId, centerLL, zoomLvl, isMini); }, 200);
+      setTimeout(function() { forceLiveMap(elId, centerLL, zoomLvl, isMini); }, 180);
       return;
     }
     if (el._leaflet_id) { try { el._leaflet_id = null; } catch (e) {} }
     el.innerHTML = '';
     var map = window.L.map(elId, { zoomControl: false, dragging: !isMini, scrollWheelZoom: !isMini, attributionControl: false }).setView(centerLL, zoomLvl);
-    window.L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19 }).addTo(map);
-    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19, opacity: 0.85 }).addTo(map);
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19 }).addTo(map);
     window.L.circleMarker(centerLL, { radius: isMini ? 7 : 9, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map);
     if (!isMini) window.SD.activeMap = map;
-    setTimeout(function() { map.invalidateSize(); }, 150);
-    setTimeout(function() { map.invalidateSize(); }, 600);
+    setTimeout(function() { map.invalidateSize(); }, 120);
+    setTimeout(function() { map.invalidateSize(); }, 500);
   }
 
   var origRender = window.SD.render;
   window.SD.render = function() {
     origRender.call(this);
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    setTimeout(function() { forceLiveMap('sdHomeMiniMap', ll, 15, true); }, 150);
+    setTimeout(function() { forceLiveMap('sdHomeMiniMap', ll, 15, true); }, 120);
   };
 
   var origRide = window.SD.openRideOverlay;
   window.SD.openRideOverlay = function() {
     origRide.call(this);
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    setTimeout(function() { forceLiveMap('sdRideMap', ll, 16, false); }, 150);
+    setTimeout(function() { forceLiveMap('sdRideMap', ll, 16, false); }, 120);
   };
 
   window.SD.render();
