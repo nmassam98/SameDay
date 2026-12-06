@@ -2057,31 +2057,44 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
-(function sdV27RestoreFoodParcelAhead3DAnimations() {
+(function sdV28FoodParcelAnimationsAndLiveHomeMiniMap() {
+  // 1. Unlock !important transform on non-vehicle icons so Food Steam/Pulse & Parcel/Ahead 3D Sway work 100%!
   var st = document.createElement('style');
   st.textContent = `
     @keyframes sdFoodPulse162 {
       0%, 100% { transform: scale(1.62) translateY(0px); }
-      50% { transform: scale(1.72) translateY(-3px); }
+      50% { transform: scale(1.74) translateY(-4px); }
     }
     @keyframes sdBoxSway162 {
-      0%, 100% { transform: scale(1.62) rotate(-2.5deg); }
-      50% { transform: scale(1.68) rotate(2.5deg) translateY(-2px); }
+      0%, 100% { transform: scale(1.62) rotate(-3deg); }
+      50% { transform: scale(1.70) rotate(3deg) translateY(-3px); }
     }
     @keyframes sdNonVehClickPop {
       0% { transform: scale(1.62); }
       50% { transform: scale(1.92) translateY(-5px); }
       100% { transform: scale(1.62); }
     }
+    .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png) {
+      transform: scale(1.62);
+    }
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png)[data-key="food"] {
-      animation: sdFoodPulse162 2s ease-in-out infinite !important;
+      animation: sdFoodPulse162 1.9s ease-in-out infinite !important;
     }
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png):not([data-key="food"]) {
-      animation: sdBoxSway162 2.2s ease-in-out infinite !important;
+      animation: sdBoxSway162 2.1s ease-in-out infinite !important;
+    }
+    #sdHomeMiniMap {
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+    }
+    #sdHomeMiniMap:hover, #sdHomeMiniMap:active {
+      transform: translateY(-3px) scale(1.015) !important;
+      border-color: #ea580c !important;
+      box-shadow: 0 10px 22px rgba(234,88,12,0.28) !important;
     }
   `;
   document.head.appendChild(st);
 
+  // 2. Click Pop on Food, Parcel & Ahead + Always Mount Live Home Mini Map if empty!
   document.addEventListener('click', function(e) {
     var tile = e.target.closest('.sd-main .sd-tile');
     if (!tile) return;
@@ -2090,4 +2103,15 @@ window.SD.openOtherService = function(ov, type) {
     im.style.setProperty('animation', 'sdNonVehClickPop 0.35s ease-out', 'important');
     setTimeout(function() { im.style.removeProperty('animation'); }, 360);
   }, true);
+
+  setInterval(function() {
+    var el = document.getElementById('sdHomeMiniMap');
+    if (el && !el.dataset.sdMiniMounted && typeof window.L !== 'undefined') {
+      el.dataset.sdMiniMounted = '1';
+      el.innerHTML = '';
+      var hm = window.L.map('sdHomeMiniMap', { zoomControl: false, dragging: false, scrollWheelZoom: false, attributionControl: false }).setView([8.4981, 81.1818], 15);
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc' }).addTo(hm);
+      window.L.circleMarker([8.4981, 81.1818], { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(hm);
+    }
+  }, 250);
 })();
