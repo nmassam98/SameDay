@@ -2056,33 +2056,15 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
-(function sdV30PermanentMiniMapAndTrue3DCardMotion() {
-  // 1. Clean 3D Motion for Food, Parcel & Book Ahead + Hover Highlight for Mini Map
+(function sdV31ExactTukTukRoadAndWebAnim3DCards() {
+  // 1. Exact Tuk-Tuk/Car/Truck Tire Alignment on 3D Road + Balanced Size for Food, Parcel & Book Ahead
   var st = document.createElement('style');
   st.textContent = `
+    .sd-main .sd-tile img.sd-veh-png { top: 13px !important; }
+    .sd-main .sd-tile img[data-key="tuktuk"] { top: 15px !important; }
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png) {
-      width: 96px !important; height: 74px !important;
-      zoom: 1.48 !important;
-      will-change: transform;
-    }
-    @keyframes sdV30FoodFloat {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-5px) scale(1.07); }
-    }
-    @keyframes sdV30BoxTilt {
-      0%, 100% { transform: rotate(-5deg) translateY(0px); }
-      50% { transform: rotate(5deg) translateY(-4px) scale(1.05); }
-    }
-    @keyframes sdV30TapBounce {
-      0% { transform: scale(1); }
-      45% { transform: scale(1.24) translateY(-6px); }
-      100% { transform: scale(1); }
-    }
-    .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png)[data-key="food"] {
-      animation: sdV30FoodFloat 1.7s ease-in-out infinite !important;
-    }
-    .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png):not([data-key="food"]) {
-      animation: sdV30BoxTilt 1.9s ease-in-out infinite !important;
+      width: 92px !important; height: 70px !important;
+      zoom: 1.24 !important;
     }
     #sdHomeMiniMap { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important; }
     #sdHomeMiniMap:hover, #sdHomeMiniMap:active {
@@ -2093,19 +2075,36 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 
-  // 2. Tap Bounce on Food, Parcel & Ahead
+  // 2. Hardware Web Animations API for Food, Parcel & Book Ahead (Bypasses ALL old inline styles 100%!)
+  function startNonVehAnim() {
+    document.querySelectorAll('.sd-main .sd-tile img.sd-real-png:not(.sd-veh-png)').forEach(function(im) {
+      if (im.dataset.v31Anim || !im.animate) return;
+      im.dataset.v31Anim = '1';
+      var isFood = im.dataset.key === 'food';
+      im.animate(
+        isFood
+          ? [{ transform: 'translateY(0px) scale(1)' }, { transform: 'translateY(-5px) scale(1.07)' }, { transform: 'translateY(0px) scale(1)' }]
+          : [{ transform: 'rotate(-4deg) translateY(0px)' }, { transform: 'rotate(4deg) translateY(-4px)' }, { transform: 'rotate(-4deg) translateY(0px)' }],
+        { duration: isFood ? 1700 : 1950, iterations: Infinity, easing: 'ease-in-out' }
+      );
+    });
+  }
+
   document.addEventListener('click', function(e) {
     var tile = e.target.closest('.sd-main .sd-tile');
     if (!tile) return;
     var im = tile.querySelector('img.sd-real-png:not(.sd-veh-png)');
-    if (!im) return;
-    im.style.setProperty('animation', 'sdV30TapBounce 0.35s ease-out', 'important');
-    setTimeout(function() { im.style.removeProperty('animation'); }, 360);
+    if (!im || !im.animate) return;
+    im.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.25) translateY(-6px)' }, { transform: 'scale(1)' }],
+      { duration: 350, easing: 'ease-out' }
+    );
   }, true);
 
-  // 3. Self-Healing Home Mini Map (Never turns white even if an older loop clears it!)
+  // 3. Keep Self-Healing Home Mini Map Active
   var activeMiniMap = null;
   setInterval(function() {
+    startNonVehAnim();
     var el = document.getElementById('sdHomeMiniMap');
     if (!el || typeof window.L === 'undefined') return;
     if (!el.querySelector('.leaflet-tile-pane')) {
@@ -2118,5 +2117,5 @@ window.SD.openOtherService = function(ov, type) {
     } else if (activeMiniMap) {
       activeMiniMap.invalidateSize();
     }
-  }, 300);
+  }, 280);
 })();
