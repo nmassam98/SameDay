@@ -1987,3 +1987,112 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
+(function sdUniversalLanguageAndTrueCarBodyProtectFix() {
+  var safeCache = {};
+  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
+
+  // 1. Strict Outer-Background Flood-Fill (Protects White Car, White Truck & White Calendar 100%!)
+  function cleanOuterBgOnly(src, cb) {
+    if (safeCache[src]) { if (cb) cb(safeCache[src]); return; }
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function() {
+      try {
+        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
+        var id = ctx.getImageData(0, 0, w, h), d = id.data;
+        var br = d[0], bg = d[1], bb = d[2];
+        var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
+
+        function isOuterBg(idx) {
+          var p = idx * 4, dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
+          return (dr * dr + dg * dg + db * db) < 1650 && d[p] > 228 && d[p + 1] > 228 && d[p + 2] > 228;
+        }
+        function push(x, y) {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          var idx = y * w + x;
+          if (!vis[idx] && isOuterBg(idx)) { vis[idx] = 1; q[tail++] = idx; }
+        }
+        for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+        for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+        while (head < tail) {
+          var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
+          d[cur * 4 + 3] = 0;
+          push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
+        }
+        ctx.putImageData(id, 0, 0);
+        safeCache[src] = c.toDataURL('image/png');
+        if (cb) cb(safeCache[src]);
+      } catch (e) { if (cb) cb(src); }
+    };
+    im.src = src;
+  }
+  Object.keys(fileMap).forEach(function(k) { cleanOuterBgOnly(fileMap[k]); });
+
+  // 2. Language-Independent Service Key Tagging (100% Identical Behavior in EN, தமிழ் & සිංහල!)
+  var prevSvg = window.SD.svg;
+  window.SD.svg = function(key, sz) {
+    var html = prevSvg.call(this, key, sz);
+    if (fileMap[key]) {
+      var fn = fileMap[key];
+      html = html.replace('<img ', '<img data-key="' + key + '" ');
+      if (safeCache[fn]) html = html.replace(/src="[^"]+"/, 'src="' + safeCache[fn] + '"');
+    }
+    return html;
+  };
+
+  setInterval(function() {
+    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
+      var k = im.dataset.key, fn = fileMap[k];
+      if (!fn) return;
+      if (safeCache[fn] && im.src !== safeCache[fn]) im.src = safeCache[fn];
+      else if (!im.dataset.safeReq) { im.dataset.safeReq = '1'; cleanOuterBgOnly(fn, function(u) { im.src = u; }); }
+
+      var tile = im.parentElement;
+      if (!tile || !tile.closest('.sd-main') || tile.dataset.sdLangLock) return;
+      tile.dataset.sdLangLock = '1';
+      tile.classList.add('sd-tile');
+
+      var isVeh = (k === 'tuktuk' || k === 'car' || k === 'truck' || k === 'bike' || k === 'van');
+      var isFood = (k === 'food');
+
+      if (isVeh) {
+        im.classList.add('sd-veh-png');
+        im.style.animation = 'sdCruise 1.7s ease-in-out infinite';
+        if (!tile.querySelector('.sd-road-bar')) {
+          var rb = document.createElement('div'); rb.className = 'sd-road-bar';
+          im.insertAdjacentElement('afterend', rb);
+        }
+      } else if (isFood) {
+        im.style.animation = 'sdBurgerHot 2s ease-in-out infinite';
+      } else {
+        im.style.animation = 'sdBoxFloat 2.2s ease-in-out infinite';
+      }
+
+      var origClick = tile.onclick;
+      tile.onclick = function(e) {
+        if (tile.dataset.busy) return;
+        tile.dataset.busy = '1';
+        if (isVeh) {
+          im.style.animation = 'sdDriveAway 0.42s cubic-bezier(0.4,0,0.2,1) forwards';
+          [0, 55, 110, 165].forEach(function(ms, i) {
+            setTimeout(function() {
+              var puff = document.createElement('span');
+              puff.style.cssText = 'position:absolute;top:52px;right:' + (10 + i * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,rgba(71,85,105,0.85),rgba(148,163,184,0));filter:blur(4px);pointer-events:none;animation:sdTailpipeExhaust 0.45s ease-out forwards;z-index:12;';
+              tile.appendChild(puff); setTimeout(function() { puff.remove(); }, 460);
+            }, ms);
+          });
+        } else {
+          im.style.animation = 'sdPopGo 0.38s ease-out forwards';
+        }
+        setTimeout(function() {
+          im.style.animation = isVeh ? 'sdCruise 1.7s ease-in-out infinite' : (isFood ? 'sdBurgerHot 2s ease-in-out infinite' : 'sdBoxFloat 2.2s ease-in-out infinite');
+          delete tile.dataset.busy;
+          if (origClick) origClick.call(tile, e);
+        }, 410);
+      };
+    });
+  }, 150);
+
+  window.SD.render();
+})();
