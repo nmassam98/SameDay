@@ -1698,295 +1698,7 @@ window.SD.openOtherService = function(ov, type) {
     });
   }, 200);
 })();
-(function sdPart1FounderAndIsometricIcons() {
-  var FOUNDERS = ['40772290466', '94752468104', '94757030467'];
-  setInterval(function() {
-    var u = window.SD && window.SD.user;
-    var digits = u && u.phone ? u.phone.replace(/\D/g, '') : '';
-    var isF = digits && FOUNDERS.some(function(n) { return digits.slice(-9) === n.slice(-9); });
-    var bar = document.getElementById('sdFounderBar');
-    if (!isF) { if (bar) bar.remove(); return; }
-    if (bar) return;
 
-    var fb = window.SD.el('div', 'position:fixed;bottom:10px;left:10px;z-index:2147483646;background:#0f172a;color:#fff;border:1.5px solid #ea580c;border-radius:16px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:0.72rem;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.4);');
-    fb.id = 'sdFounderBar';
-    var isDrv = u.role && u.role.indexOf('Driver') !== -1;
-    var lbl = window.SD.el('span', 'color:#4ade80;', isDrv ? '👑 DRIVER' : '👑 PASSENGER');
-    var sw = window.SD.el('button', 'background:#2563eb;color:#fff;border:none;padding:4px 9px;border-radius:10px;font-weight:800;font-size:0.7rem;cursor:pointer;', 'Switch Role');
-    sw.onclick = function() {
-      var nowDrv = !(window.SD.user.role && window.SD.user.role.indexOf('Driver') !== -1);
-      window.SD.user.role = nowDrv ? 'Driver / Partner' : 'Passenger / Customer';
-      window.SD.user.online = true;
-      localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
-      lbl.textContent = nowDrv ? '👑 DRIVER' : '👑 PASSENGER';
-      window.SD.render();
-    };
-    fb.appendChild(lbl); fb.appendChild(sw);
-    document.body.appendChild(fb);
-  }, 350);
-
-  var prevSvg = window.SD.svg;
-  window.SD.svg = function(key, sz) {
-    var s = sz || 58;
-    var defs = '<defs><linearGradient id="nG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="45%" stop-color="#16a34a"/><stop offset="100%" stop-color="#052e16"/></linearGradient><linearGradient id="nO" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fed7aa"/><stop offset="45%" stop-color="#ea580c"/><stop offset="100%" stop-color="#431407"/></linearGradient><linearGradient id="nW" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="60%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/></linearGradient><linearGradient id="nGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs>';
-    var iso = {
-      tuktuk: '<ellipse cx="44" cy="58" rx="30" ry="6" fill="rgba(22,163,74,0.35)"/><polygon points="14,34 36,22 68,28 48,42" fill="url(#nG)"/><polygon points="14,34 48,42 48,52 14,44" fill="#15803d"/><polygon points="48,42 68,28 68,42 48,52" fill="#14532d"/><polygon points="22,22 38,14 62,19 46,28" fill="#4ade80"/><polygon points="24,23 44,28 42,37 22,32" fill="url(#nGlass)"/><circle cx="24" cy="48" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="56" cy="47" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="67" cy="34" r="2.5" fill="#fef08a"/>',
-      food: '<ellipse cx="42" cy="58" rx="28" ry="6" fill="rgba(234,88,12,0.35)"/><path d="M18 30c0-12 11-19 24-19s24 7 24 19H18z" fill="url(#nO)"/><ellipse cx="36" cy="17" rx="10" ry="3" fill="rgba(255,255,255,0.5)"/><path d="M15 31h54l-3 5H18z" fill="#4ade80"/><polygon points="16,36 68,36 62,40 22,40" fill="#facc15"/><rect x="17" y="40" width="50" height="6" rx="3" fill="#451a03"/><path d="M19 46h46v5c0 3-3 5-6 5H25c-3 0-6-2-6-5v-5z" fill="#d97706"/>',
-      parcel: '<ellipse cx="42" cy="58" rx="26" ry="5" fill="rgba(234,88,12,0.3)"/><polygon points="42,10 68,22 42,34 16,22" fill="#fbbf24"/><polygon points="16,22 42,34 42,56 16,44" fill="url(#nO)"/><polygon points="42,34 68,22 68,44 42,56" fill="#9a3412"/><polygon points="29,16 55,28 49,31 23,19" fill="#fef08a"/>',
-      car: '<ellipse cx="42" cy="58" rx="31" ry="6" fill="rgba(56,189,248,0.3)"/><polygon points="12,36 32,24 68,26 52,40" fill="url(#nW)"/><polygon points="12,36 52,40 52,50 12,45" fill="#94a3b8"/><polygon points="52,40 72,30 72,42 52,50" fill="#64748b"/><polygon points="24,25 38,17 60,19 48,27" fill="url(#nGlass)"/><circle cx="24" cy="48" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="60" cy="46" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>',
-      truck: '<ellipse cx="42" cy="58" rx="32" ry="6" fill="rgba(234,88,12,0.32)"/><polygon points="10,20 42,12 52,18 20,27" fill="#fb923c"/><polygon points="10,20 20,27 20,46 10,39" fill="#9a3412"/><polygon points="20,27 52,18 52,38 20,46" fill="url(#nO)"/><polygon points="52,24 68,28 68,44 52,46" fill="url(#nW)"/><circle cx="24" cy="48" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="58" cy="47" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>',
-      cal: '<ellipse cx="42" cy="58" rx="26" ry="5" fill="rgba(239,68,68,0.28)"/><rect x="16" y="12" width="52" height="44" rx="11" fill="url(#nW)" stroke="#94a3b8" stroke-width="1.5"/><path d="M16 22c0-6 5-10 11-10h30c6 0 11 4 11 10v5H16v-5z" fill="#ef4444"/><circle cx="42" cy="40" r="8" fill="#2563eb"/>'
-    };
-    if (iso[key]) {
-      return '<svg class="sd-home-3d" viewBox="0 0 84 66" width="' + s + '" height="' + Math.round(s * 0.78) + '" style="display:block;margin:0 auto 4px;filter:drop-shadow(0 8px 12px rgba(15,23,42,0.25));">' + defs + iso[key] + '</svg>';
-    }
-    return prevSvg.call(this, key, sz);
-  };
-})();
-(function sdPart2Alive3DCardAnimations() {
-  var st = document.createElement('style');
-  st.textContent = '.sd-main .sd-tile{position:relative;overflow:hidden;transition:transform 0.2s ease,border-color 0.2s ease}.sd-main .sd-tile:hover{transform:translateY(-3px) scale(1.03);border-color:#ea580c!important}@keyframes sdCruise{0%,100%{transform:translateX(-4px)}50%{transform:translateX(5px) translateY(-1.5px)}}@keyframes sdRoadMove{0%{background-position:0 0}100%{background-position:-36px 0}}@keyframes sdBurgerHot{0%,100%{transform:scale(1)}50%{transform:scale(1.06) translateY(-2px);filter:drop-shadow(0 0 12px rgba(234,88,12,0.65))}}@keyframes sdBoxFloat{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.04)}}@keyframes sdDriveAway{0%{transform:translateX(0);opacity:1}100%{transform:translateX(150px);opacity:0;filter:drop-shadow(-16px 4px 12px #ea580c)}}@keyframes sdSmokeUp{0%{transform:translateY(0) scale(0.5);opacity:0.9}100%{transform:translateY(-26px) scale(1.7);opacity:0}}@keyframes sdPopGo{0%{transform:scale(1)}50%{transform:scale(1.25);filter:drop-shadow(0 0 16px #16a34a)}100%{transform:scale(0.95);opacity:0.2}}.sd-road-bar{width:68%;height:4px;margin:-2px auto 5px;border-radius:4px;background:repeating-linear-gradient(90deg,#ea580c 0 10px,transparent 10px 18px);animation:sdRoadMove 0.65s linear infinite}.sd-fx{position:absolute;pointer-events:none;border-radius:50%;z-index:10}';
-  document.head.appendChild(st);
-
-  setInterval(function() {
-    var main = document.querySelector('.sd-main');
-    if (!main) return;
-    main.querySelectorAll('.sd-home-3d').forEach(function(svg) {
-      var tile = svg.parentElement;
-      if (!tile || tile.dataset.sdWired3D) return;
-      tile.dataset.sdWired3D = '1';
-      tile.classList.add('sd-tile');
-
-      var txt = tile.textContent.toLowerCase();
-      var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
-      var isFood = txt.indexOf('food') !== -1 || txt.indexOf('உணவு') !== -1 || txt.indexOf('ආහාර') !== -1;
-
-      if (isVeh) {
-        svg.style.animation = 'sdCruise 1.7s ease-in-out infinite';
-        var rb = document.createElement('div'); rb.className = 'sd-road-bar';
-        svg.insertAdjacentElement('afterend', rb);
-      } else if (isFood) {
-        svg.style.animation = 'sdBurgerHot 2s ease-in-out infinite';
-        setInterval(function() {
-          if (!document.body.contains(tile)) return;
-          var sp = document.createElement('span'); sp.className = 'sd-fx';
-          sp.style.cssText = 'top:22%;left:' + (42 + Math.round(Math.random() * 14)) + '%;width:8px;height:8px;background:rgba(255,255,255,0.8);animation:sdSmokeUp 0.85s ease-out forwards;';
-          tile.appendChild(sp); setTimeout(function() { sp.remove(); }, 860);
-        }, 650);
-      } else {
-        svg.style.animation = 'sdBoxFloat 2.2s ease-in-out infinite';
-      }
-
-      var origClick = tile.onclick;
-      tile.onclick = function(e) {
-        if (tile.dataset.busy) return;
-        tile.dataset.busy = '1';
-        if (isVeh) {
-          svg.style.animation = 'sdDriveAway 0.42s cubic-bezier(0.4,0,0.2,1) forwards';
-          [0, 70, 140].forEach(function(ms, i) {
-            setTimeout(function() {
-              var sm = document.createElement('span'); sm.className = 'sd-fx';
-              sm.style.cssText = 'bottom:18px;left:' + (26 - i * 5) + '%;width:13px;height:13px;background:radial-gradient(circle,#fff,#94a3b8);animation:sdSmokeUp 0.4s ease-out forwards;';
-              tile.appendChild(sm); setTimeout(function() { sm.remove(); }, 410);
-            }, ms);
-          });
-        } else {
-          svg.style.animation = 'sdPopGo 0.38s ease-out forwards';
-        }
-        setTimeout(function() {
-          svg.style.animation = isVeh ? 'sdCruise 1.7s ease-in-out infinite' : (isFood ? 'sdBurgerHot 2s ease-in-out infinite' : 'sdBoxFloat 2.2s ease-in-out infinite');
-          delete tile.dataset.busy;
-          if (origClick) origClick.call(tile, e);
-        }, 410);
-      };
-    });
-  }, 200);
-
-  window.SD.render();
-})();
-(function sdRealGenerated3DPngIcons() {
-  var st = document.createElement('style');
-  st.textContent = 'body:not(.dark-mode) .sd-real-png{mix-blend-mode:multiply}body.dark-mode .sd-real-png{border-radius:16px;background:rgba(255,255,255,0.92);padding:3px}';
-  document.head.appendChild(st);
-
-  var prevSvg = window.SD.svg;
-  window.SD.svg = function(key, sz) {
-    var baseMap = { tuktuk: 'tuktuk', food: 'food', parcel: 'parcel', car: 'car', cal: 'ahead', truck: 'truck', bike: 'bike', van: 'van' };
-    if (baseMap[key]) {
-      var w = sz || 64, name = baseMap[key];
-      var fallback = "if(!this.dataset.t){this.dataset.t='1';this.src='" + name + ".jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='" + name + ".webp';}";
-      return '<img class="sd-home-3d sd-real-png" src="' + name + '.png" onerror="' + fallback + '" style="width:' + w + 'px;height:' + Math.round(w * 0.82) + 'px;object-fit:contain;display:block;margin:0 auto 4px;" alt="' + key + '">';
-    }
-    return prevSvg.call(this, key, sz);
-  };
-  window.SD.render();
-})();
-(function sdProject07UltraCleanMaster() {
-  var pngCache = {};
-  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
-
-  // 1. True Corner-Sampled Color Distance Flood-Fill (Removes 100% White & Gray Studio Backgrounds!)
-  function processPro3DPng(src, cb) {
-    if (pngCache[src]) { if (cb) cb(pngCache[src]); return; }
-    var im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = function() {
-      try {
-        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
-        var c = document.createElement('canvas'); c.width = w; c.height = h;
-        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
-        var id = ctx.getImageData(0, 0, w, h), d = id.data;
-        var br = d[0], bg = d[1], bb = d[2];
-        var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
-
-        function isBg(idx) {
-          var p = idx * 4, dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
-          return (dr * dr + dg * dg + db * db) < 6800 || (d[p] > 215 && d[p + 1] > 215 && d[p + 2] > 215);
-        }
-        function push(x, y) {
-          if (x < 0 || y < 0 || x >= w || y >= h) return;
-          var idx = y * w + x;
-          if (!vis[idx] && isBg(idx)) { vis[idx] = 1; q[tail++] = idx; }
-        }
-        for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-        for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-        while (head < tail) {
-          var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
-          d[cur * 4 + 3] = 0;
-          push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
-        }
-        ctx.putImageData(id, 0, 0);
-
-        var minX = w, minY = h, maxX = 0, maxY = 0;
-        for (var yy = 0; yy < h; yy++) {
-          for (var xx = 0; xx < w; xx++) {
-            if (d[(yy * w + xx) * 4 + 3] > 25) {
-              if (xx < minX) minX = xx; if (xx > maxX) maxX = xx;
-              if (yy < minY) minY = yy; if (yy > maxY) maxY = yy;
-            }
-          }
-        }
-        if (maxX > minX && maxY > minY) {
-          var cw = maxX - minX + 1, ch = maxY - minY + 1;
-          var out = document.createElement('canvas'); out.width = cw; out.height = ch;
-          out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
-          pngCache[src] = out.toDataURL('image/png');
-        } else { pngCache[src] = c.toDataURL('image/png'); }
-        if (cb) cb(pngCache[src]);
-      } catch (e) { if (cb) cb(src); }
-    };
-    im.src = src;
-  }
-  Object.keys(fileMap).forEach(function(k) { processPro3DPng(fileMap[k]); });
-
-  var baseSvg = window.SD.svg;
-  var pinSvg = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;pointer-events:none;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-  window.SD.svg = function(key, sz) {
-    if (key === 'pin') return pinSvg;
-    if (fileMap[key]) {
-      var w = (sz && sz >= 36) ? 88 : (sz || 78);
-      var fn = fileMap[key], ready = !!pngCache[fn];
-      var cls = (key === 'tuktuk' || key === 'car' || key === 'truck' || key === 'bike' || key === 'van') ? 'sd-home-3d sd-real-png sd-veh-png' : 'sd-home-3d sd-real-png';
-      return '<img class="' + cls + '" data-fn="' + fn + '" src="' + (pngCache[fn] || fn) + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;opacity:' + (ready ? '1' : '0') + ';" alt="' + key + '">';
-    }
-    return baseSvg.call(this, key, sz);
-  };
-
-  var oldGate = document.getElementById('sdBoltAuthGate');
-  if (oldGate) { oldGate.remove(); if (window.SD.enforceAuthGate) window.SD.enforceAuthGate(); }
-
-  var oldSp = document.getElementById('sdSplash');
-  if (oldSp) oldSp.remove();
-  if (!sessionStorage.getItem('sd_v7_clean_splash')) {
-    sessionStorage.setItem('sd_v7_clean_splash', '1');
-    var sp = window.SD.el('div', 'position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#1e293b,#090d16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.35s ease;');
-    var bigImg = document.createElement('img');
-    bigImg.style.cssText = 'width:72vw;max-width:320px;height:250px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 18px 34px rgba(22,163,74,0.5));opacity:0;transition:opacity 0.2s ease;';
-    processPro3DPng('tuktuk.png', function(u) { bigImg.src = u; bigImg.style.opacity = '1'; });
-    sp.appendChild(bigImg);
-    sp.appendChild(window.SD.el('div', 'font-size:1.75rem;font-weight:900;margin-top:8px;background:linear-gradient(90deg,#ff914d,#ff5e62,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent;', 'SameDay.com.lk'));
-    document.body.appendChild(sp);
-    setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 1400);
-  }
-
-  // 2. Kill ALL old left-side dots (.sd-fx, .sd-fx-dot) & spawn realistic exhaust ONLY from vehicle tailpipe (top: 54px; right: 12%)!
-  var st = document.createElement('style');
-  st.textContent = `
-    .sd-fx, .sd-fx-dot { display: none !important; opacity: 0 !important; }
-    .sd-main .sd-tile { height: auto !important; min-height: 126px !important; padding: 10px 8px 12px !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: center !important; }
-    .sd-main .sd-tile img.sd-veh-png { margin: 0 8% -4px auto !important; }
-    @keyframes sdAsphaltFlow { 0% { background-position: 0 0; } 100% { background-position: 44px 0; } }
-    @keyframes sdDriveAway { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-165px); opacity: 0; } }
-    @keyframes sdTailpipeExhaust { 0% { transform: translate(0,0) scale(0.45); opacity: 0.85; } 100% { transform: translate(44px,-14px) scale(2.5); opacity: 0; } }
-    @keyframes sdWispySteam { 0% { transform: translateY(0) scaleX(0.8); opacity: 0; } 35% { opacity: 0.7; } 100% { transform: translateY(-32px) scaleX(1.5); opacity: 0; } }
-    .sd-road-bar { width: 86% !important; height: 9px !important; margin: 0 auto 6px !important; border-radius: 6px !important; background: linear-gradient(180deg,#334155,#0f172a) !important; position: relative !important; overflow: hidden !important; transform: perspective(60px) rotateX(28deg) !important; }
-    .sd-road-bar::after { content: ''; position: absolute; inset: 3px 0; background: repeating-linear-gradient(90deg,#f8fafc 0 12px,transparent 12px 22px); animation: sdAsphaltFlow 0.55s linear infinite; }
-  `;
-  document.head.appendChild(st);
-
-  setInterval(function() {
-    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
-      var fn = im.dataset.fn;
-      if (fn && pngCache[fn]) {
-        if (im.src !== pngCache[fn]) im.src = pngCache[fn];
-        im.style.opacity = '1';
-      } else if (fn && !im.dataset.req) {
-        im.dataset.req = '1';
-        processPro3DPng(fn, function(u) { im.src = u; im.style.opacity = '1'; });
-      }
-    });
-
-    document.querySelectorAll('.sd-main .sd-tile').forEach(function(tile) {
-      if (tile.dataset.sdTailpipeOk) return;
-      tile.dataset.sdTailpipeOk = '1';
-      var txt = tile.textContent.toLowerCase();
-      var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
-      var isFood = txt.indexOf('food') !== -1 || txt.indexOf('உணவு') !== -1 || txt.indexOf('ආහාර') !== -1;
-
-      if (isFood) {
-        setInterval(function() {
-          if (!document.body.contains(tile)) return;
-          var wisp = document.createElement('span');
-          wisp.style.cssText = 'position:absolute;top:18px;left:' + (42 + Math.round(Math.random() * 14)) + '%;width:12px;height:20px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,0.85),rgba(255,255,255,0));filter:blur(3.5px);pointer-events:none;animation:sdWispySteam 1.3s ease-out forwards;z-index:10;';
-          tile.appendChild(wisp); setTimeout(function() { wisp.remove(); }, 1320);
-        }, 700);
-      }
-
-      if (isVeh) {
-        tile.addEventListener('click', function() {
-          [0, 55, 110, 165].forEach(function(ms, i) {
-            setTimeout(function() {
-              var puff = document.createElement('span');
-              puff.style.cssText = 'position:absolute;top:52px;right:' + (10 + i * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,rgba(226,232,240,0.92),rgba(148,163,184,0));filter:blur(4px);pointer-events:none;animation:sdTailpipeExhaust 0.45s ease-out forwards;z-index:12;';
-              tile.appendChild(puff); setTimeout(function() { puff.remove(); }, 460);
-            }, ms);
-          });
-        }, true);
-      }
-    });
-  }, 120);
-
-  window.SD.render();
-})();
-(function sdFixDarkTransparencyAndLightSmokeSteam() {
-  // 1. Wipe the old white background box in Dark Mode so 3D icons are 100% transparent in BOTH modes!
-  var st = document.createElement('style');
-  st.textContent = `
-    body.dark-mode .sd-real-png, body:not(.dark-mode) .sd-real-png {
-      background: transparent !important;
-      mix-blend-mode: normal !important;
-      padding: 0 !important;
-      border-radius: 0 !important;
-    }
-    /* High-contrast visible Exhaust Smoke & Hot Burger Steam in BOTH Light Mode & Dark Mode! */
-    body:not(.dark-mode) .sd-main .sd-tile span[style*="sdTailpipeExhaust"] {
-      background: radial-gradient(circle, rgba(51,65,85,0.78), rgba(100,116,139,0)) !important;
-    }
-    body:not(.dark-mode) .sd-main .sd-tile span[style*="sdWispySteam"] {
-      background: radial-gradient(ellipse, rgba(71,85,105,0.72), rgba(148,163,184,0)) !important;
-    }
-  `;
-  document.head.appendChild(st);
-})();
 (function sdV15Part1RayCastAndShopIcons() {
   var rayCache = {};
   var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
@@ -2109,4 +1821,31 @@ window.SD.openOtherService = function(ov, type) {
   };
 
   window.SD.render();
+})();
+(function sdRestoreFounderBarOnly() {
+  var FOUNDERS = ['40772290466', '94752468104', '94757030467'];
+  setInterval(function() {
+    var u = window.SD && window.SD.user;
+    var digits = u && u.phone ? u.phone.replace(/\D/g, '') : '';
+    var isF = digits && FOUNDERS.some(function(n) { return digits.slice(-9) === n.slice(-9); });
+    var bar = document.getElementById('sdFounderBar');
+    if (!isF) { if (bar) bar.remove(); return; }
+    if (bar) return;
+
+    var fb = window.SD.el('div', 'position:fixed;bottom:10px;left:10px;z-index:2147483646;background:#0f172a;color:#fff;border:1.5px solid #ea580c;border-radius:16px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:0.72rem;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.4);');
+    fb.id = 'sdFounderBar';
+    var isDrv = u.role && u.role.indexOf('Driver') !== -1;
+    var lbl = window.SD.el('span', 'color:#4ade80;', isDrv ? '👑 DRIVER' : '👑 PASSENGER');
+    var sw = window.SD.el('button', 'background:#2563eb;color:#fff;border:none;padding:4px 9px;border-radius:10px;font-weight:800;font-size:0.7rem;cursor:pointer;', 'Switch Role');
+    sw.onclick = function() {
+      var nowDrv = !(window.SD.user.role && window.SD.user.role.indexOf('Driver') !== -1);
+      window.SD.user.role = nowDrv ? 'Driver / Partner' : 'Passenger / Customer';
+      window.SD.user.online = true;
+      localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+      lbl.textContent = nowDrv ? '👑 DRIVER' : '👑 PASSENGER';
+      window.SD.render();
+    };
+    fb.appendChild(lbl); fb.appendChild(sw);
+    document.body.appendChild(fb);
+  }, 400);
 })();
