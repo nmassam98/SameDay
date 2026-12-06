@@ -2119,3 +2119,47 @@ window.SD.openOtherService = function(ov, type) {
     }
   }, 280);
 })();
+(function sdV32ForceUnlockFoodParcelAheadAnimations() {
+  // 1. Override any old !important transform on Food, Parcel & Book Ahead + define crisp GPU keyframes
+  var st = document.createElement('style');
+  st.textContent = `
+    @keyframes sdV32FoodBeat {
+      0%, 100% { transform: translate3d(0, 0px, 0) scale(1); }
+      50% { transform: translate3d(0, -6px, 0) scale(1.09); }
+    }
+    @keyframes sdV32BoxTilt {
+      0%, 100% { transform: translate3d(0, 0px, 0) rotate(-5deg); }
+      50% { transform: translate3d(0, -5px, 0) rotate(5deg) scale(1.06); }
+    }
+    @keyframes sdV32TapJump {
+      0% { transform: scale(1); }
+      45% { transform: translate3d(0, -8px, 0) scale(1.26); }
+      100% { transform: scale(1); }
+    }
+    .sd-main .sd-tile img[data-key="food"], .sd-main .sd-tile img[alt="food"] {
+      animation: sdV32FoodBeat 1.6s ease-in-out infinite !important;
+    }
+    .sd-main .sd-tile img[data-key="parcel"], .sd-main .sd-tile img[alt="parcel"],
+    .sd-main .sd-tile img[data-key="cal"], .sd-main .sd-tile img[alt="cal"] {
+      animation: sdV32BoxTilt 1.85s ease-in-out infinite !important;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Cancel old Web Animations lock & trigger crisp Tap Jump on click
+  setInterval(function() {
+    document.querySelectorAll('.sd-main .sd-tile img:not(.sd-veh-png)').forEach(function(im) {
+      if (im.getAnimations) im.getAnimations().forEach(function(a) { if (!a.animationName) a.cancel(); });
+      im.style.removeProperty('transform');
+    });
+  }, 400);
+
+  document.addEventListener('click', function(e) {
+    var tile = e.target.closest('.sd-main .sd-tile');
+    if (!tile) return;
+    var im = tile.querySelector('img:not(.sd-veh-png)');
+    if (!im) return;
+    im.style.setProperty('animation', 'sdV32TapJump 0.35s ease-out', 'important');
+    setTimeout(function() { im.style.removeProperty('animation'); }, 360);
+  }, true);
+})();
