@@ -1821,111 +1821,155 @@ window.SD.openOtherService = function(ov, type) {
   };
   window.SD.render();
 })();
-(function sdProject07CompleteMasterFix() {
+(function sdProject07UltraCleanMaster() {
   var pngCache = {};
   var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
 
-  // 1. Instant 0ms Edge-Feathered Transparency (Zero White Box & Zero Small-to-Big Flash!)
-  function toTransparent(src, cb) {
+  // 1. Corner Flood-Fill Background Removal + Auto-Crop (Makes Truck, Car & Tuk-Tuk Equal Full Size!)
+  function processPro3DPng(src, cb) {
     if (pngCache[src]) { if (cb) cb(pngCache[src]); return; }
     var im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = function() {
       try {
-        var c = document.createElement('canvas');
-        c.width = im.naturalWidth || 260; c.height = im.naturalHeight || 260;
+        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
         var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
-        var id = ctx.getImageData(0, 0, c.width, c.height), d = id.data;
-        for (var i = 0; i < d.length; i += 4) {
-          var sum = d[i] + d[i + 1] + d[i + 2];
-          if (sum > 685) d[i + 3] = 0;
-          else if (sum > 620) d[i + 3] = Math.round((685 - sum) * 4.0);
+        var id = ctx.getImageData(0, 0, w, h), d = id.data;
+        var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
+
+        function isBg(idx) {
+          var p = idx * 4, r = d[p], g = d[p + 1], b = d[p + 2];
+          var max = Math.max(r, g, b), min = Math.min(r, g, b);
+          return max > 205 && (max - min) < 30;
+        }
+        function push(x, y) {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          var idx = y * w + x;
+          if (!vis[idx] && isBg(idx)) { vis[idx] = 1; q[tail++] = idx; }
+        }
+        push(0, 0); push(w - 1, 0); push(0, h - 1); push(w - 1, h - 1);
+        while (head < tail) {
+          var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
+          d[cur * 4 + 3] = 0;
+          push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
         }
         ctx.putImageData(id, 0, 0);
-        pngCache[src] = c.toDataURL('image/png');
+
+        // Auto-trim empty transparent margins so Truck & Car fill the exact same visual size
+        var minX = w, minY = h, maxX = 0, maxY = 0;
+        for (var y = 0; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            if (d[(y * w + x) * 4 + 3] > 20) {
+              if (x < minX) minX = x; if (x > maxX) maxX = x;
+              if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX > minX && maxY > minY) {
+          var cw = maxX - minX + 1, ch = maxY - minY + 1;
+          var out = document.createElement('canvas'); out.width = cw; out.height = ch;
+          out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+          pngCache[src] = out.toDataURL('image/png');
+        } else {
+          pngCache[src] = c.toDataURL('image/png');
+        }
         if (cb) cb(pngCache[src]);
       } catch (e) { if (cb) cb(src); }
     };
     im.src = src;
   }
-  Object.keys(fileMap).forEach(function(k) { toTransparent(fileMap[k]); });
+  Object.keys(fileMap).forEach(function(k) { processPro3DPng(fileMap[k]); });
 
-  // 2. Override window.SD.svg: Full-Size 3D PNGs on Cards, Red Pin on Inputs, Bolt Top-Down 3D on Live Map!
+  // 2. Override window.SD.svg (Equal 88px Size for Truck & All Services, Zero Uncleaned Flash!)
   var baseSvg = window.SD.svg;
   var pinSvg = '<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;pointer-events:none;"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-  var topDownMap = {
-    tuktuk: '<ellipse cx="20" cy="22" rx="13" ry="17" fill="rgba(0,0,0,0.35)"/><rect x="9" y="6" width="22" height="30" rx="9" fill="#16a34a" stroke="#fff" stroke-width="1.5"/><path d="M11 10h18l-2 7H13z" fill="#38bdf8"/><rect x="11" y="19" width="18" height="13" rx="4" fill="#14532d"/>',
-    car: '<ellipse cx="20" cy="22" rx="13" ry="18" fill="rgba(0,0,0,0.35)"/><rect x="8" y="4" width="24" height="34" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/><path d="M11 11h18l-2 7H13z" fill="#0f172a"/><path d="M12 26h16l-1 5H13z" fill="#0f172a"/><rect x="11" y="18" width="18" height="8" rx="2" fill="#e2e8f0"/>',
-    bike: '<ellipse cx="20" cy="22" rx="8" ry="16" fill="rgba(0,0,0,0.35)"/><rect x="16" y="5" width="8" height="32" rx="4" fill="#ef4444" stroke="#fff" stroke-width="1.5"/><rect x="12" y="14" width="16" height="3" rx="1.5" fill="#0f172a"/>',
-    van: '<ellipse cx="20" cy="22" rx="14" ry="19" fill="rgba(0,0,0,0.35)"/><rect x="7" y="3" width="26" height="36" rx="7" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/><path d="M10 9h20l-2 6H12z" fill="#0f172a"/><rect x="10" y="17" width="20" height="17" rx="3" fill="#cbd5e1"/>'
-  };
 
   window.SD.svg = function(key, sz) {
     if (key === 'pin') return pinSvg;
-    if (sz === 22 && topDownMap[key]) {
-      return '<svg viewBox="0 0 40 42" width="26" height="28" style="display:block;">' + topDownMap[key] + '</svg>';
-    }
     if (fileMap[key]) {
-      var w = (sz && sz >= 40) ? 86 : (sz || 76);
-      var fn = fileMap[key], url = pngCache[fn] || fn;
+      var w = (sz && sz >= 36) ? 88 : (sz || 78);
+      var fn = fileMap[key], ready = !!pngCache[fn];
       var cls = (key === 'tuktuk' || key === 'car' || key === 'truck' || key === 'bike' || key === 'van') ? 'sd-home-3d sd-real-png sd-veh-png' : 'sd-home-3d sd-real-png';
-      return '<img class="' + cls + '" data-fn="' + fn + '" src="' + url + '" style="width:' + w + 'px;height:' + Math.round(w * 0.8) + 'px;object-fit:contain;display:block;margin:0 auto 2px;" alt="' + key + '">';
+      return '<img class="' + cls + '" data-fn="' + fn + '" data-ok="' + (ready ? '1' : '0') + '" src="' + (pngCache[fn] || fn) + '" style="width:' + w + 'px;height:' + Math.round(w * 0.78) + 'px;object-fit:contain;display:block;margin:0 auto 2px;opacity:' + (ready ? '1' : '0') + ';" alt="' + key + '">';
     }
     return baseSvg.call(this, key, sz);
   };
 
-  // 3. Single Giant 310px Transparent Tuk-Tuk Splash Screen (Zero Blink, Zero Double Splash!)
+  // 3. Rebuild Sign-In Gate immediately so Refresh after Logout NEVER flashes old Tuk-Tuk!
+  var oldGate = document.getElementById('sdBoltAuthGate');
+  if (oldGate) { oldGate.remove(); if (window.SD.enforceAuthGate) window.SD.enforceAuthGate(); }
+
+  // 4. Giant 320px Transparent Splash Tuk-Tuk
   var oldSp = document.getElementById('sdSplash');
   if (oldSp) oldSp.remove();
-  if (!sessionStorage.getItem('sd_v7_splash')) {
-    sessionStorage.setItem('sd_v7_splash', '1');
+  if (!sessionStorage.getItem('sd_v7_clean_splash')) {
+    sessionStorage.setItem('sd_v7_clean_splash', '1');
     var sp = window.SD.el('div', 'position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at center,#1e293b,#090d16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.35s ease;');
     var bigImg = document.createElement('img');
-    bigImg.style.cssText = 'width:68vw;max-width:310px;height:240px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 16px 32px rgba(22,163,74,0.5));';
-    toTransparent('tuktuk.png', function(u) { bigImg.src = u; });
+    bigImg.style.cssText = 'width:72vw;max-width:320px;height:250px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 18px 34px rgba(22,163,74,0.5));opacity:0;transition:opacity 0.2s ease;';
+    processPro3DPng('tuktuk.png', function(u) { bigImg.src = u; bigImg.style.opacity = '1'; });
     sp.appendChild(bigImg);
-    sp.appendChild(window.SD.el('div', 'font-size:1.7rem;font-weight:900;margin-top:8px;background:linear-gradient(90deg,#ff914d,#ff5e62,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent;', 'SameDay.com.lk'));
+    sp.appendChild(window.SD.el('div', 'font-size:1.75rem;font-weight:900;margin-top:8px;background:linear-gradient(90deg,#ff914d,#ff5e62,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent;', 'SameDay.com.lk'));
     document.body.appendChild(sp);
     setTimeout(function() { sp.style.opacity = '0'; setTimeout(function() { sp.remove(); }, 350); }, 1400);
   }
 
-  // 4. 3D Perspective Asphalt Road + Right-Seated Vehicles + Single Right-to-Left Drive-Off!
+  // 5. Realistic Blurred Rear Exhaust Smoke (Right Side) + Wispy Hot Burger Steam
   var st = document.createElement('style');
   st.textContent = `
-    .sd-main .sd-tile { height: auto !important; min-height: 124px !important; padding: 10px 8px 12px !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: center !important; }
-    .sd-main .sd-tile img.sd-veh-png { margin: 0 10% -4px auto !important; }
+    .sd-main .sd-tile { height: auto !important; min-height: 126px !important; padding: 10px 8px 12px !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: center !important; }
+    .sd-main .sd-tile img.sd-veh-png { margin: 0 8% -4px auto !important; }
     @keyframes sdAsphaltFlow { 0% { background-position: 0 0; } 100% { background-position: 44px 0; } }
-    @keyframes sdDriveAway { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-160px); opacity: 0; filter: drop-shadow(16px 4px 12px #ea580c); } }
-    @keyframes sdSmokeUp { 0% { transform: translate(0,0) scale(0.5); opacity: 0.9; } 100% { transform: translate(42px,-16px) scale(1.8); opacity: 0; } }
-    .sd-road-bar { width: 84% !important; height: 9px !important; margin: 0 auto 6px !important; border-radius: 6px !important; background: linear-gradient(180deg,#334155,#0f172a) !important; position: relative !important; overflow: hidden !important; box-shadow: 0 3px 8px rgba(0,0,0,0.35) !important; transform: perspective(60px) rotateX(28deg) !important; }
+    @keyframes sdDriveAway { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-165px); opacity: 0; } }
+    @keyframes sdRealExhaust { 0% { transform: translate(0,0) scale(0.4); opacity: 0.75; } 100% { transform: translate(48px,-18px) scale(2.4); opacity: 0; } }
+    @keyframes sdWispySteam { 0% { transform: translateY(0) scaleX(0.8); opacity: 0; } 35% { opacity: 0.65; } 100% { transform: translateY(-34px) scaleX(1.5); opacity: 0; } }
+    .sd-road-bar { width: 86% !important; height: 9px !important; margin: 0 auto 6px !important; border-radius: 6px !important; background: linear-gradient(180deg,#334155,#0f172a) !important; position: relative !important; overflow: hidden !important; transform: perspective(60px) rotateX(28deg) !important; }
     .sd-road-bar::after { content: ''; position: absolute; inset: 3px 0; background: repeating-linear-gradient(90deg,#f8fafc 0 12px,transparent 12px 22px); animation: sdAsphaltFlow 0.55s linear infinite; }
+    .sd-fx-dot { display: none !important; }
   `;
   document.head.appendChild(st);
 
-  // 5. Keep PNGs Transparent, Fix Sign-In Icon & Keep Red Pin ONLY in SameDay Rides Inputs!
   setInterval(function() {
     document.querySelectorAll('img.sd-real-png').forEach(function(im) {
       var fn = im.dataset.fn;
-      if (fn && pngCache[fn] && im.src !== pngCache[fn]) im.src = pngCache[fn];
-      else if (fn && !im.dataset.req) { im.dataset.req = '1'; toTransparent(fn, function(u) { im.src = u; }); }
+      if (fn && pngCache[fn]) {
+        if (im.src !== pngCache[fn]) im.src = pngCache[fn];
+        im.style.opacity = '1';
+      } else if (fn && !im.dataset.req) {
+        im.dataset.req = '1';
+        processPro3DPng(fn, function(u) { im.src = u; im.style.opacity = '1'; });
+      }
     });
 
-    var gateSvg = document.querySelector('#sdBoltAuthGate svg');
-    if (gateSvg) {
-      var im = document.createElement('img'); im.className = 'sd-real-png'; im.dataset.fn = 'tuktuk.png';
-      im.style.cssText = 'width:115px;height:94px;object-fit:contain;display:block;margin:0 auto 6px;';
-      toTransparent('tuktuk.png', function(u) { im.src = u; });
-      gateSvg.replaceWith(im);
-    }
+    // Attach realistic rear exhaust puffs & wispy burger steam
+    document.querySelectorAll('.sd-main .sd-tile').forEach(function(tile) {
+      if (tile.dataset.sdProFx) return;
+      tile.dataset.sdProFx = '1';
+      var txt = tile.textContent.toLowerCase();
+      var isVeh = txt.indexOf('ride') !== -1 || txt.indexOf('drive') !== -1 || txt.indexOf('lorry') !== -1 || txt.indexOf('சவாரி') !== -1 || txt.indexOf('லாரி') !== -1;
+      var isFood = txt.indexOf('food') !== -1 || txt.indexOf('உணவு') !== -1 || txt.indexOf('ආහාර') !== -1;
 
-    if (document.getElementById('sdRideMap')) {
-      document.querySelectorAll('#sdFullOv input').forEach(function(inp) {
-        var b = inp.parentElement && inp.parentElement.querySelector('button');
-        if (b) {
-          b.style.cssText = 'position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;width:32px!important;height:32px!important;padding:0!important;border-radius:8px!important;border:1px solid #cbd5e1!important;background:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;z-index:20!important;';
-          if (!b.querySelector('svg')) b.innerHTML = pinSvg;
-        }
-      });
-    }
+      if (isFood) {
+        setInterval(function() {
+          if (!document.body.contains(tile)) return;
+          var wisp = document.createElement('span');
+          wisp.style.cssText = 'position:absolute;top:24%;left:' + (42 + Math.round(Math.random() * 14)) + '%;width:12px;height:22px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,0.85),rgba(255,255,255,0));filter:blur(3.5px);pointer-events:none;animation:sdWispySteam 1.3s ease-out forwards;z-index:10;';
+          tile.appendChild(wisp); setTimeout(function() { wisp.remove(); }, 1320);
+        }, 700);
+      }
+
+      if (isVeh) {
+        tile.addEventListener('click', function() {
+          [0, 60, 120, 180].forEach(function(ms, i) {
+            setTimeout(function() {
+              var puff = document.createElement('span');
+              puff.style.cssText = 'position:absolute;bottom:20px;right:' + (10 + i * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,rgba(226,232,240,0.9),rgba(148,163,184,0));filter:blur(4px);pointer-events:none;animation:sdRealExhaust 0.45s ease-out forwards;z-index:12;';
+              tile.appendChild(puff); setTimeout(function() { puff.remove(); }, 460);
+            }, ms);
+          });
+        }, true);
+      }
+    });
   }, 120);
 
   window.SD.render();
