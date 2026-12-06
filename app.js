@@ -2098,7 +2098,9 @@ window.SD.openOtherService = function(ov, type) {
 })();
 (function sdZeroLoopZeroBlinkFinalFix() {
   // 1. Kill ALL old background image loops so ZERO blinking ever happens again!
-  for (var i = 1; i < 9999; i++) window.clearInterval(i);
+    document.querySelectorAll('div[style*="2147483647"]').forEach(function(el) {
+    if (el.id !== 'sdBoltAuthGate') setTimeout(function() { el.remove(); }, 1300);
+  });
 
   var pureCache = {};
   var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
