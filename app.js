@@ -1923,7 +1923,6 @@ window.SD.openOtherService = function(ov, type) {
     .sd-main .sd-tile { min-height: 138px !important; padding: 14px 8px 12px !important; }
     .sd-main img.sd-home-3d, .sd-main img.sd-real-png {
       width: 104px !important; height: 80px !important; object-fit: contain !important;
-      transform: scale(1.62) !important; margin: 6px auto 12px !important;
       opacity: 0; transition: opacity 0.12s ease;
     }
     .sd-main img.sd-veh-png { margin: 6px 12% 6px auto !important; }
@@ -2057,32 +2056,33 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
-(function sdV29TrueUnlockAnimationsAndInstantMiniMap() {
-  // 1. Use zoom: 1.52 instead of !important transform so Food Steam/Pulse & Parcel/Ahead 3D Sway run 100% freely!
+(function sdV30PermanentMiniMapAndTrue3DCardMotion() {
+  // 1. Clean 3D Motion for Food, Parcel & Book Ahead + Hover Highlight for Mini Map
   var st = document.createElement('style');
   st.textContent = `
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png) {
-      transform: none !important;
-      zoom: 1.52 !important;
+      width: 96px !important; height: 74px !important;
+      zoom: 1.48 !important;
+      will-change: transform;
     }
-    @keyframes sdFreeFoodPulse {
+    @keyframes sdV30FoodFloat {
       0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-4px) scale(1.08); }
+      50% { transform: translateY(-5px) scale(1.07); }
     }
-    @keyframes sdFreeBoxSway {
-      0%, 100% { transform: rotate(-4deg) scale(1); }
-      50% { transform: rotate(4deg) translateY(-3px) scale(1.06); }
+    @keyframes sdV30BoxTilt {
+      0%, 100% { transform: rotate(-5deg) translateY(0px); }
+      50% { transform: rotate(5deg) translateY(-4px) scale(1.05); }
     }
-    @keyframes sdFreeClickPop {
+    @keyframes sdV30TapBounce {
       0% { transform: scale(1); }
-      50% { transform: scale(1.24) translateY(-5px); }
+      45% { transform: scale(1.24) translateY(-6px); }
       100% { transform: scale(1); }
     }
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png)[data-key="food"] {
-      animation: sdFreeFoodPulse 1.8s ease-in-out infinite !important;
+      animation: sdV30FoodFloat 1.7s ease-in-out infinite !important;
     }
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png):not([data-key="food"]) {
-      animation: sdFreeBoxSway 2.0s ease-in-out infinite !important;
+      animation: sdV30BoxTilt 1.9s ease-in-out infinite !important;
     }
     #sdHomeMiniMap { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important; }
     #sdHomeMiniMap:hover, #sdHomeMiniMap:active {
@@ -2093,27 +2093,30 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 
-  // 2. Click Pop on Food, Parcel & Ahead + Guaranteed invalidateSize() so Home Mini Map NEVER loads blank on Refresh!
+  // 2. Tap Bounce on Food, Parcel & Ahead
   document.addEventListener('click', function(e) {
     var tile = e.target.closest('.sd-main .sd-tile');
     if (!tile) return;
     var im = tile.querySelector('img.sd-real-png:not(.sd-veh-png)');
     if (!im) return;
-    im.style.setProperty('animation', 'sdFreeClickPop 0.35s ease-out', 'important');
+    im.style.setProperty('animation', 'sdV30TapBounce 0.35s ease-out', 'important');
     setTimeout(function() { im.style.removeProperty('animation'); }, 360);
   }, true);
 
+  // 3. Self-Healing Home Mini Map (Never turns white even if an older loop clears it!)
+  var activeMiniMap = null;
   setInterval(function() {
     var el = document.getElementById('sdHomeMiniMap');
     if (!el || typeof window.L === 'undefined') return;
-    if (!el.dataset.sdMiniMounted) {
-      el.dataset.sdMiniMounted = '1';
+    if (!el.querySelector('.leaflet-tile-pane')) {
+      try { if (activeMiniMap) activeMiniMap.remove(); } catch (e) {}
       el.innerHTML = '';
-      var hm = window.L.map('sdHomeMiniMap', { zoomControl: false, dragging: false, scrollWheelZoom: false, attributionControl: false }).setView([8.4981, 81.1818], 15);
-      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc' }).addTo(hm);
-      window.L.circleMarker([8.4981, 81.1818], { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(hm);
-      setTimeout(function() { hm.invalidateSize(); }, 100);
-      setTimeout(function() { hm.invalidateSize(); }, 450);
+      activeMiniMap = window.L.map('sdHomeMiniMap', { zoomControl: false, dragging: false, scrollWheelZoom: false, attributionControl: false }).setView([8.4981, 81.1818], 15);
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc' }).addTo(activeMiniMap);
+      window.L.circleMarker([8.4981, 81.1818], { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(activeMiniMap);
+      setTimeout(function() { if (activeMiniMap) activeMiniMap.invalidateSize(); }, 120);
+    } else if (activeMiniMap) {
+      activeMiniMap.invalidateSize();
     }
-  }, 200);
+  }, 300);
 })();
