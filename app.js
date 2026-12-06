@@ -2042,8 +2042,18 @@ window.SD.openOtherService = function(ov, type) {
     }, 410);
   }, true);
 })();
-(function sdV25LowerVehicleTiresToKissRoad() {
+(function sdV26ExactTireTouchAndSingleCardHoverOnly() {
   var st = document.createElement('style');
-  st.textContent = '.sd-main .sd-tile img.sd-veh-png { top: 7px !important; }';
+  st.textContent = `
+    .sd-main .sd-tile img.sd-veh-png { top: 12px !important; }
+    .sd-card:hover { transform: none !important; box-shadow: 0 8px 24px rgba(0,0,0,0.08) !important; border-color: var(--border) !important; }
+    .sd-main .sd-tile { transition: transform 0.2s cubic-bezier(0.22,1,0.36,1), border-color 0.2s ease, box-shadow 0.2s ease !important; }
+    .sd-main .sd-tile:hover, .sd-main .sd-tile:active {
+      transform: translateY(-4px) scale(1.03) !important;
+      border-color: #ea580c !important;
+      box-shadow: 0 10px 22px rgba(234,88,12,0.28) !important;
+      z-index: 10 !important;
+    }
+  `;
   document.head.appendChild(st);
 })();
