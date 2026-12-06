@@ -2057,35 +2057,34 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 })();
-(function sdV28FoodParcelAnimationsAndLiveHomeMiniMap() {
-  // 1. Unlock !important transform on non-vehicle icons so Food Steam/Pulse & Parcel/Ahead 3D Sway work 100%!
+(function sdV29TrueUnlockAnimationsAndInstantMiniMap() {
+  // 1. Use zoom: 1.52 instead of !important transform so Food Steam/Pulse & Parcel/Ahead 3D Sway run 100% freely!
   var st = document.createElement('style');
   st.textContent = `
-    @keyframes sdFoodPulse162 {
-      0%, 100% { transform: scale(1.62) translateY(0px); }
-      50% { transform: scale(1.74) translateY(-4px); }
-    }
-    @keyframes sdBoxSway162 {
-      0%, 100% { transform: scale(1.62) rotate(-3deg); }
-      50% { transform: scale(1.70) rotate(3deg) translateY(-3px); }
-    }
-    @keyframes sdNonVehClickPop {
-      0% { transform: scale(1.62); }
-      50% { transform: scale(1.92) translateY(-5px); }
-      100% { transform: scale(1.62); }
-    }
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png) {
-      transform: scale(1.62);
+      transform: none !important;
+      zoom: 1.52 !important;
+    }
+    @keyframes sdFreeFoodPulse {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.08); }
+    }
+    @keyframes sdFreeBoxSway {
+      0%, 100% { transform: rotate(-4deg) scale(1); }
+      50% { transform: rotate(4deg) translateY(-3px) scale(1.06); }
+    }
+    @keyframes sdFreeClickPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.24) translateY(-5px); }
+      100% { transform: scale(1); }
     }
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png)[data-key="food"] {
-      animation: sdFoodPulse162 1.9s ease-in-out infinite !important;
+      animation: sdFreeFoodPulse 1.8s ease-in-out infinite !important;
     }
     .sd-main .sd-tile img.sd-real-png:not(.sd-veh-png):not([data-key="food"]) {
-      animation: sdBoxSway162 2.1s ease-in-out infinite !important;
+      animation: sdFreeBoxSway 2.0s ease-in-out infinite !important;
     }
-    #sdHomeMiniMap {
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
-    }
+    #sdHomeMiniMap { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important; }
     #sdHomeMiniMap:hover, #sdHomeMiniMap:active {
       transform: translateY(-3px) scale(1.015) !important;
       border-color: #ea580c !important;
@@ -2094,24 +2093,27 @@ window.SD.openOtherService = function(ov, type) {
   `;
   document.head.appendChild(st);
 
-  // 2. Click Pop on Food, Parcel & Ahead + Always Mount Live Home Mini Map if empty!
+  // 2. Click Pop on Food, Parcel & Ahead + Guaranteed invalidateSize() so Home Mini Map NEVER loads blank on Refresh!
   document.addEventListener('click', function(e) {
     var tile = e.target.closest('.sd-main .sd-tile');
     if (!tile) return;
     var im = tile.querySelector('img.sd-real-png:not(.sd-veh-png)');
     if (!im) return;
-    im.style.setProperty('animation', 'sdNonVehClickPop 0.35s ease-out', 'important');
+    im.style.setProperty('animation', 'sdFreeClickPop 0.35s ease-out', 'important');
     setTimeout(function() { im.style.removeProperty('animation'); }, 360);
   }, true);
 
   setInterval(function() {
     var el = document.getElementById('sdHomeMiniMap');
-    if (el && !el.dataset.sdMiniMounted && typeof window.L !== 'undefined') {
+    if (!el || typeof window.L === 'undefined') return;
+    if (!el.dataset.sdMiniMounted) {
       el.dataset.sdMiniMounted = '1';
       el.innerHTML = '';
       var hm = window.L.map('sdHomeMiniMap', { zoomControl: false, dragging: false, scrollWheelZoom: false, attributionControl: false }).setView([8.4981, 81.1818], 15);
       window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc' }).addTo(hm);
       window.L.circleMarker([8.4981, 81.1818], { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(hm);
+      setTimeout(function() { hm.invalidateSize(); }, 100);
+      setTimeout(function() { hm.invalidateSize(); }, 450);
     }
-  }, 250);
+  }, 200);
 })();
