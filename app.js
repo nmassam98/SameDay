@@ -2229,3 +2229,71 @@ window.SD.openOtherService = function(ov, type) {
 
   window.SD.render();
 })();
+(function sdRestoreTrueWhiteVehiclesAndProShop3D() {
+  var pureCache = {};
+  var fileMap = { tuktuk: 'tuktuk.png', food: 'food.png', parcel: 'parcel.png', car: 'car.png', cal: 'ahead.png', truck: 'truck.png', bike: 'bike.png', van: 'van.png' };
+
+  // 1. Ultra-Strict Pure Outer White Removal ONLY (R>246, G>246, B>246) -> Restores 100% White Car, Truck & Calendar!
+  function cleanPureOuterWhite(fn, cb) {
+    if (pureCache[fn]) { if (cb) cb(pureCache[fn]); return; }
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function() {
+      try {
+        var w = im.naturalWidth || 260, h = im.naturalHeight || 260;
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
+        var id = ctx.getImageData(0, 0, w, h), d = id.data;
+        var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
+
+        function isPureWhite(idx) {
+          var p = idx * 4;
+          return d[p] > 246 && d[p + 1] > 246 && d[p + 2] > 246;
+        }
+        function push(x, y) {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          var idx = y * w + x;
+          if (!vis[idx] && isPureWhite(idx)) { vis[idx] = 1; q[tail++] = idx; }
+        }
+        for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+        for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+        while (head < tail) {
+          var cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
+          d[cur * 4 + 3] = 0;
+          push(cx + 1, cy); push(cx - 1, cy); push(cx, cy + 1); push(cx, cy - 1);
+        }
+        ctx.putImageData(id, 0, 0);
+        pureCache[fn] = c.toDataURL('image/png');
+        if (cb) cb(pureCache[fn]);
+      } catch (e) { if (cb) cb(fn); }
+    };
+    im.src = fn + '?v=pure';
+  }
+  Object.keys(fileMap).forEach(function(k) { cleanPureOuterWhite(fileMap[k]); });
+
+  // 2. High-Gloss 4K 3D Metallic Studio Icons for SameDay Shop
+  var proShop3D = {
+    watch: '<defs><linearGradient id="wB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#64748b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><linearGradient id="wS" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><ellipse cx="40" cy="59" rx="22" ry="4" fill="rgba(0,0,0,0.28)"/><rect x="30" y="5" width="20" height="52" rx="6" fill="url(#wB)"/><rect x="20" y="13" width="40" height="38" rx="11" fill="#0f172a" stroke="#cbd5e1" stroke-width="2.5"/><rect x="24" y="17" width="32" height="30" rx="8" fill="url(#wS)"/><circle cx="40" cy="32" r="9" fill="none" stroke="#4ade80" stroke-width="3"/><path d="M40 26v6l4 3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>',
+    gift: '<defs><linearGradient id="gO" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fdba74"/><stop offset="50%" stop-color="#ea580c"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient></defs><ellipse cx="40" cy="59" rx="25" ry="4" fill="rgba(0,0,0,0.28)"/><rect x="17" y="21" width="46" height="34" rx="7" fill="url(#gO)"/><rect x="14" y="14" width="52" height="10" rx="4" fill="#fb923c"/><rect x="36" y="14" width="8" height="41" fill="#fef08a"/><path d="M36 14c-6-8-14-4-10 2h10zm8 0c6-8 14-4 10 2H44z" fill="#facc15"/>',
+    charger: '<defs><linearGradient id="cG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#93c5fd"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient></defs><ellipse cx="40" cy="59" rx="22" ry="4" fill="rgba(0,0,0,0.28)"/><rect x="23" y="13" width="34" height="38" rx="9" fill="url(#cG)" stroke="#e0f2fe" stroke-width="2"/><path d="M42 20l-8 13h7l-2 11 9-14h-7z" fill="#facc15"/>',
+    tea: '<defs><linearGradient id="tG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="55%" stop-color="#16a34a"/><stop offset="100%" stop-color="#14532d"/></linearGradient></defs><ellipse cx="40" cy="59" rx="23" ry="4" fill="rgba(0,0,0,0.28)"/><path d="M21 24h34v16c0 9-8 15-17 15s-17-6-17-15V24z" fill="url(#tG)"/><path d="M55 28h5a5 5 0 0 1 0 10h-5" fill="none" stroke="#16a34a" stroke-width="4"/><ellipse cx="38" cy="24" rx="17" ry="4.5" fill="#bbf7d0"/>'
+  };
+
+  var prevSvg = window.SD.svg;
+  window.SD.svg = function(key, sz) {
+    if (proShop3D[key]) {
+      return '<svg viewBox="0 0 80 64" width="68" height="54" style="display:block;margin:0 auto 6px;filter:drop-shadow(0 8px 12px rgba(15,23,42,0.25));">' + proShop3D[key] + '</svg>';
+    }
+    return prevSvg.call(this, key, sz);
+  };
+
+  setInterval(function() {
+    document.querySelectorAll('img.sd-real-png').forEach(function(im) {
+      var fn = im.dataset.fn || fileMap[im.dataset.key || im.alt];
+      if (!fn) return;
+      if (pureCache[fn] && im.src !== pureCache[fn]) im.src = pureCache[fn];
+      else if (!im.dataset.pureReq) { im.dataset.pureReq = '1'; cleanPureOuterWhite(fn, function(u) { im.src = u; }); }
+    });
+  }, 150);
+
+  window.SD.render();
+})();
