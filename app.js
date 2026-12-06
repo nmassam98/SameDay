@@ -1246,7 +1246,7 @@ window.SD.openOtherService = function(ov, type) {
     var gate = window.SD.el('div', 'position:fixed;inset:0;z-index:2147483647;background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;');
     gate.id = 'sdBoltAuthGate';
     var card = window.SD.el('div', 'width:100%;max-width:420px;text-align:center;'); card.className = 'sd-card';
-    card.innerHTML = window.SD.svg('tuktuk', 64);
+    card.innerHTML = '<img class="sd-real-png" data-fn="tuktuk.png" src="tuktuk.png" style="width:120px;height:96px;object-fit:contain;display:block;margin:0 auto 6px;" alt="SameDay Tuk-Tuk">';
     card.appendChild(window.SD.el('h2', 'margin-bottom:4px;font-size:1.35rem;', 'Welcome to SameDay.com.lk'));
     card.appendChild(window.SD.el('p', 'font-size:0.82rem;color:var(--muted);margin-bottom:14px;', 'Verify your mobile number to enter SameDay Super App.'));
 
@@ -1969,4 +1969,49 @@ window.SD.openOtherService = function(ov, type) {
   }, 80);
 
   window.SD.render();
+})();
+(function sdV20RoadSpacingAndTrueRightToLeftDrive() {
+  // 1. Clean Gap between 3D Vehicle Icon & 3D Asphalt Road (No touching/mixing!) + True Right-to-Left Drive-Off
+  var st = document.createElement('style');
+  st.textContent = `
+    .sd-main .sd-tile { min-height: 148px !important; padding: 14px 8px 12px !important; }
+    .sd-main .sd-tile img.sd-veh-png {
+      margin: 4px 12% 14px auto !important;
+      transform: scale(1.52) !important;
+      transform-origin: center bottom !important;
+    }
+    .sd-road-bar { margin: 4px auto 6px !important; }
+    @keyframes sdRtlBoltDrive {
+      0% { transform: translateX(0) scale(1.52); opacity: 1; }
+      100% { transform: translateX(-185px) scale(1.58); opacity: 0; }
+    }
+    @keyframes sdRtlExhaust {
+      0% { transform: translate(0,0) scale(0.45); opacity: 0.9; }
+      100% { transform: translate(46px,-14px) scale(2.5); opacity: 0; }
+    }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Guaranteed Right-to-Left Drive-Off + Tailpipe Smoke on Click/Tap (Overrides idle cruise cleanly!)
+  document.addEventListener('click', function(e) {
+    var tile = e.target.closest('.sd-tile');
+    if (!tile) return;
+    var im = tile.querySelector('img.sd-veh-png');
+    if (!im) return;
+
+    im.style.setProperty('animation', 'sdRtlBoltDrive 0.42s cubic-bezier(0.4,0,0.2,1) forwards', 'important');
+    [0, 55, 110, 165].forEach(function(ms, idx) {
+      setTimeout(function() {
+        var puff = document.createElement('span');
+        var col = document.body.classList.contains('dark-mode') ? 'rgba(226,232,240,0.92)' : 'rgba(51,65,85,0.8)';
+        puff.style.cssText = 'position:absolute;top:64px;right:' + (11 + idx * 3) + '%;width:18px;height:14px;border-radius:50%;background:radial-gradient(circle,' + col + ',transparent);filter:blur(4px);pointer-events:none;animation:sdRtlExhaust 0.45s ease-out forwards;z-index:15;';
+        tile.appendChild(puff);
+        setTimeout(function() { puff.remove(); }, 460);
+      }, ms);
+    });
+
+    setTimeout(function() {
+      im.style.setProperty('animation', 'sdCruise 1.7s ease-in-out infinite', 'important');
+    }, 430);
+  }, true);
 })();
