@@ -902,102 +902,15 @@ window.SD.render();
 
   window.SD.render();
 })();
-(function sdV3ZeroBodyScrollAndDualGuaranteedMaps() {
-  // 1. Load Full Leaflet CSS & JS using exact path segments (immune to URL truncation!)
+(function sdV3PermanentZeroLoopBoltMap() {
   var uHost = 'https://' + 'unpkg.com' + '/leaflet@1.9.4/dist/';
   if (!document.querySelector('link[href*="leaflet"]')) {
-    var lk = document.createElement('link');
-    lk.rel = 'stylesheet'; lk.href = uHost + 'leaflet.css';
-    document.head.appendChild(lk);
+    var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = uHost + 'leaflet.css'; document.head.appendChild(lk);
   }
   if (typeof window.L === 'undefined' && !document.querySelector('script[src*="leaflet"]')) {
-    var sc = document.createElement('script');
-    sc.src = uHost + 'leaflet.js';
-    document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = uHost + 'leaflet.js'; document.head.appendChild(sc);
   }
 
-  var ob = String.fromCharCode(123), cb = String.fromCharCode(125);
-  var osmUrl = 'https://' + ob + 's' + cb + '.tile.openstreetmap.org/' + ob + 'z' + cb + '/' + ob + 'x' + cb + '/' + ob + 'y' + cb + '.png';
-
-  function mountRealMap(elId, centerLL, zoomLvl, isMini) {
-    var el = document.getElementById(elId);
-    if (!el || typeof window.L === 'undefined') return;
-    if (el.dataset.sdMapReady === '1' && el.querySelector('.leaflet-tile-pane')) return;
-
-    try {
-      var box = el.cloneNode(false);
-      box.dataset.sdMapReady = '1';
-      el.parentNode.replaceChild(box, el);
-
-      if (isMini) {
-        box.style.cssText = 'height:135px;min-height:135px;width:100%;border-radius:14px;overflow:hidden;border:1.5px solid var(--border);position:relative;cursor:pointer;';
-        box.onclick = function() { if (window.SD.openService) window.SD.openService('ride'); };
-      } else {
-        box.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;touch-action:none;';
-      }
-
-      var m = window.L.map(box, { zoomControl: false, dragging: !isMini, scrollWheelZoom: !isMini, attributionControl: false }).setView(centerLL, zoomLvl);
-      window.L.tileLayer(osmUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
-      window.L.circleMarker(centerLL, { radius: isMini ? 7 : 9, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(m);
-
-      if (!isMini) window.SD.activeMap = m;
-      setTimeout(function() { m.invalidateSize(); }, 100);
-      setTimeout(function() { m.invalidateSize(); }, 450);
-    } catch (e) {}
-  }
-
-  // 2. Lock Background Body Scroll when SameDay Ride Overlay is open + Enable True 3-Stage Bolt Sheet
-  function syncRideOverlayAndSheet() {
-    var ov = document.getElementById('sdFullOv');
-    document.body.style.overflow = ov ? 'hidden' : '';
-
-    var sheet = document.getElementById('sdBoltRideSheet');
-    if (!sheet || sheet.dataset.sdTrueBolt === '1') return;
-    sheet.dataset.sdTrueBolt = '1';
-
-    sheet.style.height = '86vh'; sheet.style.maxHeight = '86vh';
-    sheet.style.overflow = 'hidden'; sheet.style.touchAction = 'none'; sheet.style.cursor = 'grab';
-
-        sheet.style.willChange = 'transform';
-    var snaps = new Array(74, 30, 0), idx = 1, curPct = 30, startY = 0, startPct = 30, dragging = false;
-    sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
-
-    function canDrag(t) { return t && t.tagName !== 'INPUT' && t.tagName !== 'SELECT' && !t.closest('button'); }
-    function down(y, t) { if (!canDrag(t)) return; dragging = true; startY = y; startPct = curPct; sheet.style.transition = 'none'; sheet.style.cursor = 'grabbing'; }
-    function move(y, e) {
-      if (!dragging) return;
-      if (e && e.cancelable) e.preventDefault();
-      curPct = Math.max(0, Math.min(76, startPct + ((y - startY) / sheet.offsetHeight) * 100));
-      sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
-    }
-    function up() {
-      if (!dragging) return;
-      dragging = false; sheet.style.cursor = 'grab';
-      sheet.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
-      var diff = curPct - startPct;
-      if (diff < -4 && idx < 2) idx++;
-      else if (diff > 4 && idx > 0) idx--;
-      curPct = snaps[idx];
-      sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
-    }
-
-    sheet.addEventListener('touchstart', function(e) { down(e.touches[0].clientY, e.target); }, { passive: true });
-    window.addEventListener('touchmove', function(e) { if (dragging) move(e.touches[0].clientY, e); }, { passive: false });
-    window.addEventListener('touchend', up);
-    sheet.addEventListener('mousedown', function(e) { down(e.clientY, e.target); });
-    window.addEventListener('mousemove', function(e) { if (dragging) move(e.clientY, e); });
-    window.addEventListener('mouseup', up);
-  }
-
-  setInterval(function() {
-    var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    mountRealMap('sdHomeMiniMap', ll, 15, true);
-    mountRealMap('sdRideMap', ll, 16, false);
-    syncRideOverlayAndSheet();
-  }, 220);
-})();
-(function sdV3TrueBoltFreePanAndCompassMap() {
-  // 1. Unlock Native Touch Pan & Pinch-Zoom on Mobile + Add Bolt Blue Puck & Compass Cone CSS
   var st = document.createElement('style');
   st.textContent = `
     #sdRideMap, #sdRideMap * { touch-action: auto !important; pointer-events: auto !important; }
@@ -1007,61 +920,101 @@ window.SD.render();
   `;
   document.head.appendChild(st);
 
-  var puckMarker = null, initialCentered = false;
+  var ob = String.fromCharCode(123), cb = String.fromCharCode(125);
+  var osmUrl = 'https://' + ob + 's' + cb + '.tile.openstreetmap.org/' + ob + 'z' + cb + '/' + ob + 'x' + cb + '/' + ob + 'y' + cb + '.png';
 
-  function centerOnceAboveSheet(ll, zoomLvl) {
-    var m = window.SD && window.SD.activeMap;
-    var sheet = document.getElementById('sdBoltRideSheet');
-    if (!m || !ll) return;
-    m.setView(ll, zoomLvl || m.getZoom() || 16, { animate: true });
-    if (sheet) {
-      var coveredH = Math.max(0, window.innerHeight - sheet.getBoundingClientRect().top);
-      setTimeout(function() { m.panBy(new Array(0, Math.round(coveredH / 2)), { animate: true }); }, 60);
+  function initSingleMap(elId, centerLL, zoomLvl, isMini) {
+    var el = document.getElementById(elId);
+    if (!el) return;
+    if (typeof window.L === 'undefined') { setTimeout(function() { initSingleMap(elId, centerLL, zoomLvl, isMini); }, 150); return; }
+    if (el._leaflet_id) { try { el._leaflet_id = null; } catch (e) {} }
+    el.innerHTML = '';
+
+    var m = window.L.map(el, { zoomControl: false, dragging: !isMini, touchZoom: !isMini, scrollWheelZoom: !isMini, attributionControl: false }).setView(centerLL, zoomLvl);
+    window.L.tileLayer(osmUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
+
+    if (isMini) {
+      window.L.circleMarker(centerLL, { radius: 7, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(m);
+    } else {
+      window.SD.activeMap = m;
+      var ic = window.L.divIcon({ className: '', html: '<div class="sd-bolt-puck"><div class="sd-bolt-cone" id="sdBoltCompassCone"></div><div class="sd-bolt-dot"></div></div>', iconSize: new Array(44, 44), iconAnchor: new Array(22, 22) });
+      var puck = window.L.marker(centerLL, { icon: ic }).addTo(m);
+
+      // Center ONCE above sheet without flying/jumping!
+      var sheet = document.getElementById('sdBoltRideSheet');
+      if (sheet) {
+        var covered = Math.max(0, window.innerHeight - sheet.getBoundingClientRect().top);
+        m.panBy(new Array(0, Math.round(covered / 2)), { animate: false });
+      }
+
+      var ov = document.getElementById('sdFullOv');
+      if (ov) {
+        var btns = ov.querySelectorAll('button');
+        if (btns[1]) {
+          btns[1].onclick = function() {
+            if (!navigator.geolocation) return;
+            navigator.geolocation.getCurrentPosition(function(pos) {
+              var ll = new Array(pos.coords.latitude, pos.coords.longitude);
+              window.SD.myGpsLatLng = ll;
+              puck.setLatLng(ll);
+              m.setView(ll, 17, { animate: true });
+              var inp = ov.querySelector('input');
+              if (inp) { inp.value = 'My Current Location'; inp.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5); }
+            }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
+          };
+        }
+      }
     }
+    setTimeout(function() { m.invalidateSize(); }, 100);
   }
 
-  // Real Phone Compass Heading Rotation
   window.addEventListener('deviceorientation', function(e) {
     var deg = e.webkitCompassHeading || (e.alpha ? 360 - e.alpha : null);
     var cone = document.getElementById('sdBoltCompassCone');
     if (cone && deg !== null) cone.style.transform = 'rotate(' + Math.round(deg) + 'deg)';
   }, true);
 
-  // Wire Map Once (NO repeating setView loop so Panning NEVER snaps back on PC or Mobile!)
-  setInterval(function() {
-    var m = window.SD && window.SD.activeMap;
-    var ov = document.getElementById('sdFullOv');
-    if (!m || !ov) { initialCentered = false; return; }
+  // Hook cleanly into Render & Ride Overlay ONCE (Zero setInterval loops!)
+  var prevRender = window.SD.render;
+  window.SD.render = function() {
+    prevRender.call(this);
+    document.body.style.overflow = document.getElementById('sdFullOv') ? 'hidden' : '';
+    var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
+    setTimeout(function() { initSingleMap('sdHomeMiniMap', ll, 15, true); }, 80);
+  };
 
-    if (m.dragging && !m.dragging.enabled()) m.dragging.enable();
-    if (m.touchZoom && !m.touchZoom.enabled()) m.touchZoom.enable();
-    if (m.scrollWheelZoom && !m.scrollWheelZoom.enabled()) m.scrollWheelZoom.enable();
+  var prevRide = window.SD.openRideOverlay;
+  window.SD.openRideOverlay = function() {
+    prevRide.call(this);
+    document.body.style.overflow = 'hidden';
+    var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
+    setTimeout(function() { initSingleMap('sdRideMap', ll, 16, false); }, 80);
 
-    var startLL = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    if (!puckMarker || !m.hasLayer(puckMarker)) {
-      var ic = window.L.divIcon({ className: '', html: '<div class="sd-bolt-puck"><div class="sd-bolt-cone" id="sdBoltCompassCone"></div><div class="sd-bolt-dot"></div></div>', iconSize: new Array(44, 44), iconAnchor: new Array(22, 22) });
-      puckMarker = window.L.marker(startLL, { icon: ic }).addTo(m);
-      if (!initialCentered) { initialCentered = true; centerOnceAboveSheet(startLL, 16); }
-    }
+    var sheet = document.getElementById('sdBoltRideSheet');
+    if (sheet) {
+      sheet.style.height = '86vh'; sheet.style.maxHeight = '86vh'; sheet.style.overflow = 'hidden'; sheet.style.touchAction = 'none'; sheet.style.willChange = 'transform';
+      var snaps = new Array(74, 30, 0), idx = 1, curPct = 30, startY = 0, startPct = 30, dragging = false;
+      sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
 
-    if (!ov.dataset.boltGpsBound) {
-      ov.dataset.boltGpsBound = '1';
-      var btns = ov.querySelectorAll('button');
-      if (btns[1]) {
-        btns[1].onclick = function() {
-          if (!navigator.geolocation) return;
-          navigator.geolocation.getCurrentPosition(function(pos) {
-            var ll = new Array(pos.coords.latitude, pos.coords.longitude);
-            window.SD.myGpsLatLng = ll;
-            if (puckMarker) puckMarker.setLatLng(ll);
-            centerOnceAboveSheet(ll, 17);
-            var inp = ov.querySelector('input');
-            if (inp) { inp.value = 'My Current Location'; inp.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5); }
-            if (window.SD._recalcRide) window.SD._recalcRide();
-          }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
-        };
+      function canDrag(t) { return t && t.tagName !== 'INPUT' && t.tagName !== 'SELECT' && !t.closest('button'); }
+      function down(y, t) { if (!canDrag(t)) return; dragging = true; startY = y; startPct = curPct; sheet.style.transition = 'none'; }
+      function move(y, e) { if (dragging) { if (e && e.cancelable) e.preventDefault(); curPct = Math.max(0, Math.min(76, startPct + ((y - startY) / sheet.offsetHeight) * 100)); sheet.style.transform = 'translate3d(0,' + curPct + '%,0)'; } }
+      function up() {
+        if (!dragging) return;
+        dragging = false; sheet.style.transition = 'transform 0.28s cubic-bezier(0.22,1,0.36,1)';
+        var diff = curPct - startPct;
+        if (diff < -4 && idx < 2) idx++;
+        else if (diff > 4 && idx > 0) idx--;
+        curPct = snaps[idx]; sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
       }
+      sheet.addEventListener('touchstart', function(e) { down(e.touches[0].clientY, e.target); }, { passive: true });
+      window.addEventListener('touchmove', function(e) { if (dragging) move(e.touches[0].clientY, e); }, { passive: false });
+      window.addEventListener('touchend', up);
+      sheet.addEventListener('mousedown', function(e) { down(e.clientY, e.target); });
+      window.addEventListener('mousemove', function(e) { if (dragging) move(e.clientY, e); });
+      window.addEventListener('mouseup', up);
     }
-  }, 300);
-})();
+  };
 
+  window.SD.render();
+})();
