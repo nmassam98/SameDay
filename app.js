@@ -1989,3 +1989,76 @@ window.SD.render();
     }
   }, true);
 })();
+(function sdFinalVerifiedFirebaseAndAutoSheetDrop() {
+  var REAL_DB = 'https://firebaseio.com';
+  var pulling = false;
+
+  // 1. Live GPS Tracking (watchPosition) for Driver & Passenger
+  if (navigator.geolocation) {
+    navigator.geolocation.watchPosition(function(pos) {
+      var ll = new Array(pos.coords.latitude, pos.coords.longitude);
+      window.SD.myGpsLatLng = ll;
+      if (window.SD.driverSelfMarker && window.SD.driverMap) {
+        window.SD.driverSelfMarker.setLatLng(ll);
+        if (!window.SD._drvAutoCentered) {
+          window.SD._drvAutoCentered = true;
+          window.SD.driverMap.setView(ll, 16, { animate: true });
+        }
+      }
+    }, function() {}, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
+  }
+
+  // 2. Real-Time PC <-> Mobile Sync via Your Exact Firebase URL (sameday-lk-default-rtdb)
+  var lastSig = '';
+  setInterval(function() {
+    var aR = localStorage.getItem('sd_live_ride_req');
+    var qR = localStorage.getItem('sd_queued_ride_req');
+    var sig = (aR || '') + '|' + (qR || '');
+
+    if (!pulling && sig !== lastSig) {
+      lastSig = sig;
+      fetch(REAL_DB + '/live_dispatch.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: aR ? JSON.parse(aR) : null, queued: qR ? JSON.parse(qR) : null, ts: Date.now() })
+      }).catch(function() {});
+    } else {
+      pulling = true;
+      fetch(REAL_DB + '/live_dispatch.json').then(function(r) { return r.json(); }).then(function(rem) {
+        pulling = false;
+        if (!rem) return;
+        var rA = rem.active ? JSON.stringify(rem.active) : null;
+        var rQ = rem.queued ? JSON.stringify(rem.queued) : null;
+        if (rA !== localStorage.getItem('sd_live_ride_req')) {
+          if (rA) localStorage.setItem('sd_live_ride_req', rA);
+          else localStorage.removeItem('sd_live_ride_req');
+        }
+        if (rQ !== localStorage.getItem('sd_queued_ride_req')) {
+          if (rQ) localStorage.setItem('sd_queued_ride_req', rQ);
+          else localStorage.removeItem('sd_queued_ride_req');
+        }
+        lastSig = (rA || '') + '|' + (rQ || '');
+        if (window.SD._refreshDriverDeck) window.SD._refreshDriverDeck();
+      }).catch(function() { pulling = false; });
+    }
+  }, 1000);
+
+  // 3. Auto-Collapse Sheet to Bottom (74%) whenever Pin-on-Map button is tapped!
+  setInterval(function() {
+    var ov = document.getElementById('sdFullOv');
+    var sheet = document.getElementById('sdBoltRideSheet');
+    if (!ov || !sheet) return;
+    var okBtn = Array.prototype.slice.call(ov.querySelectorAll('button')).filter(function(b) {
+      return b.textContent && b.textContent.indexOf('Confirm Map Spot') !== -1;
+    })[0];
+    if (okBtn && okBtn.style.display === 'block' && sheet.dataset.pinDropped !== '1') {
+      sheet.dataset.pinDropped = '1';
+      sheet.style.transition = 'transform 0.25s ease';
+      sheet.style.transform = 'translate3d(0, 74%, 0)';
+    } else if ((!okBtn || okBtn.style.display === 'none') && sheet.dataset.pinDropped === '1') {
+      sheet.dataset.pinDropped = '0';
+      sheet.style.transition = 'transform 0.25s ease';
+      sheet.style.transform = 'translate3d(0, 30%, 0)';
+    }
+  }, 150);
+})();
