@@ -958,7 +958,7 @@ window.SD.render();
     sheet.style.height = '86vh'; sheet.style.maxHeight = '86vh';
     sheet.style.overflow = 'hidden'; sheet.style.touchAction = 'none'; sheet.style.cursor = 'grab';
 
-    var snaps = new Array(58, 30, 0), idx = 1, curPct = 30, startY = 0, startPct = 30, dragging = false;
+    var snaps = new Array(74, 30, 0), idx = 1, curPct = 30, startY = 0, startPct = 30, dragging = false;
     sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
 
     function canDrag(t) { return t && t.tagName !== 'INPUT' && t.tagName !== 'SELECT' && !t.closest('button'); }
@@ -966,7 +966,7 @@ window.SD.render();
     function move(y, e) {
       if (!dragging) return;
       if (e && e.cancelable) e.preventDefault();
-      curPct = Math.max(0, Math.min(62, startPct + ((y - startY) / sheet.offsetHeight) * 100));
+      curPct = Math.max(0, Math.min(76, startPct + ((y - startY) / sheet.offsetHeight) * 100));
       sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
     }
     function up() {
