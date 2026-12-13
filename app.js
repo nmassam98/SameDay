@@ -902,8 +902,8 @@ window.SD.render();
 
   window.SD.render();
 })();
-(function sdV3PerfectMapsAndSmooth3StageSheet() {
-  // 1. Load Full Leaflet CSS & JS with exact version path
+(function sdV3FullLeafletAndWholeSheetDrag() {
+  // 1. Inject FULL Leaflet CSS & JS file paths so window.L loads 100% reliably
   if (!document.querySelector('link[href*="leaflet.css"]')) {
     var lk = document.createElement('link');
     lk.rel = 'stylesheet';
@@ -916,7 +916,6 @@ window.SD.render();
     document.head.appendChild(sc);
   }
 
-  // 2. Build 100% Valid OSM Tile URL without curly-brace formatting loss
   var ob = String.fromCharCode(123), cb = String.fromCharCode(125);
   var osmUrl = 'https://' + ob + 's' + cb + '.tile.openstreetmap.org/' + ob + 'z' + cb + '/' + ob + 'x' + cb + '/' + ob + 'y' + cb + '.png';
 
@@ -954,50 +953,70 @@ window.SD.render();
       }).addTo(m);
 
       if (!isMini) window.SD.activeMap = m;
-      setTimeout(function() { m.invalidateSize(); }, 100);
-      setTimeout(function() { m.invalidateSize(); }, 450);
+      setTimeout(function() { m.invalidateSize(); }, 120);
+      setTimeout(function() { m.invalidateSize(); }, 500);
     } catch (e) {}
   }
 
-  // 3. Upgrade 3-Stage Ride Sheet with touch-action:none Drag Zone (28vh <-> 58vh <-> 88vh)
-  function upgradeRideSheet() {
+  // 2. Whole-Sheet Hold & Drag Anywhere (Mouse & Touch) across 3 Stages (26vh <-> 56vh <-> 86vh)
+  function enableWholeSheetDrag() {
     var sheet = document.getElementById('sdBoltRideSheet');
-    if (!sheet || sheet.dataset.sdSheetV3 === '1') return;
-    sheet.dataset.sdSheetV3 = '1';
+    if (!sheet || sheet.dataset.sdWholeDrag === '1') return;
+    sheet.dataset.sdWholeDrag = '1';
 
-    var stages = new Array(28, 58, 88), idx = 1, startY = 0, startH = 58, active = false;
-    sheet.style.height = '58vh';
-    sheet.style.transition = 'height 0.25s cubic-bezier(0.22,1,0.36,1)';
+    var stages = new Array(26, 56, 86), idx = 1, startY = 0, startH = 56, dragging = false, moved = false;
+    sheet.style.height = '56vh';
+    sheet.style.cursor = 'grab';
 
-    var zone = window.SD.el('div', 'width:100%;padding:8px 0 12px;cursor:grab;touch-action:none;display:flex;justify-content:center;');
-    var bar = window.SD.el('div', 'width:52px;height:6px;border-radius:6px;background:#94a3b8;');
-    zone.appendChild(bar);
-    if (sheet.firstElementChild) sheet.replaceChild(zone, sheet.firstElementChild);
+    function canStartDrag(target) {
+      if (!target) return false;
+      var tag = target.tagName;
+      return tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && !target.closest('button');
+    }
 
-    function down(y) { active = true; startY = y; startH = (sheet.offsetHeight / window.innerHeight) * 100; sheet.style.transition = 'none'; }
-    function move(y) { if (active) sheet.style.height = Math.max(24, Math.min(90, startH + ((startY - y) / window.innerHeight) * 100)) + 'vh'; }
-    function up() {
-      if (!active) return;
-      active = false;
+    function onDown(y, target) {
+      if (!canStartDrag(target)) return;
+      dragging = true;
+      moved = false;
+      startY = y;
+      startH = (sheet.offsetHeight / window.innerHeight) * 100;
+      sheet.style.transition = 'none';
+      sheet.style.cursor = 'grabbing';
+    }
+
+    function onMove(y, e) {
+      if (!dragging) return;
+      var dy = startY - y;
+      if (Math.abs(dy) > 5) moved = true;
+      if (moved && e && e.cancelable) e.preventDefault();
+      var nextH = Math.max(22, Math.min(90, startH + (dy / window.innerHeight) * 100));
+      sheet.style.height = nextH + 'vh';
+    }
+
+    function onUp() {
+      if (!dragging) return;
+      dragging = false;
+      sheet.style.cursor = 'grab';
       sheet.style.transition = 'height 0.25s cubic-bezier(0.22,1,0.36,1)';
       var h = (sheet.offsetHeight / window.innerHeight) * 100;
-      idx = h < 42 ? 0 : (h < 73 ? 1 : 2);
+      idx = h < 41 ? 0 : (h < 71 ? 1 : 2);
       sheet.style.height = stages[idx] + 'vh';
     }
 
-    zone.addEventListener('touchstart', function(e) { down(e.touches[0].clientY); }, { passive: true });
-    window.addEventListener('touchmove', function(e) { if (active) move(e.touches[0].clientY); }, { passive: true });
-    window.addEventListener('touchend', up);
-    zone.addEventListener('mousedown', function(e) { e.preventDefault(); down(e.clientY); });
-    window.addEventListener('mousemove', function(e) { if (active) move(e.clientY); });
-    window.addEventListener('mouseup', up);
-    zone.onclick = function() { idx = (idx + 1) % 3; sheet.style.height = stages[idx] + 'vh'; };
+    sheet.addEventListener('touchstart', function(e) { onDown(e.touches[0].clientY, e.target); }, { passive: true });
+    window.addEventListener('touchmove', function(e) { if (dragging) onMove(e.touches[0].clientY, e); }, { passive: false });
+    window.addEventListener('touchend', onUp);
+
+    sheet.addEventListener('mousedown', function(e) { onDown(e.clientY, e.target); });
+    window.addEventListener('mousemove', function(e) { if (dragging) onMove(e.clientY, e); });
+    window.addEventListener('mouseup', onUp);
   }
 
   setInterval(function() {
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
     mountRealMap('sdHomeMiniMap', ll, 15, true);
     mountRealMap('sdRideMap', ll, 16, false);
-    upgradeRideSheet();
+    enableWholeSheetDrag();
   }, 250);
 })();
+
