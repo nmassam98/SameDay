@@ -902,18 +902,17 @@ window.SD.render();
 
   window.SD.render();
 })();
-(function sdV3RealLeafletAndTrueBoltSheet() {
-  // 1. Load FULL Leaflet CSS & JS files from jsDelivr CDN (100% valid file paths!)
-  var cdnBase = 'https://jsdelivr.net';
+(function sdV3ZeroBodyScrollAndDualGuaranteedMaps() {
+  // 1. Load Full Leaflet CSS & JS using exact path segments (immune to URL truncation!)
+  var uHost = 'https://' + 'unpkg.com' + '/leaflet@1.9.4/dist/';
   if (!document.querySelector('link[href*="leaflet"]')) {
     var lk = document.createElement('link');
-    lk.rel = 'stylesheet';
-    lk.href = cdnBase + 'leaflet.css';
+    lk.rel = 'stylesheet'; lk.href = uHost + 'leaflet.css';
     document.head.appendChild(lk);
   }
   if (typeof window.L === 'undefined' && !document.querySelector('script[src*="leaflet"]')) {
     var sc = document.createElement('script');
-    sc.src = cdnBase + 'leaflet.js';
+    sc.src = uHost + 'leaflet.js';
     document.head.appendChild(sc);
   }
 
@@ -934,7 +933,7 @@ window.SD.render();
         box.style.cssText = 'height:135px;min-height:135px;width:100%;border-radius:14px;overflow:hidden;border:1.5px solid var(--border);position:relative;cursor:pointer;';
         box.onclick = function() { if (window.SD.openService) window.SD.openService('ride'); };
       } else {
-        box.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;';
+        box.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;touch-action:none;';
       }
 
       var m = window.L.map(box, { zoomControl: false, dragging: !isMini, scrollWheelZoom: !isMini, attributionControl: false }).setView(centerLL, zoomLvl);
@@ -942,40 +941,32 @@ window.SD.render();
       window.L.circleMarker(centerLL, { radius: isMini ? 7 : 9, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(m);
 
       if (!isMini) window.SD.activeMap = m;
-      setTimeout(function() { m.invalidateSize(); }, 120);
-      setTimeout(function() { m.invalidateSize(); }, 500);
+      setTimeout(function() { m.invalidateSize(); }, 100);
+      setTimeout(function() { m.invalidateSize(); }, 450);
     } catch (e) {}
   }
 
-  // 2. True Bolt-Style Non-Scrolling 3-Stage Sheet (Pure GPU translate3d, NO internal scroll conflict!)
-  function enableTrueBoltSheet() {
+  // 2. Lock Background Body Scroll when SameDay Ride Overlay is open + Enable True 3-Stage Bolt Sheet
+  function syncRideOverlayAndSheet() {
+    var ov = document.getElementById('sdFullOv');
+    document.body.style.overflow = ov ? 'hidden' : '';
+
     var sheet = document.getElementById('sdBoltRideSheet');
     if (!sheet || sheet.dataset.sdTrueBolt === '1') return;
     sheet.dataset.sdTrueBolt = '1';
 
-    sheet.style.height = '86vh';
-    sheet.style.maxHeight = '86vh';
-    sheet.style.overflow = 'hidden';
-    sheet.style.touchAction = 'none';
-    sheet.style.cursor = 'grab';
+    sheet.style.height = '86vh'; sheet.style.maxHeight = '86vh';
+    sheet.style.overflow = 'hidden'; sheet.style.touchAction = 'none'; sheet.style.cursor = 'grab';
 
-    // Snap offsets in % of 86vh sheet: [Compact=58%, Medium=30%, Full=0%]
     var snaps = new Array(58, 30, 0), idx = 1, curPct = 30, startY = 0, startPct = 30, dragging = false;
     sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
 
-    function canDrag(t) {
-      return t && t.tagName !== 'INPUT' && t.tagName !== 'SELECT' && !t.closest('button');
-    }
-    function down(y, t) {
-      if (!canDrag(t)) return;
-      dragging = true; startY = y; startPct = curPct;
-      sheet.style.transition = 'none'; sheet.style.cursor = 'grabbing';
-    }
+    function canDrag(t) { return t && t.tagName !== 'INPUT' && t.tagName !== 'SELECT' && !t.closest('button'); }
+    function down(y, t) { if (!canDrag(t)) return; dragging = true; startY = y; startPct = curPct; sheet.style.transition = 'none'; sheet.style.cursor = 'grabbing'; }
     function move(y, e) {
       if (!dragging) return;
       if (e && e.cancelable) e.preventDefault();
-      var deltaPct = ((y - startY) / sheet.offsetHeight) * 100;
-      curPct = Math.max(0, Math.min(62, startPct + deltaPct));
+      curPct = Math.max(0, Math.min(62, startPct + ((y - startY) / sheet.offsetHeight) * 100));
       sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
     }
     function up() {
@@ -983,8 +974,7 @@ window.SD.render();
       dragging = false; sheet.style.cursor = 'grab';
       sheet.style.transition = 'transform 0.26s cubic-bezier(0.22,1,0.36,1)';
       idx = curPct > 44 ? 0 : (curPct > 15 ? 1 : 2);
-      curPct = snaps[idx];
-      sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
+      curPct = snaps[idx]; sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
     }
 
     sheet.addEventListener('touchstart', function(e) { down(e.touches[0].clientY, e.target); }, { passive: true });
@@ -999,6 +989,6 @@ window.SD.render();
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
     mountRealMap('sdHomeMiniMap', ll, 15, true);
     mountRealMap('sdRideMap', ll, 16, false);
-    enableTrueBoltSheet();
-  }, 250);
+    syncRideOverlayAndSheet();
+  }, 220);
 })();
