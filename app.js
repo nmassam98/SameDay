@@ -2295,137 +2295,164 @@ window.SD._bindPassengerLiveRideWatcher = function() {
     }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
   };
 })();
-(function sdBoltInstantZeroLagAndTrueFirebaseSync() {
-  var REAL_DB = 'https://firebaseio.com';
+(function sdBoltFinalWorkingFirebaseAndExactGpsAddress() {
+  var DB_URL = 'https://' + 'sameday-lk-default-rtdb' + '.firebaseio.com';
+  var nomUrl = 'https://' + 'nominatim.openstreetmap.org' + '/reverse?format=json&lat=';
 
-  window.SD._pushFirebaseNow = function(activeObj, queuedObj) {
-    fetch(REAL_DB + '/live_dispatch.json', {
+  function syncFirebase(activeObj) {
+    fetch(DB_URL + '/live_dispatch.json', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ active: activeObj || null, queued: queuedObj || null, ts: Date.now() })
+      body: JSON.stringify({ active: activeObj || null, ts: Date.now() })
     }).catch(function() {});
-  };
+  }
 
-  // 1. Instant 0ms Centering on Open (Zero Lag!) + Background High-Accuracy GPS Update
-  var prevMount = window.SD._mountBoltRidePartB22;
-  window.SD._mountBoltRidePartB22 = function() {
-    prevMount.call(this);
-    var ui = this._bUI;
-    if (!ui) return;
-
-    var m = window.SD.activeMap, puck = null;
-    if (m) {
-      m.eachLayer(function(ly) {
-        if (ly && ly.options && ly.options.icon && ly.options.icon.options && ly.options.icon.options.html && ly.options.icon.options.html.indexOf('sd-bolt-puck') !== -1) puck = ly;
-      });
-    }
-
-    var instantLL = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    if (window.SD.centerPuckInVisibleMap) window.SD.centerPuckInVisibleMap(instantLL, 16);
-
-    if (ui.gpsBtn) {
-      ui.gpsBtn.onclick = function() { window.SD.detectAndFillRealPickup(ui.pickInp, puck); };
-      window.SD.detectAndFillRealPickup(ui.pickInp, puck);
-    }
-  };
-
-  // 2. Universal Cross-Device Request Handler (iOS, Android & PC -> Immediate Firebase PUT!)
+  // 1. Direct Capture-Phase Handler for Current Location 🎯 Button (Centers Map + Fills REAL Street Address!)
   document.addEventListener('click', function(e) {
-    var sheet = document.getElementById('sdBoltRideSheet');
-    if (!sheet) return;
-    var btn = e.target.closest('button.sd-btn-green');
-    if (!btn || !sheet.contains(btn) || btn.textContent.indexOf('Request ') !== 0) return;
+    var ov = document.getElementById('sdFullOv');
+    if (!ov) return;
+    var btn = e.target.closest('button');
+    if (!btn || !ov.contains(btn)) return;
 
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    // Detect 🎯 GPS Button (top-right button with circle SVG)
+    if (btn.querySelector('svg circle') && !btn.closest('#sdBoltRideSheet')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var pickInp = ov.querySelector('#sdBoltRideSheet input');
+      if (pickInp) pickInp.value = 'Locating your street...';
 
-    var ui = window.SD._bUI, m = window.SD.activeMap;
-    var c1 = (ui && ui.pickInp && ui.pickInp.dataset.coords ? ui.pickInp.dataset.coords : '8.49810, 81.18180').split(',').map(Number);
-    var c2 = (ui && ui.dropInp && ui.dropInp.dataset.coords ? ui.dropInp.dataset.coords : '8.50420, 81.18560').split(',').map(Number);
-    var cs = (ui && ui.stopInp && ui.stopInp.dataset.coords) ? ui.stopInp.dataset.coords.split(',').map(Number) : null;
-    var activeCard = sheet.querySelector('div[style*="16a34a"]');
-    var vehName = activeCard && activeCard.querySelector('strong') ? activeCard.querySelector('strong').textContent : 'Tuk-Tuk';
-    var fareStr = (btn.textContent.split('• ')[1]) || 'LKR 290';
-
-    var reqId = 'SD-' + Date.now();
-    var reqObj = {
-      id: reqId,
-      from: (ui && ui.pickInp ? ui.pickInp.value : '') || 'Pickup Location',
-      stop: (ui && ui.stopInp ? ui.stopInp.value : '') || '',
-      to: (ui && ui.dropInp ? ui.dropInp.value : '') || 'Destination',
-      pickLL: c1, stopLL: cs, dropLL: c2,
-      veh: vehName, fare: fareStr, status: 'searching', createdAt: Date.now()
-    };
-
-    localStorage.setItem('sd_live_ride_req', JSON.stringify(reqObj));
-    window.SD._pushFirebaseNow(reqObj, null);
-
-    var radarPin = null, liveLine = null, drvPin = null, lastPhase = '';
-    function cleanup() {
-      if (radarPin && m && m.hasLayer(radarPin)) m.removeLayer(radarPin);
-      if (liveLine && m && m.hasLayer(liveLine)) m.removeLayer(liveLine);
-      if (drvPin && m && m.hasLayer(drvPin)) m.removeLayer(drvPin);
-    }
-
-    sheet.style.setProperty('transition', 'transform 0.22s ease', 'important');
-    sheet.style.setProperty('transform', 'translate3d(0, 56%, 0)', 'important');
-    sheet.innerHTML = '';
-    sheet.appendChild(window.SD.el('h3', 'text-align:center;color:#16a34a;margin:8px 0 4px;', '📡 Searching Nearby ' + vehName + ' Partners...'));
-    sheet.appendChild(window.SD.el('p', 'text-align:center;font-size:0.82rem;color:var(--muted);margin-bottom:12px;', 'Live across iOS, Android & Web...'));
-    var canBtn = window.SD.el('button', 'background:#ef4444;', '✖ Cancel Request'); canBtn.className = 'sd-btn-green';
-    canBtn.onclick = function() {
-      cleanup();
-      localStorage.removeItem('sd_live_ride_req');
-      window.SD._pushFirebaseNow(null, null);
-      window.SD.openRideOverlay();
-    };
-    sheet.appendChild(canBtn);
-
-    if (m && window.L) {
-      m.setView(c1, 16, { animate: false });
-      var rIc = window.L.divIcon({ className: '', html: '<div class="sd-bolt-radar-ring"></div>', iconSize: new Array(120, 120), iconAnchor: new Array(60, 60) });
-      radarPin = window.L.marker(c1, { icon: rIc }).addTo(m);
-    }
-
-    var poll = setInterval(function() {
-      if (!document.getElementById('sdFullOv')) { clearInterval(poll); cleanup(); return; }
-      fetch(REAL_DB + '/live_dispatch/active.json').then(function(r) { return r.json(); }).then(function(cur) {
-        if (!cur || cur.id !== reqId) return;
-        localStorage.setItem('sd_live_ride_req', JSON.stringify(cur));
-
-        if (cur.driver && cur.driver.lat && cur.driver.lng && m && window.L) {
-          var dLL = new Array(cur.driver.lat, cur.driver.lng);
-          var dIc = window.L.divIcon({ className: '', html: window.SD._boltMapVehSvg[cur.driver.vehType] || window.SD._boltMapVehSvg.tuktuk, iconSize: new Array(40, 40), iconAnchor: new Array(20, 20) });
-          if (!drvPin) drvPin = window.L.marker(dLL, { icon: dIc }).addTo(m);
-          else drvPin.setLatLng(dLL);
-        }
-
-        if (cur.status === lastPhase) return;
-        lastPhase = cur.status;
-
-        if (cur.status === 'accepted' || cur.status === 'arrived' || cur.status === 'started') {
-          if (radarPin && m && m.hasLayer(radarPin)) { m.removeLayer(radarPin); radarPin = null; }
-          if (liveLine && m && m.hasLayer(liveLine)) { m.removeLayer(liveLine); liveLine = null; }
-          if (window.SD._renderBoltPassengerActiveCard) window.SD._renderBoltPassengerActiveCard(sheet, cur, canBtn.onclick);
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(pos) {
+          var ll = new Array(pos.coords.latitude, pos.coords.longitude);
+          window.SD.myGpsLatLng = ll;
+          var m = window.SD.activeMap;
           if (m && window.L) {
-            if (cur.status === 'accepted' && cur.driver) window.SD.drawRealStreetRoute(m, new Array(new Array(cur.driver.lat, cur.driver.lng), cur.pickLL), '#16a34a', function(l) { liveLine = l; });
-            else if (cur.status === 'started') {
-              var rPts = new Array(cur.pickLL); if (cur.stopLL) rPts.push(cur.stopLL); rPts.push(cur.dropLL);
-              window.SD.drawRealStreetRoute(m, rPts, '#2563eb', function(l) { liveLine = l; });
-            }
+            m.setView(ll, 17, { animate: true });
+            m.eachLayer(function(ly) {
+              if (ly && ly.setLatLng && ly.options && ly.options.icon && ly.options.icon.options && ly.options.icon.options.html && ly.options.icon.options.html.indexOf('sd-bolt-puck') !== -1) {
+                ly.setLatLng(ll);
+              }
+            });
           }
-        } else if (cur.status === 'completed') {
-          clearInterval(poll); cleanup();
-          sheet.style.setProperty('transform', 'translate3d(0, 36%, 0)', 'important');
-          sheet.innerHTML = '';
-          sheet.appendChild(window.SD.el('h3', 'text-align:center;color:#16a34a;margin:10px 0 4px;', '🎉 Trip Completed Safely!'));
-          sheet.appendChild(window.SD.el('div', 'text-align:center;font-weight:900;font-size:1.1rem;margin-bottom:6px;', 'Total Paid: ' + cur.fare));
-          var doneB = window.SD.el('button', '', 'Done ✓'); doneB.className = 'sd-btn-green';
-          doneB.onclick = function() { window.SD.openRideOverlay(); };
-          sheet.appendChild(doneB);
-        }
-      }).catch(function() {});
-    }, 900);
+          if (pickInp) {
+            pickInp.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5);
+            if (window.SD._boltCalc) window.SD._boltCalc();
+            fetch(nomUrl + ll[0] + '&lon=' + ll[1] + '&zoom=18').then(function(r) { return r.json(); }).then(function(d) {
+              if (d && d.address) {
+                var a = d.address;
+                var st = a.road || a.pedestrian || a.suburb || a.neighbourhood || d.display_name.split(',')[0];
+                var ct = a.city || a.town || a.county || '';
+                pickInp.value = ct && st !== ct ? (st + ', ' + ct) : st;
+              } else { pickInp.value = 'Current Location (' + ll[0].toFixed(4) + ')'; }
+            }).catch(function() { pickInp.value = 'Current Location'; });
+          }
+        }, function() {
+          if (pickInp) pickInp.value = 'Enable GPS permission in browser';
+        }, { enableHighAccuracy: true, timeout: 10000 });
+      }
+      return;
+    }
+
+    // 2. Universal Request Ride Button (Sends immediately to Firebase sameday-lk-default-rtdb!)
+    var sheet = document.getElementById('sdBoltRideSheet');
+    if (sheet && sheet.contains(btn) && btn.classList.contains('sd-btn-green') && btn.textContent.indexOf('Request ') === 0) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      var ui = window.SD._bUI, m = window.SD.activeMap;
+      var c1 = (ui && ui.pickInp && ui.pickInp.dataset.coords ? ui.pickInp.dataset.coords : '8.49810, 81.18180').split(',').map(Number);
+      var c2 = (ui && ui.dropInp && ui.dropInp.dataset.coords ? ui.dropInp.dataset.coords : '8.50420, 81.18560').split(',').map(Number);
+      var cs = (ui && ui.stopInp && ui.stopInp.dataset.coords) ? ui.stopInp.dataset.coords.split(',').map(Number) : null;
+      var activeCard = sheet.querySelector('div[style*="16a34a"]');
+      var vehName = activeCard && activeCard.querySelector('strong') ? activeCard.querySelector('strong').textContent : 'Tuk-Tuk';
+      var fareStr = (btn.textContent.split('• ')[1]) || 'LKR 290';
+
+      var reqId = 'SD-' + Date.now();
+      var reqObj = { id: reqId, from: (ui && ui.pickInp ? ui.pickInp.value : '') || 'Pickup', stop: (ui && ui.stopInp ? ui.stopInp.value : '') || '', to: (ui && ui.dropInp ? ui.dropInp.value : '') || 'Drop-off', pickLL: c1, stopLL: cs, dropLL: c2, veh: vehName, fare: fareStr, status: 'searching' };
+
+      localStorage.setItem('sd_live_ride_req', JSON.stringify(reqObj));
+      syncFirebase(reqObj);
+
+      var radarPin = null, liveLine = null, drvPin = null, lastPhase = '';
+      function cleanAll() {
+        if (radarPin && m && m.hasLayer(radarPin)) m.removeLayer(radarPin);
+        if (liveLine && m && m.hasLayer(liveLine)) m.removeLayer(liveLine);
+        if (drvPin && m && m.hasLayer(drvPin)) m.removeLayer(drvPin);
+      }
+
+      sheet.style.setProperty('transform', 'translate3d(0, 56%, 0)', 'important');
+      sheet.innerHTML = '';
+      sheet.appendChild(window.SD.el('h3', 'text-align:center;color:#16a34a;margin:8px 0 4px;', '📡 Searching Nearby ' + vehName + ' Partners...'));
+      sheet.appendChild(window.SD.el('p', 'text-align:center;font-size:0.82rem;color:var(--muted);margin-bottom:12px;', 'Connected to Live Cloud Dispatch...'));
+      var canBtn = window.SD.el('button', 'background:#ef4444;', '✖ Cancel Request'); canBtn.className = 'sd-btn-green';
+      canBtn.onclick = function() { cleanAll(); localStorage.removeItem('sd_live_ride_req'); syncFirebase(null); window.SD.openRideOverlay(); };
+      sheet.appendChild(canBtn);
+
+      if (m && window.L) {
+        m.setView(c1, 16, { animate: false });
+        var rIc = window.L.divIcon({ className: '', html: '<div class="sd-bolt-radar-ring"></div>', iconSize: new Array(120, 120), iconAnchor: new Array(60, 60) });
+        radarPin = window.L.marker(c1, { icon: rIc }).addTo(m);
+      }
+
+      var poll = setInterval(function() {
+        if (!document.getElementById('sdFullOv')) { clearInterval(poll); cleanAll(); return; }
+        fetch(DB_URL + '/live_dispatch/active.json').then(function(r) { return r.json(); }).then(function(cur) {
+          if (!cur || cur.id !== reqId) return;
+          localStorage.setItem('sd_live_ride_req', JSON.stringify(cur));
+
+          if (cur.driver && cur.driver.lat && cur.driver.lng && m && window.L) {
+            var dLL = new Array(cur.driver.lat, cur.driver.lng);
+            var dIc = window.L.divIcon({ className: '', html: window.SD._boltMapVehSvg[cur.driver.vehType] || window.SD._boltMapVehSvg.tuktuk, iconSize: new Array(40, 40), iconAnchor: new Array(20, 20) });
+            if (!drvPin) drvPin = window.L.marker(dLL, { icon: dIc }).addTo(m);
+            else drvPin.setLatLng(dLL);
+          }
+
+          if (cur.status === lastPhase) return;
+          lastPhase = cur.status;
+
+          if (cur.status === 'accepted' || cur.status === 'arrived' || cur.status === 'started') {
+            if (radarPin && m && m.hasLayer(radarPin)) { m.removeLayer(radarPin); radarPin = null; }
+            if (liveLine && m && m.hasLayer(liveLine)) { m.removeLayer(liveLine); liveLine = null; }
+            if (window.SD._renderBoltPassengerActiveCard) window.SD._renderBoltPassengerActiveCard(sheet, cur, canBtn.onclick);
+            if (m && window.L) {
+              if (cur.status === 'accepted' && cur.driver) window.SD.drawRealStreetRoute(m, new Array(new Array(cur.driver.lat, cur.driver.lng), cur.pickLL), '#16a34a', function(l) { liveLine = l; });
+              else if (cur.status === 'started') {
+                var rPts = new Array(cur.pickLL); if (cur.stopLL) rPts.push(cur.stopLL); rPts.push(cur.dropLL);
+                window.SD.drawRealStreetRoute(m, rPts, '#2563eb', function(l) { liveLine = l; });
+              }
+            }
+          } else if (cur.status === 'completed') {
+            clearInterval(poll); cleanAll();
+            sheet.style.setProperty('transform', 'translate3d(0, 36%, 0)', 'important');
+            sheet.innerHTML = '';
+            sheet.appendChild(window.SD.el('h3', 'text-align:center;color:#16a34a;margin:10px 0 4px;', '🎉 Trip Completed Safely!'));
+            sheet.appendChild(window.SD.el('div', 'text-align:center;font-weight:900;font-size:1.1rem;margin-bottom:6px;', 'Total Paid: ' + cur.fare));
+            var doneB = window.SD.el('button', '', 'Done ✓'); doneB.className = 'sd-btn-green';
+            doneB.onclick = function() { window.SD.openRideOverlay(); };
+            sheet.appendChild(doneB);
+          }
+        }).catch(function() {});
+      }, 900);
+    }
   }, true);
+
+  // 3. Also sync Driver actions (Accept / Arrived / Start / Complete) directly to Firebase DB_URL!
+  setInterval(function() {
+    var u = window.SD && window.SD.user;
+    if (u && u.role && u.role.indexOf('Driver') !== -1 && u.online) {
+      var act = localStorage.getItem('sd_live_ride_req');
+      if (act && window.SD._lastDrvSent !== act) {
+        window.SD._lastDrvSent = act;
+        syncFirebase(JSON.parse(act));
+      } else if (!act) {
+        fetch(DB_URL + '/live_dispatch/active.json').then(function(r) { return r.json(); }).then(function(rem) {
+          if (rem && rem.status === 'searching') {
+            localStorage.setItem('sd_live_ride_req', JSON.stringify(rem));
+            if (window.SD._refreshDriverDeck) window.SD._refreshDriverDeck();
+          }
+        }).catch(function() {});
+      }
+    }
+  }, 1000);
 })();
 
