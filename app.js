@@ -982,3 +982,214 @@ window.SD.render();
     }, 1800);
   };
 })();
+(function sdBoltFullRideEnginePartB21() {
+  window.SD.openRideOverlay = function() {
+    var old = document.getElementById('sdFullOv');
+    if (old) old.remove();
+    document.body.style.overflow = 'hidden';
+
+    var ov = this.el('div', 'position:fixed;inset:0;z-index:99999;background:var(--bg);color:var(--text);overflow:hidden;');
+    ov.id = 'sdFullOv';
+
+    var backBtn = this.el('button', 'position:fixed;top:14px;left:14px;z-index:95;padding:9px 15px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,0.2);cursor:pointer;', '← Back');
+    backBtn.onclick = function() { ov.remove(); document.body.style.overflow = ''; };
+    ov.appendChild(backBtn);
+
+    var gpsBtn = this.el('button', 'position:fixed;top:14px;right:14px;z-index:95;width:44px;height:44px;border-radius:14px;border:1.5px solid #2563eb;background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,0.25);cursor:pointer;', '');
+    gpsBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8" fill="none" stroke="#2563eb" stroke-width="2.5"/><circle cx="12" cy="12" r="3.5" fill="#2563eb"/></svg>';
+    ov.appendChild(gpsBtn);
+
+    var mapBox = this.el('div', 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;');
+    mapBox.id = 'sdRideMap';
+    ov.appendChild(mapBox);
+
+    var pinTarget = null;
+    var crossPin = this.el('div', 'display:none;position:fixed;top:30%;left:50%;transform:translate(-50%,-100%);z-index:92;pointer-events:none;', '');
+    crossPin.innerHTML = this.pinSvg.replace('width="20" height="20"', 'width="44" height="44"');
+    var okPinBtn = this.el('button', 'display:none;position:fixed;top:33%;left:50%;transform:translateX(-50%);z-index:93;padding:8px 18px;border-radius:16px;border:none;background:#16a34a;color:#fff;font-weight:900;box-shadow:0 6px 18px rgba(22,163,74,0.45);cursor:pointer;', '✅ Confirm Map Spot');
+    ov.appendChild(crossPin); ov.appendChild(okPinBtn);
+
+    var sheet = this.el('div', 'position:fixed;left:0;right:0;bottom:0;height:86vh;max-height:86vh;overflow:hidden;z-index:85;background:var(--card);border-top-left-radius:26px;border-top-right-radius:26px;padding:12px 16px 24px;box-shadow:0 -10px 30px rgba(0,0,0,0.24);user-select:none;touch-action:none;will-change:transform;');
+    sheet.id = 'sdBoltRideSheet';
+    var handle = this.el('div', 'width:48px;height:6px;border-radius:6px;background:#94a3b8;margin:0 auto 10px;cursor:grab;');
+    sheet.appendChild(handle);
+
+    var snaps = new Array(74, 30, 0), stageIdx = 1, curPct = 30, startY = 0, startPct = 30, dragging = false;
+    sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
+    function canDrag(t) { return t && t.tagName !== 'INPUT' && t.tagName !== 'SELECT' && !t.closest('button'); }
+    function down(y, t) { if (!canDrag(t)) return; dragging = true; startY = y; startPct = curPct; sheet.style.transition = 'none'; }
+    function move(y, e) { if (dragging) { if (e && e.cancelable) e.preventDefault(); curPct = Math.max(0, Math.min(76, startPct + ((y - startY) / sheet.offsetHeight) * 100)); sheet.style.transform = 'translate3d(0,' + curPct + '%,0)'; } }
+    function up() {
+      if (!dragging) return;
+      dragging = false; sheet.style.transition = 'transform 0.28s cubic-bezier(0.22,1,0.36,1)';
+      var diff = curPct - startPct;
+      if (diff < -4 && stageIdx < 2) stageIdx++;
+      else if (diff > 4 && stageIdx > 0) stageIdx--;
+      curPct = snaps[stageIdx]; sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
+    }
+    sheet.addEventListener('touchstart', function(e) { down(e.touches[0].clientY, e.target); }, { passive: true });
+    window.addEventListener('touchmove', function(e) { if (dragging) move(e.touches[0].clientY, e); }, { passive: false });
+    window.addEventListener('touchend', up);
+    sheet.addEventListener('mousedown', function(e) { down(e.clientY, e.target); });
+    window.addEventListener('mousemove', function(e) { if (dragging) move(e.clientY, e); });
+    window.addEventListener('mouseup', up);
+
+    var stopInp = null;
+    function startPin(inp) { pinTarget = inp; crossPin.style.display = 'block'; okPinBtn.style.display = 'block'; }
+    function doCalc() { if (window.SD._boltCalc) window.SD._boltCalc(); }
+
+    var pickF = this.makeLocField('🟢 Pickup Location', 'Kinniya Central', '8.49810, 81.18180', startPin, doCalc);
+    var stopBox = this.el('div', '');
+    var dropF = this.makeLocField('🔴 Where to? (Drop-off Destination)', '', '', startPin, doCalc);
+
+    var rowBtns = this.el('div', 'display:flex;gap:8px;margin-bottom:8px;');
+    var addStopBtn = this.el('button', 'background:transparent;border:1.5px dashed #2563eb;color:#2563eb;padding:5px 11px;border-radius:12px;font-size:0.75rem;font-weight:800;cursor:pointer;', '➕ Add Stop');
+    addStopBtn.onclick = function() {
+      if (stopInp) { stopBox.innerHTML = ''; stopInp = null; window.SD._bUI.stopInp = null; addStopBtn.textContent = '➕ Add Stop'; doCalc(); return; }
+      var sf = window.SD.makeLocField('🟡 Intermediate Stop', '', '', startPin, doCalc);
+      stopInp = sf.inp; window.SD._bUI.stopInp = stopInp; stopBox.appendChild(sf.row);
+      addStopBtn.textContent = '✖ Remove Stop';
+    };
+    var schedSel = this.el('select', 'padding:5px 10px;border-radius:12px;border:1px solid var(--border);background:var(--inp);color:var(--text);font-size:0.75rem;font-weight:800;');
+    new Array('⚡ Pickup Now', '🕒 Schedule +30m', '📅 Book Ahead').forEach(function(s) { var o = document.createElement('option'); o.textContent = s; schedSel.appendChild(o); });
+    rowBtns.appendChild(addStopBtn); rowBtns.appendChild(schedSel);
+
+    sheet.appendChild(pickF.row); sheet.appendChild(stopBox); sheet.appendChild(dropF.row); sheet.appendChild(rowBtns);
+    ov.appendChild(sheet); document.body.appendChild(ov);
+
+    window.SD._bUI = { sheet: sheet, gpsBtn: gpsBtn, crossPin: crossPin, okPinBtn: okPinBtn, pickInp: pickF.inp, dropInp: dropF.inp, stopInp: null, getPinTarget: function() { return pinTarget; } };
+    if (window.SD._mountBoltRidePartB22) window.SD._mountBoltRidePartB22();
+  };
+})();
+window.SD._mountBoltRidePartB22 = function() {
+  var ui = this._bUI;
+  var sheet = ui.sheet, pickF = ui.pickInp, dropF = ui.dropInp;
+  var ob = String.fromCharCode(123), cb = String.fromCharCode(125);
+  var osmUrl = 'https://' + ob + 's' + cb + '.tile.openstreetmap.org/' + ob + 'z' + cb + '/' + ob + 'x' + cb + '/' + ob + 'y' + cb + '.png';
+
+  var favBar = this.el('div', 'display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;');
+  new Array(new Array('🏠 Kinniya Town', '8.49810, 81.18180'), new Array('🏥 Base Hospital', '8.50420, 81.18560'), new Array('🌉 Kinniya Bridge', '8.48650, 81.19240'), new Array('✈️ Trinco Airport', '8.53850, 81.18190')).forEach(function(sp) {
+    var chip = window.SD.el('button', 'padding:5px 10px;border-radius:12px;border:1px solid var(--border);background:var(--inp);color:var(--text);font-size:0.73rem;font-weight:800;white-space:nowrap;cursor:pointer;', sp[0]);
+    chip.onclick = function() { dropF.value = sp[0]; dropF.dataset.coords = sp[1]; window.SD._boltCalc(); };
+    favBar.appendChild(chip);
+  });
+  sheet.appendChild(favBar);
+
+  var fareMeta = this.el('div', 'font-size:0.8rem;font-weight:800;color:#2563eb;margin-bottom:6px;', '🛣️ 2.0 km • ⏱️ ~5 mins ETA');
+  sheet.appendChild(fareMeta);
+
+  var vehs = new Array(
+    { id: 'tuktuk', name: 'Tuk-Tuk', sub: '3 Seats • 2 min away', base: 140, perKm: 75 },
+    { id: 'bike', name: 'Moto Bike', sub: '1 Seat • 1 min away', base: 95, perKm: 50 },
+    { id: 'car', name: 'Mini Car AC', sub: '4 Seats • 4 min away', base: 260, perKm: 120 },
+    { id: 'van', name: 'Family Van', sub: '8 Seats • 6 min away', base: 450, perKm: 175 }
+  );
+  var selVeh = vehs[0], promoOn = false, cardEls = new Array(), routeLayer = null, puckMarker = null;
+  var vGrid = this.el('div', 'display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 12px;');
+
+  vehs.forEach(function(v, idx) {
+    var vc = window.SD.el('div', 'border:1.5px solid ' + (idx === 0 ? '#16a34a' : 'var(--border)') + ';border-radius:18px;padding:12px 10px;background:' + (idx === 0 ? 'rgba(22,163,74,0.14)' : 'var(--inp)') + ';cursor:pointer;text-align:center;');
+    var im = window.SD.renderPngImg(v.id, 92, 70);
+    im.style.transform = 'scale(1.26)'; im.style.marginBottom = '6px';
+    vc.appendChild(im);
+    vc.appendChild(window.SD.el('strong', 'font-size:0.95rem;display:block;', v.name));
+    vc.appendChild(window.SD.el('span', 'font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;', v.sub));
+    var pEl = window.SD.el('strong', 'font-size:0.95rem;color:#16a34a;', 'LKR ' + (v.base + v.perKm * 2));
+    vc.appendChild(pEl);
+    vc.onclick = function() {
+      selVeh = v;
+      cardEls.forEach(function(x) { x.el.style.borderColor = 'var(--border)'; x.el.style.background = 'var(--inp)'; });
+      vc.style.borderColor = '#16a34a'; vc.style.background = 'rgba(22,163,74,0.14)';
+      window.SD._boltCalc();
+    };
+    cardEls.push({ v: v, el: vc, priceEl: pEl }); vGrid.appendChild(vc);
+  });
+  sheet.appendChild(vGrid);
+
+  var payRow = this.el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;');
+  var paySel = this.el('select', 'padding:7px 10px;border-radius:12px;border:1px solid var(--border);background:var(--inp);color:var(--text);font-weight:800;font-size:0.78rem;');
+  new Array('💵 Cash Payment', '💳 Card / Wallet').forEach(function(m) { var o = document.createElement('option'); o.textContent = m; paySel.appendChild(o); });
+  var promoBtn = this.el('button', 'padding:7px 12px;border-radius:12px;border:1.5px dashed #16a34a;background:rgba(22,163,74,0.1);color:#16a34a;font-weight:800;font-size:0.75rem;cursor:pointer;', '🏷️ SAMEDAY20 (-20%)');
+  promoBtn.onclick = function() { promoOn = !promoOn; promoBtn.textContent = promoOn ? '✅ 20% OFF Applied!' : '🏷️ SAMEDAY20 (-20%)'; window.SD._boltCalc(); };
+  payRow.appendChild(paySel); payRow.appendChild(promoBtn); sheet.appendChild(payRow);
+
+  var bookBtn = this.el('button', '', 'Request Tuk-Tuk • LKR 290'); bookBtn.className = 'sd-btn-green';
+  bookBtn.onclick = function() {
+    var parts = bookBtn.textContent.split('• ');
+    var fareStr = parts[1] || 'LKR 290';
+    var pinCode = Math.floor(1000 + Math.random() * 9000);
+    sheet.innerHTML = '';
+    sheet.appendChild(window.SD.el('h3', 'text-align:center;color:#16a34a;margin:8px 0 4px;', '✅ Driver Assigned • 2 mins away'));
+    sheet.appendChild(window.SD.el('div', 'text-align:center;font-weight:900;font-size:0.95rem;margin-bottom:4px;', 'M. Rifkan • ' + selVeh.name + ' (EP-AB-4821) ⭐ 4.9'));
+    sheet.appendChild(window.SD.el('div', 'text-align:center;font-size:0.82rem;color:#2563eb;font-weight:800;margin-bottom:10px;', 'Ride PIN: ' + pinCode + ' • ' + fareStr + ' (' + paySel.value + ')'));
+    var actRow = window.SD.el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:8px;');
+    var callB = window.SD.el('a', 'display:block;text-align:center;padding:12px;border-radius:14px;background:#2563eb;color:#fff;font-weight:800;text-decoration:none;', '📞 Call Driver');
+    callB.href = 'tel:+94752468104';
+    var canB = window.SD.el('button', 'background:#ef4444;', '✖ Cancel Ride'); canB.className = 'sd-btn-green';
+    canB.onclick = function() { window.SD.openRideOverlay(); };
+    actRow.appendChild(callB); actRow.appendChild(canB);
+    sheet.appendChild(actRow);
+  };
+  sheet.appendChild(bookBtn);
+
+  window.SD._boltCalc = function() {
+    var stopInp = window.SD._bUI.stopInp;
+    var c1 = pickF.dataset.coords || '8.49810, 81.18180';
+    var c2 = dropF.dataset.coords || '';
+    var cs = stopInp && stopInp.dataset.coords ? stopInp.dataset.coords : null;
+    var km = cs ? +(window.SD.calcKm(c1, cs) + window.SD.calcKm(cs, c2)).toFixed(1) : window.SD.calcKm(c1, c2);
+    fareMeta.textContent = '🛣️ ' + km + ' km • ⏱️ ~' + Math.max(3, Math.round(km * 2.4)) + ' mins ETA' + (cs ? ' (With Stop)' : '');
+
+    cardEls.forEach(function(item) {
+      var raw = Math.round(item.v.base + km * item.v.perKm);
+      item.priceEl.textContent = 'LKR ' + (promoOn ? Math.round(raw * 0.8) : raw);
+    });
+    var curCard = cardEls.filter(function(x) { return x.v.id === selVeh.id; })[0];
+    bookBtn.textContent = 'Request ' + selVeh.name + ' • ' + (curCard ? curCard.priceEl.textContent : 'LKR 290');
+
+    if (window.SD.activeMap && window.L && c2) {
+      if (routeLayer && window.SD.activeMap.hasLayer(routeLayer)) window.SD.activeMap.removeLayer(routeLayer);
+      var pts = new Array(c1.split(',').map(Number));
+      if (cs) pts.push(cs.split(',').map(Number));
+      pts.push(c2.split(',').map(Number));
+      routeLayer = window.L.polyline(pts, { color: '#2563eb', weight: 6, opacity: 0.92 }).addTo(window.SD.activeMap);
+      window.SD.activeMap.fitBounds(routeLayer.getBounds(), { padding: new Array(60, 180) });
+    }
+  };
+
+  if (typeof window.L !== 'undefined') {
+    var startLL = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
+    var m = window.L.map('sdRideMap', { zoomControl: false, attributionControl: false }).setView(startLL, 16);
+    window.L.tileLayer(osmUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
+    window.SD.activeMap = m;
+
+    var ic = window.L.divIcon({ className: '', html: '<div class="sd-bolt-puck"><div class="sd-bolt-cone" id="sdBoltCompassCone"></div><div class="sd-bolt-dot"></div></div>', iconSize: new Array(44, 44), iconAnchor: new Array(22, 22) });
+    puckMarker = window.L.marker(startLL, { icon: ic }).addTo(m);
+    if (window.SD._spawnNearbyBoltDrivers) window.SD._spawnNearbyBoltDrivers(m, startLL);
+    setTimeout(function() { m.invalidateSize(); }, 100);
+
+    ui.gpsBtn.onclick = function() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(function(p) {
+        var ll = new Array(p.coords.latitude, p.coords.longitude);
+        window.SD.myGpsLatLng = ll; m.setView(ll, 17, { animate: true }); puckMarker.setLatLng(ll);
+        pickF.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5);
+        pickF.value = 'My Current Location'; window.SD._boltCalc();
+      }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
+    };
+
+    ui.okPinBtn.onclick = function() {
+      var pt = ui.getPinTarget();
+      if (pt) {
+        var c = m.getCenter();
+        pt.dataset.coords = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
+        pt.value = 'Pinned Spot (' + c.lat.toFixed(4) + ', ' + c.lng.toFixed(4) + ')';
+        window.SD._boltCalc();
+      }
+      ui.crossPin.style.display = 'none'; ui.okPinBtn.style.display = 'none';
+    };
+  }
+  window.SD._boltCalc();
+};
+
+window.SD.render();
