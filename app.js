@@ -1900,3 +1900,92 @@ window.SD.render();
 
   window.SD.render();
 })();
+(function sdBoltLiveFirebaseGpsAndAutoSheetCollapse() {
+  var CLOUD_DB = 'https://firebaseio.com';
+  var isPulling = false;
+
+  // 1. Continuous Real-Time GPS Tracking (watchPosition) for BOTH Driver & Passenger (Never stuck in Kinniya!)
+  if (navigator.geolocation) {
+    navigator.geolocation.watchPosition(function(pos) {
+      var ll = new Array(pos.coords.latitude, pos.coords.longitude);
+      window.SD.myGpsLatLng = ll;
+      if (window.SD.driverSelfMarker && window.SD.driverMap) {
+        window.SD.driverSelfMarker.setLatLng(ll);
+        if (!window.SD._drvCenteredOnce) {
+          window.SD._drvCenteredOnce = true;
+          window.SD.driverMap.setView(ll, 16, { animate: true });
+        }
+      }
+      var u = window.SD.user;
+      if (u && u.role && u.role.indexOf('Driver') !== -1 && u.online) {
+        var ph = (u.phone || 'drv').replace(/\D/g, '');
+        fetch(CLOUD_DB + '/online_drivers/' + ph + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: u.name || 'Partner', phone: u.phone, vehType: u.vehType || 'tuktuk', plate: u.plate || 'EP-AB-1234', lat: ll[0], lng: ll[1], ts: Date.now() })
+        }).catch(function() {});
+
+        var act = JSON.parse(localStorage.getItem('sd_live_ride_req') || 'null');
+        if (act && act.driver && act.driver.phone === u.phone) {
+          act.driver.lat = ll[0]; act.driver.lng = ll[1];
+          localStorage.setItem('sd_live_ride_req', JSON.stringify(act));
+        }
+      }
+    }, function() {}, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
+  }
+
+  // 2. Real-Time PC <-> Mobile Dispatch Sync with 5km Bolt Radar Radius Check
+  var lastSyncedSig = '';
+  setInterval(function() {
+    var aR = localStorage.getItem('sd_live_ride_req');
+    var qR = localStorage.getItem('sd_queued_ride_req');
+    var curSig = (aR || '') + '|' + (qR || '');
+
+    if (!isPulling && curSig !== lastSyncedSig) {
+      lastSyncedSig = curSig;
+      fetch(CLOUD_DB + '/live_dispatch.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: aR ? JSON.parse(aR) : null, queued: qR ? JSON.parse(qR) : null, ts: Date.now() })
+      }).catch(function() {});
+    } else {
+      isPulling = true;
+      fetch(CLOUD_DB + '/live_dispatch.json').then(function(r) { return r.json(); }).then(function(rem) {
+        isPulling = false;
+        if (!rem) return;
+        var rA = rem.active ? JSON.stringify(rem.active) : null;
+        var rQ = rem.queued ? JSON.stringify(rem.queued) : null;
+
+        // Enforce 5km Bolt Radar Radius for incoming requests on Driver device
+        if (rem.active && rem.active.pickLL && window.SD.myGpsLatLng) {
+          var distKm = window.SD.calcKm(window.SD.myGpsLatLng.join(','), rem.active.pickLL.join(','));
+          if (distKm > 5.0 && rem.active.status === 'searching') rA = null;
+        }
+
+        if (rA !== localStorage.getItem('sd_live_ride_req')) {
+          if (rA) localStorage.setItem('sd_live_ride_req', rA);
+          else localStorage.removeItem('sd_live_ride_req');
+        }
+        if (rQ !== localStorage.getItem('sd_queued_ride_req')) {
+          if (rQ) localStorage.setItem('sd_queued_ride_req', rQ);
+          else localStorage.removeItem('sd_queued_ride_req');
+        }
+        lastSyncedSig = (rA || '') + '|' + (rQ || '');
+        if (window.SD._refreshDriverDeck) window.SD._refreshDriverDeck();
+      }).catch(function() { isPulling = false; });
+    }
+  }, 1000);
+
+  // 3. Auto-Collapse Sheet to Bottom (74%) when Map-Pin Button is Clicked (Just like Bolt!)
+  document.addEventListener('click', function(e) {
+    var sheet = document.getElementById('sdBoltRideSheet');
+    if (!sheet) return;
+    if (e.target.closest('button') && e.target.closest('button').querySelector('svg path[fill="#ef4444"]')) {
+      sheet.style.transition = 'transform 0.25s ease';
+      sheet.style.transform = 'translate3d(0, 74%, 0)';
+    } else if (e.target.closest('button') && e.target.closest('button').textContent.indexOf('Confirm Map Spot') !== -1) {
+      sheet.style.transition = 'transform 0.25s ease';
+      sheet.style.transform = 'translate3d(0, 30%, 0)';
+    }
+  }, true);
+})();
