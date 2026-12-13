@@ -996,3 +996,71 @@ window.SD.render();
     syncRideOverlayAndSheet();
   }, 220);
 })();
+(function sdV3StepM1UnlockMapPanGpsAndCenterAboveSheet() {
+  var st = document.createElement('style');
+  st.textContent = '#sdRideMap { touch-action: pan-x pan-y !important; pointer-events: auto !important; }';
+  document.head.appendChild(st);
+
+  var puck = null;
+
+  // Center Blue Puck in the VISIBLE upper portion of the map above the 3-stage sheet!
+  function centerAboveVisibleSheet(ll, zoomLvl) {
+    var m = window.SD && window.SD.activeMap;
+    var sheet = document.getElementById('sdBoltRideSheet');
+    if (!m || !ll) return;
+    if (m.dragging && !m.dragging.enabled()) m.dragging.enable();
+    if (m.touchZoom && !m.touchZoom.enabled()) m.touchZoom.enable();
+    if (m.scrollWheelZoom && !m.scrollWheelZoom.enabled()) m.scrollWheelZoom.enable();
+
+    var z = zoomLvl || m.getZoom() || 16;
+    m.setView(ll, z, { animate: false });
+    if (sheet) {
+      var rect = sheet.getBoundingClientRect();
+      var coveredH = Math.max(0, window.innerHeight - rect.top);
+      m.panBy(new Array(0, Math.round(coveredH / 2)), { animate: true });
+    }
+  }
+  window.SD._centerAboveSheet = centerAboveVisibleSheet;
+
+  // Wire GPS Button 🎯, Live Blue Puck & Sheet Release Auto-Centering
+  setInterval(function() {
+    var m = window.SD && window.SD.activeMap;
+    var ov = document.getElementById('sdFullOv');
+    if (!m || !ov) return;
+
+    if (m.dragging && !m.dragging.enabled()) m.dragging.enable();
+    if (m.touchZoom && !m.touchZoom.enabled()) m.touchZoom.enable();
+    if (m.scrollWheelZoom && !m.scrollWheelZoom.enabled()) m.scrollWheelZoom.enable();
+
+    var startLL = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
+    if (!puck || !m.hasLayer(puck)) {
+      puck = window.L.circleMarker(startLL, { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(m);
+      centerAboveVisibleSheet(startLL, 16);
+    }
+
+    if (!ov.dataset.m1GpsDone) {
+      ov.dataset.m1GpsDone = '1';
+      var btns = ov.querySelectorAll('button');
+      if (btns[1]) {
+        btns[1].onclick = function() {
+          if (!navigator.geolocation) return;
+          navigator.geolocation.getCurrentPosition(function(pos) {
+            var ll = new Array(pos.coords.latitude, pos.coords.longitude);
+            window.SD.myGpsLatLng = ll;
+            if (puck) puck.setLatLng(ll);
+            centerAboveVisibleSheet(ll, 17);
+            var inp = ov.querySelector('input');
+            if (inp) { inp.value = 'My Current Location'; inp.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5); }
+            if (window.SD._recalcRide) window.SD._recalcRide();
+          }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
+        };
+      }
+      var sheet = document.getElementById('sdBoltRideSheet');
+      if (sheet) {
+        var reCenter = function() { setTimeout(function() { centerAboveVisibleSheet(window.SD.myGpsLatLng || startLL); }, 300); };
+        sheet.addEventListener('touchend', reCenter);
+        sheet.addEventListener('mouseup', reCenter);
+      }
+    }
+  }, 250);
+})();
