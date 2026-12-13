@@ -1775,62 +1775,6 @@ window.SD.render();
     }
   };
 })();
-(function sdBoltCrossDeviceAndExactPinFixPart1() {
-  // 1. Real-Time Cloud Sync Engine (Syncs PC Passenger <-> Mobile Driver in 1 second!)
-  // Uses Firebase Realtime Database REST API (Replace URL anytime with your own Firebase DB URL)
-  var CLOUD_DB = 'https://sameday-lk-default-rtdb.firebaseio.com';
-
-  window.SD._cloudPush = function(path, dataObj) {
-    try {
-      fetch(CLOUD_DB + '/' + path + '.json', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dataObj)
-      }).catch(function() {});
-    } catch (e) {}
-  };
-
-  window.SD._cloudPull = function(path, cb) {
-    try {
-      fetch(CLOUD_DB + '/' + path + '.json')
-        .then(function(r) { return r.json(); })
-        .then(function(d) { if (cb) cb(d); })
-        .catch(function() {});
-    } catch (e) {}
-  };
-
-  // Sync active ride, queued ride & online drivers between PC and Mobile every 1.2s
-  var lastPushSig = '';
-  setInterval(function() {
-    var aR = localStorage.getItem('sd_live_ride_req');
-    var qR = localStorage.getItem('sd_queued_ride_req');
-    var curSig = (aR || '') + '|' + (qR || '');
-    if (curSig !== lastPushSig) {
-      lastPushSig = curSig;
-      window.SD._cloudPush('live_dispatch', {
-        active: aR ? JSON.parse(aR) : null,
-        queued: qR ? JSON.parse(qR) : null,
-        updatedAt: Date.now()
-      });
-    } else {
-      window.SD._cloudPull('live_dispatch', function(remote) {
-        if (!remote) return;
-        var rActive = remote.active ? JSON.stringify(remote.active) : null;
-        var rQueued = remote.queued ? JSON.stringify(remote.queued) : null;
-        if (rActive !== aR) {
-          if (rActive) localStorage.setItem('sd_live_ride_req', rActive);
-          else localStorage.removeItem('sd_live_ride_req');
-        }
-        if (rQueued !== qR) {
-          if (rQueued) localStorage.setItem('sd_queued_ride_req', rQueued);
-          else localStorage.removeItem('sd_queued_ride_req');
-        }
-        lastPushSig = (rActive || '') + '|' + (rQueued || '');
-        if (window.SD._refreshDriverDeck) window.SD._refreshDriverDeck();
-      });
-    }
-  }, 1200);
-})();
 (function sdBoltCrossDeviceAndExactPinFixPart2() {
   // 1. Sync Real Online Drivers across PC & Mobile via Cloud DB
   setInterval(function() {
