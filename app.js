@@ -996,50 +996,56 @@ window.SD.render();
     syncRideOverlayAndSheet();
   }, 220);
 })();
-(function sdV3StepM1UnlockMapPanGpsAndCenterAboveSheet() {
+(function sdV3TrueBoltFreePanAndCompassMap() {
+  // 1. Unlock Native Touch Pan & Pinch-Zoom on Mobile + Add Bolt Blue Puck & Compass Cone CSS
   var st = document.createElement('style');
-  st.textContent = '#sdRideMap { touch-action: pan-x pan-y !important; pointer-events: auto !important; }';
+  st.textContent = `
+    #sdRideMap, #sdRideMap * { touch-action: auto !important; pointer-events: auto !important; }
+    .sd-bolt-puck { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+    .sd-bolt-cone { position: absolute; top: -8px; left: 6px; width: 32px; height: 28px; background: linear-gradient(180deg, rgba(37,99,235,0) 0%, rgba(37,99,235,0.5) 100%); clip-path: polygon(50% 100%, 0% 0%, 100% 0%); transform-origin: 50% 28px; transition: transform 0.12s linear; }
+    .sd-bolt-dot { width: 16px; height: 16px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,0.22); z-index: 2; }
+  `;
   document.head.appendChild(st);
 
-  var puck = null;
+  var puckMarker = null, initialCentered = false;
 
-  // Center Blue Puck in the VISIBLE upper portion of the map above the 3-stage sheet!
-  function centerAboveVisibleSheet(ll, zoomLvl) {
+  function centerOnceAboveSheet(ll, zoomLvl) {
     var m = window.SD && window.SD.activeMap;
     var sheet = document.getElementById('sdBoltRideSheet');
     if (!m || !ll) return;
-    if (m.dragging && !m.dragging.enabled()) m.dragging.enable();
-    if (m.touchZoom && !m.touchZoom.enabled()) m.touchZoom.enable();
-    if (m.scrollWheelZoom && !m.scrollWheelZoom.enabled()) m.scrollWheelZoom.enable();
-
-    var z = zoomLvl || m.getZoom() || 16;
-    m.setView(ll, z, { animate: false });
+    m.setView(ll, zoomLvl || m.getZoom() || 16, { animate: true });
     if (sheet) {
-      var rect = sheet.getBoundingClientRect();
-      var coveredH = Math.max(0, window.innerHeight - rect.top);
-      m.panBy(new Array(0, Math.round(coveredH / 2)), { animate: true });
+      var coveredH = Math.max(0, window.innerHeight - sheet.getBoundingClientRect().top);
+      setTimeout(function() { m.panBy(new Array(0, Math.round(coveredH / 2)), { animate: true }); }, 60);
     }
   }
-  window.SD._centerAboveSheet = centerAboveVisibleSheet;
 
-  // Wire GPS Button 🎯, Live Blue Puck & Sheet Release Auto-Centering
+  // Real Phone Compass Heading Rotation
+  window.addEventListener('deviceorientation', function(e) {
+    var deg = e.webkitCompassHeading || (e.alpha ? 360 - e.alpha : null);
+    var cone = document.getElementById('sdBoltCompassCone');
+    if (cone && deg !== null) cone.style.transform = 'rotate(' + Math.round(deg) + 'deg)';
+  }, true);
+
+  // Wire Map Once (NO repeating setView loop so Panning NEVER snaps back on PC or Mobile!)
   setInterval(function() {
     var m = window.SD && window.SD.activeMap;
     var ov = document.getElementById('sdFullOv');
-    if (!m || !ov) return;
+    if (!m || !ov) { initialCentered = false; return; }
 
     if (m.dragging && !m.dragging.enabled()) m.dragging.enable();
     if (m.touchZoom && !m.touchZoom.enabled()) m.touchZoom.enable();
     if (m.scrollWheelZoom && !m.scrollWheelZoom.enabled()) m.scrollWheelZoom.enable();
 
     var startLL = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    if (!puck || !m.hasLayer(puck)) {
-      puck = window.L.circleMarker(startLL, { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(m);
-      centerAboveVisibleSheet(startLL, 16);
+    if (!puckMarker || !m.hasLayer(puckMarker)) {
+      var ic = window.L.divIcon({ className: '', html: '<div class="sd-bolt-puck"><div class="sd-bolt-cone" id="sdBoltCompassCone"></div><div class="sd-bolt-dot"></div></div>', iconSize: new Array(44, 44), iconAnchor: new Array(22, 22) });
+      puckMarker = window.L.marker(startLL, { icon: ic }).addTo(m);
+      if (!initialCentered) { initialCentered = true; centerOnceAboveSheet(startLL, 16); }
     }
 
-    if (!ov.dataset.m1GpsDone) {
-      ov.dataset.m1GpsDone = '1';
+    if (!ov.dataset.boltGpsBound) {
+      ov.dataset.boltGpsBound = '1';
       var btns = ov.querySelectorAll('button');
       if (btns[1]) {
         btns[1].onclick = function() {
@@ -1047,20 +1053,15 @@ window.SD.render();
           navigator.geolocation.getCurrentPosition(function(pos) {
             var ll = new Array(pos.coords.latitude, pos.coords.longitude);
             window.SD.myGpsLatLng = ll;
-            if (puck) puck.setLatLng(ll);
-            centerAboveVisibleSheet(ll, 17);
+            if (puckMarker) puckMarker.setLatLng(ll);
+            centerOnceAboveSheet(ll, 17);
             var inp = ov.querySelector('input');
             if (inp) { inp.value = 'My Current Location'; inp.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5); }
             if (window.SD._recalcRide) window.SD._recalcRide();
           }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
         };
       }
-      var sheet = document.getElementById('sdBoltRideSheet');
-      if (sheet) {
-        var reCenter = function() { setTimeout(function() { centerAboveVisibleSheet(window.SD.myGpsLatLng || startLL); }, 300); };
-        sheet.addEventListener('touchend', reCenter);
-        sheet.addEventListener('mouseup', reCenter);
-      }
     }
-  }, 250);
+  }, 300);
 })();
+
