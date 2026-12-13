@@ -2295,46 +2295,130 @@ window.SD._bindPassengerLiveRideWatcher = function() {
     }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
   };
 })();
-(function sdBoltFixBDirectRequestAndSheetCentering() {
+(function sdBoltUniversalIosAndroidPcRequestAndCleanCenter() {
+  var REAL_DB = 'https://' + 'sameday-lk-default-rtdb' + '.firebaseio.com';
+
+  // 1. Center Blue Puck ONCE when SameDay Rides opens (NO stuck re-centering during sheet drag!)
   var prevMount = window.SD._mountBoltRidePartB22;
   window.SD._mountBoltRidePartB22 = function() {
     prevMount.call(this);
     var ui = this._bUI;
     if (!ui) return;
 
-    // 1. Wire GPS 🎯 Button & Auto-Detect Real Street Name on Open
-    var m = window.SD.activeMap;
-    var puck = null;
+    var m = window.SD.activeMap, puck = null;
     if (m) {
       m.eachLayer(function(ly) {
-        if (ly && ly.options && ly.options.icon && ly.options.icon.options && ly.options.icon.options.html && ly.options.icon.options.html.indexOf('sd-bolt-puck') !== -1) {
-          puck = ly;
-        }
+        if (ly && ly.options && ly.options.icon && ly.options.icon.options && ly.options.icon.options.html && ly.options.icon.options.html.indexOf('sd-bolt-puck') !== -1) puck = ly;
       });
     }
 
     if (ui.gpsBtn) {
-      ui.gpsBtn.onclick = function() {
-        window.SD.detectAndFillRealPickup(ui.pickInp, puck);
-      };
-      setTimeout(function() {
-        window.SD.detectAndFillRealPickup(ui.pickInp, puck);
-      }, 220);
-    }
-
-    // 2. Re-center Blue Puck in the VISIBLE upper map area whenever Sheet finishes dragging!
-    var reCenterVisible = function() {
-      setTimeout(function() {
-        var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-        if (window.SD.centerPuckInVisibleMap) window.SD.centerPuckInVisibleMap(ll);
-      }, 300);
-    };
-    ui.sheet.addEventListener('touchend', reCenterVisible);
-    ui.sheet.addEventListener('mouseup', reCenterVisible);
-
-    // 3. Direct Call to Passenger Live Ride Watcher so Request Button ALWAYS works 100%!
-    if (window.SD._bindPassengerLiveRideWatcher) {
-      window.SD._bindPassengerLiveRideWatcher();
+      ui.gpsBtn.onclick = function() { window.SD.detectAndFillRealPickup(ui.pickInp, puck); };
+      setTimeout(function() { window.SD.detectAndFillRealPickup(ui.pickInp, puck); }, 180);
     }
   };
+
+  // 2. Universal Capture-Phase Request Button Handler (Works 100% on iOS Safari, Android & PC!)
+  document.addEventListener('click', function(e) {
+    var sheet = document.getElementById('sdBoltRideSheet');
+    if (!sheet) return;
+    var btn = e.target.closest('button.sd-btn-green');
+    if (!btn || !sheet.contains(btn)) return;
+    if (btn.textContent.indexOf('Request ') !== 0) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var ui = window.SD._bUI;
+    var m = window.SD.activeMap;
+    var c1 = (ui && ui.pickInp && ui.pickInp.dataset.coords ? ui.pickInp.dataset.coords : '8.49810, 81.18180').split(',').map(Number);
+    var c2 = (ui && ui.dropInp && ui.dropInp.dataset.coords ? ui.dropInp.dataset.coords : '8.50420, 81.18560').split(',').map(Number);
+    var cs = (ui && ui.stopInp && ui.stopInp.dataset.coords) ? ui.stopInp.dataset.coords.split(',').map(Number) : null;
+    var activeCard = sheet.querySelector('div[style*="16a34a"]');
+    var vehName = activeCard && activeCard.querySelector('strong') ? activeCard.querySelector('strong').textContent : 'Tuk-Tuk';
+    var fareStr = (btn.textContent.split('• ')[1]) || 'LKR 290';
+
+    var reqId = 'SD-' + Date.now();
+    var reqObj = {
+      id: reqId,
+      from: (ui && ui.pickInp ? ui.pickInp.value : '') || 'Pickup Location',
+      stop: (ui && ui.stopInp ? ui.stopInp.value : '') || '',
+      to: (ui && ui.dropInp ? ui.dropInp.value : '') || 'Destination',
+      pickLL: c1, stopLL: cs, dropLL: c2,
+      veh: vehName, fare: fareStr, status: 'searching', createdAt: Date.now()
+    };
+
+    localStorage.setItem('sd_live_ride_req', JSON.stringify(reqObj));
+    fetch(REAL_DB + '/live_dispatch.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active: reqObj, queued: null, ts: Date.now() })
+    }).catch(function() {});
+
+    var radarPin = null, liveLine = null, drvPin = null, lastPhase = '';
+    function cleanup() {
+      if (radarPin && m && m.hasLayer(radarPin)) m.removeLayer(radarPin);
+      if (liveLine && m && m.hasLayer(liveLine)) m.removeLayer(liveLine);
+      if (drvPin && m && m.hasLayer(drvPin)) m.removeLayer(drvPin);
+    }
+
+    sheet.style.setProperty('transition', 'transform 0.25s ease', 'important');
+    sheet.style.setProperty('transform', 'translate3d(0, 56%, 0)', 'important');
+    sheet.innerHTML = '';
+    var tEl = window.SD.el('h3', 'text-align:center;color:#16a34a;margin:8px 0 4px;', '📡 Searching Nearby ' + vehName + ' Partners...');
+    var sEl = window.SD.el('p', 'text-align:center;font-size:0.82rem;color:var(--muted);margin-bottom:12px;', 'Broadcasting live to all online drivers (iOS, Android & Web)...');
+    var canBtn = window.SD.el('button', 'background:#ef4444;', '✖ Cancel Request'); canBtn.className = 'sd-btn-green';
+    canBtn.onclick = function() {
+      cleanup();
+      localStorage.removeItem('sd_live_ride_req');
+      fetch(REAL_DB + '/live_dispatch.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: null, queued: null, ts: Date.now() }) }).catch(function() {});
+      window.SD.openRideOverlay();
+    };
+    sheet.appendChild(tEl); sheet.appendChild(sEl); sheet.appendChild(canBtn);
+
+    if (m && window.L) {
+      m.setView(c1, 16, { animate: true });
+      var rIc = window.L.divIcon({ className: '', html: '<div class="sd-bolt-radar-ring"></div>', iconSize: new Array(120, 120), iconAnchor: new Array(60, 60) });
+      radarPin = window.L.marker(c1, { icon: rIc }).addTo(m);
+    }
+
+    var poll = setInterval(function() {
+      if (!document.getElementById('sdFullOv')) { clearInterval(poll); cleanup(); return; }
+      var cur = JSON.parse(localStorage.getItem('sd_live_ride_req') || 'null');
+      if (!cur || cur.id !== reqId) return;
+
+      if (cur.driver && cur.driver.lat && cur.driver.lng && m && window.L) {
+        var dLL = new Array(cur.driver.lat, cur.driver.lng);
+        var dIc = window.L.divIcon({ className: '', html: window.SD._boltMapVehSvg[cur.driver.vehType] || window.SD._boltMapVehSvg.tuktuk, iconSize: new Array(40, 40), iconAnchor: new Array(20, 20) });
+        if (!drvPin) drvPin = window.L.marker(dLL, { icon: dIc }).addTo(m);
+        else drvPin.setLatLng(dLL);
+      }
+
+      if (cur.status === lastPhase) return;
+      lastPhase = cur.status;
+
+      if (cur.status === 'accepted' || cur.status === 'arrived' || cur.status === 'started') {
+        if (radarPin && m && m.hasLayer(radarPin)) { m.removeLayer(radarPin); radarPin = null; }
+        if (liveLine && m && m.hasLayer(liveLine)) { m.removeLayer(liveLine); liveLine = null; }
+        if (window.SD._renderBoltPassengerActiveCard) window.SD._renderBoltPassengerActiveCard(sheet, cur, canBtn.onclick);
+        if (m && window.L) {
+          if (cur.status === 'accepted' && cur.driver) window.SD.drawRealStreetRoute(m, new Array(new Array(cur.driver.lat, cur.driver.lng), cur.pickLL), '#16a34a', function(l) { liveLine = l; });
+          else if (cur.status === 'started') {
+            var rPts = new Array(cur.pickLL); if (cur.stopLL) rPts.push(cur.stopLL); rPts.push(cur.dropLL);
+            window.SD.drawRealStreetRoute(m, rPts, '#2563eb', function(l) { liveLine = l; });
+          }
+        }
+      } else if (cur.status === 'completed') {
+        clearInterval(poll); cleanup();
+        sheet.style.setProperty('transform', 'translate3d(0, 36%, 0)', 'important');
+        sheet.innerHTML = '';
+        sheet.appendChild(window.SD.el('h3', 'text-align:center;color:#16a34a;margin:10px 0 4px;', '🎉 Trip Completed Safely!'));
+        sheet.appendChild(window.SD.el('div', 'text-align:center;font-weight:900;font-size:1.1rem;margin-bottom:6px;', 'Total Paid: ' + cur.fare));
+        var doneB = window.SD.el('button', '', 'Done ✓'); doneB.className = 'sd-btn-green';
+        doneB.onclick = function() { window.SD.openRideOverlay(); };
+        sheet.appendChild(doneB);
+      }
+    }, 800);
+  }, true);
 })();
+
