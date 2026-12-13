@@ -1896,3 +1896,71 @@ window.SD.render();
     };
   };
 })();
+(function sdTrueBoltAccountAndPartnerOnboarding() {
+  var origGate = window.SD.checkAuthGate;
+  window.SD.checkAuthGate = function() {
+    origGate.call(this);
+    var gate = document.getElementById('sdBoltAuthGate');
+    if (!gate) return;
+    var roleDrop = gate.querySelector('select.sd-inp');
+    if (roleDrop) roleDrop.style.display = 'none';
+  };
+
+  window.SD.buildProfile = function(main) {
+    var u = this.user || { name: 'SameDay Member', phone: '', email: '', role: 'Passenger / Customer', vehType: 'tuktuk', plate: '' };
+    var isDrv = u.role && u.role.indexOf('Driver') !== -1;
+
+    var card = this.el('div', 'max-width:480px;margin:0 auto;'); card.className = 'sd-card';
+    card.appendChild(this.renderPngImg(isDrv ? (u.vehType || 'tuktuk') : 'tuktuk', 96, 74));
+    card.appendChild(this.el('h2', 'text-align:center;margin:6px 0 4px;', u.name || 'SameDay Member'));
+    card.appendChild(this.el('div', 'text-align:center;font-size:0.8rem;font-weight:800;color:#16a34a;margin-bottom:14px;', isDrv ? '🟢 Verified Driver / Partner Mode' : '🔵 Passenger Account'));
+
+    var nInp = this.el('input', ''); nInp.className = 'sd-inp'; nInp.placeholder = 'Full Name'; nInp.value = u.name || '';
+    var pInp = this.el('input', ''); pInp.className = 'sd-inp'; pInp.placeholder = 'Mobile Number'; pInp.value = u.phone || ''; pInp.readOnly = true;
+    var eInp = this.el('input', ''); eInp.className = 'sd-inp'; eInp.placeholder = 'Email Address'; eInp.value = u.email || '';
+    card.appendChild(nInp); card.appendChild(pInp); card.appendChild(eInp);
+
+    var drvBox = this.el('div', 'padding:12px;border-radius:16px;border:1.5px dashed #16a34a;background:rgba(22,163,74,0.06);margin-bottom:12px;');
+    drvBox.appendChild(this.el('strong', 'display:block;font-size:0.88rem;color:#16a34a;margin-bottom:8px;', isDrv ? '🚘 Your Partner Vehicle Details' : '🚗 Earn Money with SameDay (Driver / Partner)'));
+
+    var vSel = this.el('select', ''); vSel.className = 'sd-inp';
+    new Array(new Array('tuktuk', 'Tuk-Tuk (3-Wheeler)'), new Array('bike', 'Moto Bike'), new Array('car', 'Mini Car AC'), new Array('van', 'Family Van'), new Array('truck', 'Mini Lorry')).forEach(function(v) {
+      var o = document.createElement('option'); o.value = v[0]; o.textContent = 'Vehicle: ' + v[1];
+      if ((u.vehType || 'tuktuk') === v[0]) o.selected = true;
+      vSel.appendChild(o);
+    });
+    var plInp = this.el('input', ''); plInp.className = 'sd-inp'; plInp.placeholder = 'Vehicle Plate Number (e.g. EP-AB-1234)'; plInp.value = u.plate || '';
+    var licInp = this.el('input', 'margin-bottom:8px;'); licInp.className = 'sd-inp'; licInp.placeholder = 'Driving License / NIC Number'; licInp.value = u.license || '';
+
+    var modeBtn = this.el('button', 'background:' + (isDrv ? '#2563eb' : '#ea580c') + ';padding:10px;', isDrv ? '🔄 Switch Back to Passenger Mode' : '🚗 Register & Switch to Driver Mode →');
+    modeBtn.className = 'sd-btn-green';
+    modeBtn.onclick = function() {
+      var nextRole = isDrv ? 'Passenger / Customer' : 'Driver / Partner';
+      window.SD.user = { name: nInp.value.trim() || u.name, phone: u.phone, email: eInp.value.trim(), role: nextRole, vehType: vSel.value, plate: plInp.value.trim() || 'EP-AB-1234', license: licInp.value.trim(), online: true };
+      localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+      window.SD.goTab('home');
+    };
+
+    drvBox.appendChild(vSel); drvBox.appendChild(plInp); drvBox.appendChild(licInp); drvBox.appendChild(modeBtn);
+    card.appendChild(drvBox);
+
+    var saveBtn = this.el('button', 'margin-bottom:10px;', 'Save Profile Changes ✓'); saveBtn.className = 'sd-btn-green';
+    saveBtn.onclick = function() {
+      window.SD.user.name = nInp.value.trim() || u.name;
+      window.SD.user.email = eInp.value.trim();
+      window.SD.user.vehType = vSel.value;
+      window.SD.user.plate = plInp.value.trim();
+      window.SD.user.license = licInp.value.trim();
+      localStorage.setItem('sd_user', JSON.stringify(window.SD.user));
+      window.SD.goTab('home');
+    };
+
+    var outBtn = this.el('button', 'background:#ef4444;', 'Sign Out / Logout'); outBtn.className = 'sd-btn-green';
+    outBtn.onclick = function() { localStorage.removeItem('sd_user'); window.SD.user = null; window.SD.render(); };
+
+    card.appendChild(saveBtn); card.appendChild(outBtn);
+    main.appendChild(card);
+  };
+
+  window.SD.render();
+})();
