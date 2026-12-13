@@ -2259,3 +2259,82 @@ window.SD._bindPassengerLiveRideWatcher = function() {
     }, 800);
   };
 };
+(function sdBoltFixAExactVisibleCenterAndRealAddress() {
+  // Center Blue Puck in the exact center of the VISIBLE upper map area above the 3-stage sheet!
+  window.SD.centerPuckInVisibleMap = function(ll, zoomLvl) {
+    var m = window.SD && window.SD.activeMap;
+    var sheet = document.getElementById('sdBoltRideSheet');
+    if (!m || !ll) return;
+    var z = zoomLvl || m.getZoom() || 16;
+    m.setView(ll, z, { animate: false });
+    if (sheet) {
+      var rect = sheet.getBoundingClientRect();
+      var coveredPx = Math.max(0, window.innerHeight - rect.top);
+      m.panBy(new Array(0, Math.round(coveredPx / 2)), { animate: true });
+    }
+  };
+
+  // Detect Current Location 🎯 -> Center in visible map + Fill REAL Street/City Name in Pickup Input!
+  window.SD.detectAndFillRealPickup = function(pickInp, puckMarker) {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      var ll = new Array(pos.coords.latitude, pos.coords.longitude);
+      window.SD.myGpsLatLng = ll;
+      if (puckMarker) puckMarker.setLatLng(ll);
+      window.SD.centerPuckInVisibleMap(ll, 16);
+      if (pickInp) {
+        pickInp.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5);
+        pickInp.value = 'Detecting street name...';
+        if (window.SD._boltCalc) window.SD._boltCalc();
+        if (window.SD.resolveRealPlaceName) {
+          window.SD.resolveRealPlaceName(ll[0], ll[1], function(realStreet) {
+            pickInp.value = realStreet;
+          });
+        }
+      }
+    }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
+  };
+})();
+(function sdBoltFixBDirectRequestAndSheetCentering() {
+  var prevMount = window.SD._mountBoltRidePartB22;
+  window.SD._mountBoltRidePartB22 = function() {
+    prevMount.call(this);
+    var ui = this._bUI;
+    if (!ui) return;
+
+    // 1. Wire GPS 🎯 Button & Auto-Detect Real Street Name on Open
+    var m = window.SD.activeMap;
+    var puck = null;
+    if (m) {
+      m.eachLayer(function(ly) {
+        if (ly && ly.options && ly.options.icon && ly.options.icon.options && ly.options.icon.options.html && ly.options.icon.options.html.indexOf('sd-bolt-puck') !== -1) {
+          puck = ly;
+        }
+      });
+    }
+
+    if (ui.gpsBtn) {
+      ui.gpsBtn.onclick = function() {
+        window.SD.detectAndFillRealPickup(ui.pickInp, puck);
+      };
+      setTimeout(function() {
+        window.SD.detectAndFillRealPickup(ui.pickInp, puck);
+      }, 220);
+    }
+
+    // 2. Re-center Blue Puck in the VISIBLE upper map area whenever Sheet finishes dragging!
+    var reCenterVisible = function() {
+      setTimeout(function() {
+        var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
+        if (window.SD.centerPuckInVisibleMap) window.SD.centerPuckInVisibleMap(ll);
+      }, 300);
+    };
+    ui.sheet.addEventListener('touchend', reCenterVisible);
+    ui.sheet.addEventListener('mouseup', reCenterVisible);
+
+    // 3. Direct Call to Passenger Live Ride Watcher so Request Button ALWAYS works 100%!
+    if (window.SD._bindPassengerLiveRideWatcher) {
+      window.SD._bindPassengerLiveRideWatcher();
+    }
+  };
+})();
