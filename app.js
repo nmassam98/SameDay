@@ -1778,7 +1778,7 @@ window.SD.render();
 (function sdBoltCrossDeviceAndExactPinFixPart1() {
   // 1. Real-Time Cloud Sync Engine (Syncs PC Passenger <-> Mobile Driver in 1 second!)
   // Uses Firebase Realtime Database REST API (Replace URL anytime with your own Firebase DB URL)
-  var CLOUD_DB = localStorage.getItem('sd_firebase_db_url') || 'https://firebaseio.com';
+  var CLOUD_DB = 'https://sameday-lk-default-rtdb.firebaseio.com';
 
   window.SD._cloudPush = function(path, dataObj) {
     try {
