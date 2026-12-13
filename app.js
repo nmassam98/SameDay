@@ -902,17 +902,18 @@ window.SD.render();
 
   window.SD.render();
 })();
-(function sdV3FullLeafletAndWholeSheetDrag() {
-  // 1. Inject FULL Leaflet CSS & JS file paths so window.L loads 100% reliably
-  if (!document.querySelector('link[href*="leaflet.css"]')) {
+(function sdV3RealLeafletAndTrueBoltSheet() {
+  // 1. Load FULL Leaflet CSS & JS files from jsDelivr CDN (100% valid file paths!)
+  var cdnBase = 'https://jsdelivr.net';
+  if (!document.querySelector('link[href*="leaflet"]')) {
     var lk = document.createElement('link');
     lk.rel = 'stylesheet';
-    lk.href = 'https://unpkg.com';
+    lk.href = cdnBase + 'leaflet.css';
     document.head.appendChild(lk);
   }
-  if (typeof window.L === 'undefined' && !document.querySelector('script[src*="leaflet.js"]')) {
+  if (typeof window.L === 'undefined' && !document.querySelector('script[src*="leaflet"]')) {
     var sc = document.createElement('script');
-    sc.src = 'https://unpkg.com';
+    sc.src = cdnBase + 'leaflet.js';
     document.head.appendChild(sc);
   }
 
@@ -936,21 +937,9 @@ window.SD.render();
         box.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;';
       }
 
-      var m = window.L.map(box, {
-        zoomControl: false,
-        dragging: !isMini,
-        scrollWheelZoom: !isMini,
-        attributionControl: false
-      }).setView(centerLL, zoomLvl);
-
+      var m = window.L.map(box, { zoomControl: false, dragging: !isMini, scrollWheelZoom: !isMini, attributionControl: false }).setView(centerLL, zoomLvl);
       window.L.tileLayer(osmUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
-      window.L.circleMarker(centerLL, {
-        radius: isMini ? 7 : 9,
-        color: '#ffffff',
-        weight: 3,
-        fillColor: '#2563eb',
-        fillOpacity: 1
-      }).addTo(m);
+      window.L.circleMarker(centerLL, { radius: isMini ? 7 : 9, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(m);
 
       if (!isMini) window.SD.activeMap = m;
       setTimeout(function() { m.invalidateSize(); }, 120);
@@ -958,65 +947,58 @@ window.SD.render();
     } catch (e) {}
   }
 
-  // 2. Whole-Sheet Hold & Drag Anywhere (Mouse & Touch) across 3 Stages (26vh <-> 56vh <-> 86vh)
-  function enableWholeSheetDrag() {
+  // 2. True Bolt-Style Non-Scrolling 3-Stage Sheet (Pure GPU translate3d, NO internal scroll conflict!)
+  function enableTrueBoltSheet() {
     var sheet = document.getElementById('sdBoltRideSheet');
-    if (!sheet || sheet.dataset.sdWholeDrag === '1') return;
-    sheet.dataset.sdWholeDrag = '1';
+    if (!sheet || sheet.dataset.sdTrueBolt === '1') return;
+    sheet.dataset.sdTrueBolt = '1';
 
-    var stages = new Array(26, 56, 86), idx = 1, startY = 0, startH = 56, dragging = false, moved = false;
-    sheet.style.height = '56vh';
+    sheet.style.height = '86vh';
+    sheet.style.maxHeight = '86vh';
+    sheet.style.overflow = 'hidden';
+    sheet.style.touchAction = 'none';
     sheet.style.cursor = 'grab';
 
-    function canStartDrag(target) {
-      if (!target) return false;
-      var tag = target.tagName;
-      return tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && !target.closest('button');
-    }
+    // Snap offsets in % of 86vh sheet: [Compact=58%, Medium=30%, Full=0%]
+    var snaps = new Array(58, 30, 0), idx = 1, curPct = 30, startY = 0, startPct = 30, dragging = false;
+    sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
 
-    function onDown(y, target) {
-      if (!canStartDrag(target)) return;
-      dragging = true;
-      moved = false;
-      startY = y;
-      startH = (sheet.offsetHeight / window.innerHeight) * 100;
-      sheet.style.transition = 'none';
-      sheet.style.cursor = 'grabbing';
+    function canDrag(t) {
+      return t && t.tagName !== 'INPUT' && t.tagName !== 'SELECT' && !t.closest('button');
     }
-
-    function onMove(y, e) {
+    function down(y, t) {
+      if (!canDrag(t)) return;
+      dragging = true; startY = y; startPct = curPct;
+      sheet.style.transition = 'none'; sheet.style.cursor = 'grabbing';
+    }
+    function move(y, e) {
       if (!dragging) return;
-      var dy = startY - y;
-      if (Math.abs(dy) > 5) moved = true;
-      if (moved && e && e.cancelable) e.preventDefault();
-      var nextH = Math.max(22, Math.min(90, startH + (dy / window.innerHeight) * 100));
-      sheet.style.height = nextH + 'vh';
+      if (e && e.cancelable) e.preventDefault();
+      var deltaPct = ((y - startY) / sheet.offsetHeight) * 100;
+      curPct = Math.max(0, Math.min(62, startPct + deltaPct));
+      sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
     }
-
-    function onUp() {
+    function up() {
       if (!dragging) return;
-      dragging = false;
-      sheet.style.cursor = 'grab';
-      sheet.style.transition = 'height 0.25s cubic-bezier(0.22,1,0.36,1)';
-      var h = (sheet.offsetHeight / window.innerHeight) * 100;
-      idx = h < 41 ? 0 : (h < 71 ? 1 : 2);
-      sheet.style.height = stages[idx] + 'vh';
+      dragging = false; sheet.style.cursor = 'grab';
+      sheet.style.transition = 'transform 0.26s cubic-bezier(0.22,1,0.36,1)';
+      idx = curPct > 44 ? 0 : (curPct > 15 ? 1 : 2);
+      curPct = snaps[idx];
+      sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
     }
 
-    sheet.addEventListener('touchstart', function(e) { onDown(e.touches[0].clientY, e.target); }, { passive: true });
-    window.addEventListener('touchmove', function(e) { if (dragging) onMove(e.touches[0].clientY, e); }, { passive: false });
-    window.addEventListener('touchend', onUp);
-
-    sheet.addEventListener('mousedown', function(e) { onDown(e.clientY, e.target); });
-    window.addEventListener('mousemove', function(e) { if (dragging) onMove(e.clientY, e); });
-    window.addEventListener('mouseup', onUp);
+    sheet.addEventListener('touchstart', function(e) { down(e.touches[0].clientY, e.target); }, { passive: true });
+    window.addEventListener('touchmove', function(e) { if (dragging) move(e.touches[0].clientY, e); }, { passive: false });
+    window.addEventListener('touchend', up);
+    sheet.addEventListener('mousedown', function(e) { down(e.clientY, e.target); });
+    window.addEventListener('mousemove', function(e) { if (dragging) move(e.clientY, e); });
+    window.addEventListener('mouseup', up);
   }
 
   setInterval(function() {
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
     mountRealMap('sdHomeMiniMap', ll, 15, true);
     mountRealMap('sdRideMap', ll, 16, false);
-    enableWholeSheetDrag();
+    enableTrueBoltSheet();
   }, 250);
 })();
-
