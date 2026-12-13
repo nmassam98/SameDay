@@ -1193,51 +1193,49 @@ window.SD._mountBoltRidePartB22 = function() {
 };
 
 window.SD.render();
-(function sdBoltProUpgradesPartC1() {
-  // 1. High-Detail 4K 3D Top-Down Bolt Vehicle Icons (Tuk-Tuk, Bike, Car, Van)
+(function sdBoltFinalCleanOverridePartC() {
+  // 1. High-Detail 4K 3D Top-Down Bolt Vehicle Icons
   window.SD._boltMapVehSvg = {
-    tuktuk: '<svg viewBox="0 0 48 48" width="38" height="38"><defs><linearGradient id="tk4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs><ellipse cx="24" cy="26" rx="13" ry="18" fill="rgba(0,0,0,0.35)"/><rect x="12" y="6" width="24" height="34" rx="11" fill="url(#tk4)" stroke="#fff" stroke-width="2"/><path d="M15 11h18l-2.5 8h-13z" fill="#0f172a"/><rect x="16" y="21" width="16" height="14" rx="4" fill="#166534"/></svg>',
-    bike: '<svg viewBox="0 0 48 48" width="34" height="34"><ellipse cx="24" cy="26" rx="8" ry="17" fill="rgba(0,0,0,0.35)"/><rect x="19" y="5" width="10" height="36" rx="5" fill="#ef4444" stroke="#fff" stroke-width="2"/><circle cx="24" cy="22" r="5" fill="#0f172a"/></svg>',
-    car: '<svg viewBox="0 0 48 48" width="38" height="38"><defs><linearGradient id="cr4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient></defs><ellipse cx="24" cy="26" rx="13" ry="19" fill="rgba(0,0,0,0.35)"/><rect x="11" y="5" width="26" height="36" rx="9" fill="url(#cr4)" stroke="#334155" stroke-width="2"/><path d="M14 12h20l-2 7H16z" fill="#0f172a"/><path d="M15 28h18l-1.5 5h-15z" fill="#1e293b"/></svg>',
+    tuktuk: '<svg viewBox="0 0 48 48" width="38" height="38"><ellipse cx="24" cy="26" rx="13" ry="18" fill="rgba(0,0,0,0.35)"/><rect x="12" y="6" width="24" height="34" rx="11" fill="#16a34a" stroke="#fff" stroke-width="2"/><path d="M15 11h18l-2.5 8h-13z" fill="#0f172a"/></svg>',
+    bike: '<svg viewBox="0 0 48 48" width="34" height="34"><ellipse cx="24" cy="26" rx="8" ry="17" fill="rgba(0,0,0,0.35)"/><rect x="19" y="5" width="10" height="36" rx="5" fill="#ef4444" stroke="#fff" stroke-width="2"/></svg>',
+    car: '<svg viewBox="0 0 48 48" width="38" height="38"><ellipse cx="24" cy="26" rx="13" ry="19" fill="rgba(0,0,0,0.35)"/><rect x="11" y="5" width="26" height="36" rx="9" fill="#ffffff" stroke="#334155" stroke-width="2"/><path d="M14 12h20l-2 7H16z" fill="#0f172a"/></svg>',
     van: '<svg viewBox="0 0 48 48" width="40" height="40"><ellipse cx="24" cy="26" rx="14" ry="20" fill="rgba(0,0,0,0.35)"/><rect x="10" y="4" width="28" height="38" rx="8" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/><path d="M13 10h22l-2 6H15z" fill="#0f172a"/></svg>'
   };
 
-  // 2. Real Place Name Lookup (Reverse Geocoding: Converts Lat/Lng into Real Street/Town Name!)
+  // 2. Real Street/Town Name Lookup (Full Nominatim Reverse Geocoding URL)
+  var nomBase = 'https://' + 'nominatim.openstreetmap.org' + '/reverse?format=json&lat=';
   window.SD.resolveRealPlaceName = function(lat, lng, cb) {
-    var url = 'https://openstreetmap.org' + lat + '&lon=' + lng + '&zoom=17';
-    fetch(url).then(function(r) { return r.json(); }).then(function(d) {
+    fetch(nomBase + lat + '&lon=' + lng + '&zoom=18').then(function(r) { return r.json(); }).then(function(d) {
       if (d && d.address) {
         var a = d.address;
-        var name = a.road || a.suburb || a.village || a.town || a.city || d.display_name.split(',')[0];
-        var area = a.town || a.city || a.county || '';
-        cb(area && name !== area ? (name + ', ' + area) : name);
+        var road = a.road || a.pedestrian || a.neighbourhood || a.suburb || a.village || d.display_name.split(',')[0];
+        var city = a.city || a.town || a.municipality || a.county || '';
+        cb(city && road !== city ? (road + ', ' + city) : road);
+      } else if (d && d.display_name) {
+        cb(d.display_name.split(',').slice(0, 2).join(', '));
       } else {
-        cb('Kinniya Road (' + lat.toFixed(4) + ')');
+        cb('Pinned Location');
       }
-    }).catch(function() { cb('Selected Location'); });
+    }).catch(function() { cb('Pinned Location'); });
   };
 
-  // 3. Real Street-Following OSRM Road Route (Called ONLY after Driver Confirms!)
+  // 3. Real Street-Following OSRM Route (Used ONLY after Driver Confirms!)
+  var osrmBase = 'https://' + 'router.project-osrm.org' + '/route/v1/driving/';
   window.SD.drawRealStreetRoute = function(map, pts, colorHex, cb) {
     if (!map || !window.L || pts.length < 2) return;
     var coordStr = pts.map(function(p) { return p[1] + ',' + p[0]; }).join(';');
-    var osrmUrl = 'https://project-osrm.org' + coordStr + '?overview=full&geometries=geojson';
-    fetch(osrmUrl).then(function(r) { return r.json(); }).then(function(res) {
-      var roadPts = pts;
-      if (res && res.routes && res.routes[0]) {
-        roadPts = res.routes[0].geometry.coordinates.map(function(c) { return new Array(c[1], c[0]); });
-      }
+    fetch(osrmBase + coordStr + '?overview=full&geometries=geojson').then(function(r) { return r.json(); }).then(function(res) {
+      var roadPts = (res && res.routes && res.routes[0]) ? res.routes[0].geometry.coordinates.map(function(c) { return new Array(c[1], c[0]); }) : pts;
       var line = window.L.polyline(roadPts, { color: colorHex || '#16a34a', weight: 6, opacity: 0.92 }).addTo(map);
       map.fitBounds(line.getBounds(), { padding: new Array(65, 190) });
       if (cb) cb(line, roadPts);
     }).catch(function() {
-      var fallback = window.L.polyline(pts, { color: colorHex || '#16a34a', weight: 6 }).addTo(map);
-      if (cb) cb(fallback, pts);
+      var line = window.L.polyline(pts, { color: colorHex || '#16a34a', weight: 6 }).addTo(map);
+      if (cb) cb(line, pts);
     });
   };
-})();
-(function sdBoltProUpgradesPartC2() {
-  // 1. Broadcast Real Signed-In Driver's Live GPS & Vehicle Type to Shared Online Fleet
+
+  // 4. Broadcast Real Online Driver & Disable Fake Drivers Completely
   setInterval(function() {
     var u = window.SD && window.SD.user;
     var fleet = JSON.parse(localStorage.getItem('sd_real_online_drivers') || '{}');
@@ -1248,54 +1246,42 @@ window.SD.render();
     }
   }, 1500);
 
-  // 2. Show ONLY Real Signed-In Online Drivers on Map (Zero Fake Drivers!)
-  window.SD._spawnNearbyBoltDrivers = function(map, centerLL) {
+  window.SD._spawnNearbyBoltDrivers = function(map) {
     var realMarkers = {};
-    var syncTimer = setInterval(function() {
-      if (!document.getElementById('sdFullOv')) { clearInterval(syncTimer); return; }
+    var tmr = setInterval(function() {
+      if (!document.getElementById('sdFullOv')) { clearInterval(tmr); return; }
       var fleet = JSON.parse(localStorage.getItem('sd_real_online_drivers') || '{}');
       Object.keys(fleet).forEach(function(ph) {
         var d = fleet[ph];
-        if (Date.now() - d.ts > 20000) {
-          if (realMarkers[ph]) { map.removeLayer(realMarkers[ph]); delete realMarkers[ph]; }
-          return;
-        }
-        var svg = window.SD._boltMapVehSvg[d.vehType] || window.SD._boltMapVehSvg.tuktuk;
-        var ic = window.L.divIcon({ className: '', html: svg, iconSize: new Array(38, 38), iconAnchor: new Array(19, 19) });
-        if (!realMarkers[ph]) {
-          realMarkers[ph] = window.L.marker(new Array(d.lat, d.lng), { icon: ic }).addTo(map).bindTooltip(d.name + ' (' + d.plate + ')', { direction: 'top' });
-        } else {
-          realMarkers[ph].setLatLng(new Array(d.lat, d.lng));
-          realMarkers[ph].setIcon(ic);
-        }
+        if (Date.now() - d.ts > 20000) { if (realMarkers[ph]) { map.removeLayer(realMarkers[ph]); delete realMarkers[ph]; } return; }
+        var ic = window.L.divIcon({ className: '', html: window.SD._boltMapVehSvg[d.vehType] || window.SD._boltMapVehSvg.tuktuk, iconSize: new Array(38, 38), iconAnchor: new Array(19, 19) });
+        if (!realMarkers[ph]) realMarkers[ph] = window.L.marker(new Array(d.lat, d.lng), { icon: ic }).addTo(map).bindTooltip(d.name + ' (' + d.plate + ')');
+        else { realMarkers[ph].setLatLng(new Array(d.lat, d.lng)); realMarkers[ph].setIcon(ic); }
       });
     }, 1000);
   };
 
-  // 3. Upgrade Ride Overlay: Real Place Name on Pin + NO Straight Line Before Booking + Real Road Driver Animation AFTER Confirm!
-  var origMount = window.SD._mountBoltRidePartB22;
+  // 5. Complete Clean Ride Mount: Auto-GPS on Open + Real Street Names + NO Straight Line Before Confirm!
+  var baseMount = window.SD._mountBoltRidePartB22;
   window.SD._mountBoltRidePartB22 = function() {
-    origMount.call(this);
-    var ui = this._bUI;
-    var pickPin = null, dropPin = null, liveRouteLine = null, activeDrvMarker = null;
+    baseMount.call(this);
+    var ui = this._bUI, pickPin = null, dropPin = null, liveRouteLine = null, drvMarker = null;
 
-    // Replace straight line calc with Pickup & Drop-off 3D Pins ONLY (NO straight blue line!)
-    var origCalc = window.SD._boltCalc;
+    // Auto-locate passenger immediately when SameDay Rides opens!
+    if (ui.gpsBtn && ui.gpsBtn.onclick) ui.gpsBtn.onclick();
+
+    // Override _boltCalc so NO straight line is drawn before Driver Confirms!
+    var baseCalc = window.SD._boltCalc;
     window.SD._boltCalc = function() {
-      origCalc.call(this);
+      baseCalc.call(this);
       var m = window.SD.activeMap;
       if (!m || !window.L) return;
       m.eachLayer(function(ly) {
-        if (ly instanceof window.L.Polyline && !(ly instanceof window.L.CircleMarker) && ly !== liveRouteLine) {
-          m.removeLayer(ly);
-        }
+        if (ly instanceof window.L.Polyline && !(ly instanceof window.L.CircleMarker) && ly !== liveRouteLine) m.removeLayer(ly);
       });
       var c1 = ui.pickInp.dataset.coords ? ui.pickInp.dataset.coords.split(',').map(Number) : null;
       var c2 = ui.dropInp.dataset.coords ? ui.dropInp.dataset.coords.split(',').map(Number) : null;
-      if (c1) {
-        if (pickPin) m.removeLayer(pickPin);
-        pickPin = window.L.circleMarker(c1, { radius: 8, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
-      }
+      if (c1) { if (pickPin) m.removeLayer(pickPin); pickPin = window.L.circleMarker(c1, { radius: 8, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m); }
       if (c2) {
         if (dropPin) m.removeLayer(dropPin);
         dropPin = window.L.circleMarker(c2, { radius: 8, color: '#fff', weight: 3, fillColor: '#ef4444', fillOpacity: 1 }).addTo(m);
@@ -1303,64 +1289,55 @@ window.SD.render();
       }
     };
 
-    // Resolve REAL Street/Town Name instead of raw coordinates when pinning on map!
+    // Pinning on map resolves REAL street & town name!
     ui.okPinBtn.onclick = function() {
-      var pt = ui.getPinTarget();
-      var m = window.SD.activeMap;
+      var pt = ui.getPinTarget(), m = window.SD.activeMap;
       if (pt && m) {
         var c = m.getCenter();
         pt.dataset.coords = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5);
-        pt.value = 'Finding street name...';
+        pt.value = 'Loading street name...';
         window.SD._boltCalc();
-        window.SD.resolveRealPlaceName(c.lat, c.lng, function(realName) {
-          pt.value = realName;
-        });
+        window.SD.resolveRealPlaceName(c.lat, c.lng, function(name) { pt.value = name; });
       }
-      ui.crossPin.style.display = 'none';
-      ui.okPinBtn.style.display = 'none';
+      ui.crossPin.style.display = 'none'; ui.okPinBtn.style.display = 'none';
     };
 
-    // After Driver Confirms -> Draw Real Street Road Route & Animate Driver smoothly at 120fps to Pickup & Drop-off!
+    // Real Street Route + Driver Movement happens ONLY AFTER Confirming Ride!
     var bookBtn = ui.sheet.querySelector('button.sd-btn-green');
     if (bookBtn) {
-      var origBook = bookBtn.onclick;
+      var baseBook = bookBtn.onclick;
       bookBtn.onclick = function() {
         var c1 = (ui.pickInp.dataset.coords || '8.49810, 81.18180').split(',').map(Number);
         var c2 = (ui.dropInp.dataset.coords || '8.50420, 81.18560').split(',').map(Number);
         var activeCard = ui.sheet.querySelector('div[style*="16a34a"]');
         var vehType = activeCard && activeCard.querySelector('img') ? activeCard.querySelector('img').alt : 'tuktuk';
-        origBook.call(this);
+        baseBook.call(this);
 
         var m = window.SD.activeMap;
         if (!m || !window.L) return;
         var drvStart = new Array(c1[0] + 0.0032, c1[1] + 0.0028);
-        var svg = window.SD._boltMapVehSvg[vehType] || window.SD._boltMapVehSvg.tuktuk;
-        var ic = window.L.divIcon({ className: '', html: svg, iconSize: new Array(38, 38), iconAnchor: new Array(19, 19) });
-        if (activeDrvMarker) m.removeLayer(activeDrvMarker);
-        activeDrvMarker = window.L.marker(drvStart, { icon: ic }).addTo(m);
+        var ic = window.L.divIcon({ className: '', html: window.SD._boltMapVehSvg[vehType] || window.SD._boltMapVehSvg.tuktuk, iconSize: new Array(38, 38), iconAnchor: new Array(19, 19) });
+        if (drvMarker) m.removeLayer(drvMarker);
+        drvMarker = window.L.marker(drvStart, { icon: ic }).addTo(m);
 
-        // Stage 1: Driver follows REAL street route to Pickup
-        window.SD.drawRealStreetRoute(m, new Array(drvStart, c1), '#16a34a', function(line1, roadPts1) {
+        window.SD.drawRealStreetRoute(m, new Array(drvStart, c1), '#16a34a', function(line1, pts1) {
           liveRouteLine = line1;
-          var step = 0;
-          var anim1 = setInterval(function() {
-            if (!document.getElementById('sdFullOv') || step >= roadPts1.length) {
-              clearInterval(anim1);
+          var s = 0;
+          var t1 = setInterval(function() {
+            if (!document.getElementById('sdFullOv') || s >= pts1.length) {
+              clearInterval(t1);
               if (liveRouteLine && m.hasLayer(liveRouteLine)) m.removeLayer(liveRouteLine);
-              // Stage 2: Passenger picked up -> Follow REAL street route to Drop-off
-              window.SD.drawRealStreetRoute(m, new Array(c1, c2), '#2563eb', function(line2, roadPts2) {
+              window.SD.drawRealStreetRoute(m, new Array(c1, c2), '#2563eb', function(line2, pts2) {
                 liveRouteLine = line2;
                 var s2 = 0;
-                var anim2 = setInterval(function() {
-                  if (!document.getElementById('sdFullOv') || s2 >= roadPts2.length) { clearInterval(anim2); return; }
-                  activeDrvMarker.setLatLng(roadPts2[s2]);
-                  s2++;
+                var t2 = setInterval(function() {
+                  if (!document.getElementById('sdFullOv') || s2 >= pts2.length) { clearInterval(t2); return; }
+                  drvMarker.setLatLng(pts2[s2]); s2++;
                 }, 120);
               });
               return;
             }
-            activeDrvMarker.setLatLng(roadPts1[step]);
-            step++;
+            drvMarker.setLatLng(pts1[s]); s++;
           }, 120);
         });
       };
