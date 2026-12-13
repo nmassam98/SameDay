@@ -1834,3 +1834,57 @@ window.SD._bindStep3BCloudRequest = function() {
     }, 1000);
   };
 };
+(function sdBoltInstantGpsWithIpFallbackAndVisibleCenter() {
+  var NOM = 'https://' + 'nominatim.openstreetmap.org' + '/reverse?format=json&lat=';
+  var IP_GEO = 'https://' + 'ipapi.co' + '/json/';
+
+  function applyLocationToRide(ll, pickInput, puckMarker, mapObj) {
+    window.SD.myGpsLatLng = ll;
+    if (puckMarker) puckMarker.setLatLng(ll);
+    if (window.SD.centerPuckInVisibleMap) {
+      window.SD.centerPuckInVisibleMap(ll, 16);
+    } else if (mapObj) {
+      mapObj.setView(ll, 16, { animate: false });
+      mapObj.panBy(new Array(0, Math.round(window.innerHeight * 0.28)), { animate: false });
+    }
+    if (pickInput) {
+      pickInput.dataset.coords = ll[0].toFixed(5) + ', ' + ll[1].toFixed(5);
+      if (window.SD._boltCalc) window.SD._boltCalc();
+      fetch(NOM + ll[0] + '&lon=' + ll[1] + '&zoom=18')
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          if (d && d.address) {
+            var a = d.address;
+            var st = a.road || a.pedestrian || a.suburb || a.neighbourhood || d.display_name.split(',')[0];
+            var ct = a.city || a.town || a.county || '';
+            pickInput.value = ct && st !== ct ? (st + ', ' + ct) : st;
+          }
+        }).catch(function() {});
+    }
+  }
+
+  // Override locateMeReal: Instant Cached/IP Location at 0ms + High-Accuracy GPS Lock!
+  window.SD.locateMeReal = function(pickInput, puckMarker, mapObj) {
+    if (window.SD.myGpsLatLng) {
+      applyLocationToRide(window.SD.myGpsLatLng, pickInput, puckMarker, mapObj);
+    } else {
+      if (pickInput) pickInput.value = 'Locating your street...';
+      fetch(IP_GEO).then(function(r) { return r.json(); }).then(function(g) {
+        if (g && g.latitude && g.longitude && !window.SD._gpsLocked) {
+          applyLocationToRide(new Array(g.latitude, g.longitude), pickInput, puckMarker, mapObj);
+        }
+      }).catch(function() {});
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function(pos) {
+        window.SD._gpsLocked = true;
+        applyLocationToRide(new Array(pos.coords.latitude, pos.coords.longitude), pickInput, puckMarker, mapObj);
+      }, function() {
+        if (pickInput && pickInput.value === 'Locating your street...') {
+          pickInput.value = 'Tap 📍 or enable Location in browser';
+        }
+      }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 8000 });
+    }
+  };
+})();
