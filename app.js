@@ -958,6 +958,7 @@ window.SD.render();
     sheet.style.height = '86vh'; sheet.style.maxHeight = '86vh';
     sheet.style.overflow = 'hidden'; sheet.style.touchAction = 'none'; sheet.style.cursor = 'grab';
 
+        sheet.style.willChange = 'transform';
     var snaps = new Array(74, 30, 0), idx = 1, curPct = 30, startY = 0, startPct = 30, dragging = false;
     sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
 
@@ -972,9 +973,12 @@ window.SD.render();
     function up() {
       if (!dragging) return;
       dragging = false; sheet.style.cursor = 'grab';
-      sheet.style.transition = 'transform 0.26s cubic-bezier(0.22,1,0.36,1)';
-      idx = curPct > 44 ? 0 : (curPct > 15 ? 1 : 2);
-      curPct = snaps[idx]; sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
+      sheet.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+      var diff = curPct - startPct;
+      if (diff < -4 && idx < 2) idx++;
+      else if (diff > 4 && idx > 0) idx--;
+      curPct = snaps[idx];
+      sheet.style.transform = 'translate3d(0,' + curPct + '%,0)';
     }
 
     sheet.addEventListener('touchstart', function(e) { down(e.touches[0].clientY, e.target); }, { passive: true });
