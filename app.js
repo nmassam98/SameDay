@@ -902,8 +902,8 @@ window.SD.render();
 
   window.SD.render();
 })();
-(function sdV3TrueFixedMaps() {
-  // 1. Ensure Leaflet CSS & JS are properly loaded with valid URLs
+(function sdV3PerfectMapsAndSmooth3StageSheet() {
+  // 1. Load Full Leaflet CSS & JS with exact version path
   if (!document.querySelector('link[href*="leaflet.css"]')) {
     var lk = document.createElement('link');
     lk.rel = 'stylesheet';
@@ -916,32 +916,35 @@ window.SD.render();
     document.head.appendChild(sc);
   }
 
-  // 2. Mount crisp OpenStreetMap with valid slash URL (https://openstreetmap.org{z}/{x}/{y}.png)
-  function ensureVisibleMap(elId, centerLL, zoomLvl, isMini) {
+  // 2. Build 100% Valid OSM Tile URL without curly-brace formatting loss
+  var ob = String.fromCharCode(123), cb = String.fromCharCode(125);
+  var osmUrl = 'https://' + ob + 's' + cb + '.tile.openstreetmap.org/' + ob + 'z' + cb + '/' + ob + 'x' + cb + '/' + ob + 'y' + cb + '.png';
+
+  function mountRealMap(elId, centerLL, zoomLvl, isMini) {
     var el = document.getElementById(elId);
     if (!el || typeof window.L === 'undefined') return;
-    if (el.dataset.sdTrueMapOk === '1' && el.querySelector('.leaflet-tile-pane')) return;
+    if (el.dataset.sdMapReady === '1' && el.querySelector('.leaflet-tile-pane')) return;
 
     try {
-      var cleanBox = el.cloneNode(false);
-      cleanBox.dataset.sdTrueMapOk = '1';
-      el.parentNode.replaceChild(cleanBox, el);
+      var box = el.cloneNode(false);
+      box.dataset.sdMapReady = '1';
+      el.parentNode.replaceChild(box, el);
 
       if (isMini) {
-        cleanBox.style.cssText = 'height:130px;min-height:130px;width:100%;border-radius:14px;overflow:hidden;border:1.5px solid var(--border);position:relative;cursor:pointer;';
-        cleanBox.onclick = function() { if (window.SD.openService) window.SD.openService('ride'); };
+        box.style.cssText = 'height:135px;min-height:135px;width:100%;border-radius:14px;overflow:hidden;border:1.5px solid var(--border);position:relative;cursor:pointer;';
+        box.onclick = function() { if (window.SD.openService) window.SD.openService('ride'); };
       } else {
-        cleanBox.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;';
+        box.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;';
       }
 
-      var m = window.L.map(cleanBox, {
+      var m = window.L.map(box, {
         zoomControl: false,
         dragging: !isMini,
         scrollWheelZoom: !isMini,
         attributionControl: false
       }).setView(centerLL, zoomLvl);
 
-      window.L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(m);
+      window.L.tileLayer(osmUrl, { subdomains: 'abc', maxZoom: 19 }).addTo(m);
       window.L.circleMarker(centerLL, {
         radius: isMini ? 7 : 9,
         color: '#ffffff',
@@ -951,15 +954,50 @@ window.SD.render();
       }).addTo(m);
 
       if (!isMini) window.SD.activeMap = m;
-      setTimeout(function() { m.invalidateSize(); }, 120);
-      setTimeout(function() { m.invalidateSize(); }, 500);
+      setTimeout(function() { m.invalidateSize(); }, 100);
+      setTimeout(function() { m.invalidateSize(); }, 450);
     } catch (e) {}
+  }
+
+  // 3. Upgrade 3-Stage Ride Sheet with touch-action:none Drag Zone (28vh <-> 58vh <-> 88vh)
+  function upgradeRideSheet() {
+    var sheet = document.getElementById('sdBoltRideSheet');
+    if (!sheet || sheet.dataset.sdSheetV3 === '1') return;
+    sheet.dataset.sdSheetV3 = '1';
+
+    var stages = new Array(28, 58, 88), idx = 1, startY = 0, startH = 58, active = false;
+    sheet.style.height = '58vh';
+    sheet.style.transition = 'height 0.25s cubic-bezier(0.22,1,0.36,1)';
+
+    var zone = window.SD.el('div', 'width:100%;padding:8px 0 12px;cursor:grab;touch-action:none;display:flex;justify-content:center;');
+    var bar = window.SD.el('div', 'width:52px;height:6px;border-radius:6px;background:#94a3b8;');
+    zone.appendChild(bar);
+    if (sheet.firstElementChild) sheet.replaceChild(zone, sheet.firstElementChild);
+
+    function down(y) { active = true; startY = y; startH = (sheet.offsetHeight / window.innerHeight) * 100; sheet.style.transition = 'none'; }
+    function move(y) { if (active) sheet.style.height = Math.max(24, Math.min(90, startH + ((startY - y) / window.innerHeight) * 100)) + 'vh'; }
+    function up() {
+      if (!active) return;
+      active = false;
+      sheet.style.transition = 'height 0.25s cubic-bezier(0.22,1,0.36,1)';
+      var h = (sheet.offsetHeight / window.innerHeight) * 100;
+      idx = h < 42 ? 0 : (h < 73 ? 1 : 2);
+      sheet.style.height = stages[idx] + 'vh';
+    }
+
+    zone.addEventListener('touchstart', function(e) { down(e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchmove', function(e) { if (active) move(e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchend', up);
+    zone.addEventListener('mousedown', function(e) { e.preventDefault(); down(e.clientY); });
+    window.addEventListener('mousemove', function(e) { if (active) move(e.clientY); });
+    window.addEventListener('mouseup', up);
+    zone.onclick = function() { idx = (idx + 1) % 3; sheet.style.height = stages[idx] + 'vh'; };
   }
 
   setInterval(function() {
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
-    ensureVisibleMap('sdHomeMiniMap', ll, 15, true);
-    ensureVisibleMap('sdRideMap', ll, 16, false);
-  }, 350);
+    mountRealMap('sdHomeMiniMap', ll, 15, true);
+    mountRealMap('sdRideMap', ll, 16, false);
+    upgradeRideSheet();
+  }, 250);
 })();
-
