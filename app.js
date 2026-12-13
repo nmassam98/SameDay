@@ -902,18 +902,38 @@ window.SD.render();
 
   window.SD.render();
 })();
-(function sdV3GuaranteedMapFixOnly() {
+(function sdV3TrueFixedMaps() {
+  // 1. Ensure Leaflet CSS & JS are properly loaded with valid URLs
+  if (!document.querySelector('link[href*="leaflet.css"]')) {
+    var lk = document.createElement('link');
+    lk.rel = 'stylesheet';
+    lk.href = 'https://unpkg.com';
+    document.head.appendChild(lk);
+  }
+  if (typeof window.L === 'undefined' && !document.querySelector('script[src*="leaflet.js"]')) {
+    var sc = document.createElement('script');
+    sc.src = 'https://unpkg.com';
+    document.head.appendChild(sc);
+  }
+
+  // 2. Mount crisp OpenStreetMap with valid slash URL (https://openstreetmap.org{z}/{x}/{y}.png)
   function ensureVisibleMap(elId, centerLL, zoomLvl, isMini) {
     var el = document.getElementById(elId);
     if (!el || typeof window.L === 'undefined') return;
-    if (el.querySelector('.leaflet-tile-pane img')) return;
+    if (el.dataset.sdTrueMapOk === '1' && el.querySelector('.leaflet-tile-pane')) return;
 
     try {
       var cleanBox = el.cloneNode(false);
+      cleanBox.dataset.sdTrueMapOk = '1';
       el.parentNode.replaceChild(cleanBox, el);
-      if (!isMini) {
+
+      if (isMini) {
+        cleanBox.style.cssText = 'height:130px;min-height:130px;width:100%;border-radius:14px;overflow:hidden;border:1.5px solid var(--border);position:relative;cursor:pointer;';
+        cleanBox.onclick = function() { if (window.SD.openService) window.SD.openService('ride'); };
+      } else {
         cleanBox.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1;';
       }
+
       var m = window.L.map(cleanBox, {
         zoomControl: false,
         dragging: !isMini,
@@ -931,8 +951,8 @@ window.SD.render();
       }).addTo(m);
 
       if (!isMini) window.SD.activeMap = m;
-      setTimeout(function() { m.invalidateSize(); }, 100);
-      setTimeout(function() { m.invalidateSize(); }, 400);
+      setTimeout(function() { m.invalidateSize(); }, 120);
+      setTimeout(function() { m.invalidateSize(); }, 500);
     } catch (e) {}
   }
 
@@ -940,5 +960,6 @@ window.SD.render();
     var ll = window.SD.myGpsLatLng || new Array(8.4981, 81.1818);
     ensureVisibleMap('sdHomeMiniMap', ll, 15, true);
     ensureVisibleMap('sdRideMap', ll, 16, false);
-  }, 400);
+  }, 350);
 })();
+
